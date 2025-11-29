@@ -1,4 +1,4 @@
-// AIR version 836c7243
+// AIR version 06fcd3d7
 use stwo_verifier_core::fields::m31::M31;
 pub const ADD_AP_OPCODE_SAMPLE_EVAL_RESULT: [M31; 4] = [
     M31 { inner: 243099712 }, M31 { inner: 2111907600 }, M31 { inner: 156811844 },
@@ -32,6 +32,10 @@ pub const BITWISE_BUILTIN_SAMPLE_EVAL_RESULT: [M31; 4] = [
     M31 { inner: 1940278384 }, M31 { inner: 263181654 }, M31 { inner: 1447932753 },
     M31 { inner: 33289382 },
 ];
+pub const BLAKE_2_B_COMPRESS_OPCODE_B_4180_SAMPLE_EVAL_RESULT: [M31; 4] = [
+    M31 { inner: 621587802 }, M31 { inner: 550301365 }, M31 { inner: 1251681757 },
+    M31 { inner: 323908420 },
+];
 pub const BLAKE_COMPRESS_OPCODE_SAMPLE_EVAL_RESULT: [M31; 4] = [
     M31 { inner: 653912019 }, M31 { inner: 317837056 }, M31 { inner: 1946146580 },
     M31 { inner: 48101521 },
@@ -47,6 +51,18 @@ pub const BLAKE_ROUND_SAMPLE_EVAL_RESULT: [M31; 4] = [
 pub const BLAKE_ROUND_SIGMA_SAMPLE_EVAL_RESULT: [M31; 4] = [
     M31 { inner: 811947838 }, M31 { inner: 695364256 }, M31 { inner: 983713652 },
     M31 { inner: 1156770471 },
+];
+pub const BLAKE_TWOB_G_SAMPLE_EVAL_RESULT: [M31; 4] = [
+    M31 { inner: 1175534387 }, M31 { inner: 1196285402 }, M31 { inner: 279954059 },
+    M31 { inner: 1805428050 },
+];
+pub const BLAKE_TWOB_ROUND_SAMPLE_EVAL_RESULT: [M31; 4] = [
+    M31 { inner: 581810322 }, M31 { inner: 1252325568 }, M31 { inner: 1632910256 },
+    M31 { inner: 1332875091 },
+];
+pub const BLAKE_TWOB_ROUND_SIGMA_SAMPLE_EVAL_RESULT: [M31; 4] = [
+    M31 { inner: 148141370 }, M31 { inner: 1340228237 }, M31 { inner: 1100961614 },
+    M31 { inner: 1619720487 },
 ];
 pub const CALL_OPCODE_ABS_SAMPLE_EVAL_RESULT: [M31; 4] = [
     M31 { inner: 1913981786 }, M31 { inner: 1951149970 }, M31 { inner: 105877020 },
@@ -283,6 +299,10 @@ pub const RET_OPCODE_SAMPLE_EVAL_RESULT: [M31; 4] = [
 pub const TRIPLE_XOR_32_SAMPLE_EVAL_RESULT: [M31; 4] = [
     M31 { inner: 1101462659 }, M31 { inner: 1862231737 }, M31 { inner: 1352441734 },
     M31 { inner: 1776107077 },
+];
+pub const TRIPLE_XOR_64_SAMPLE_EVAL_RESULT: [M31; 4] = [
+    M31 { inner: 1832084696 }, M31 { inner: 300588602 }, M31 { inner: 1805444591 },
+    M31 { inner: 1624524596 },
 ];
 pub const VERIFY_BITWISE_XOR_12_SAMPLE_EVAL_RESULT: [M31; 4] = [
     M31 { inner: 1014501838 }, M31 { inner: 1205059025 }, M31 { inner: 1014517493 },

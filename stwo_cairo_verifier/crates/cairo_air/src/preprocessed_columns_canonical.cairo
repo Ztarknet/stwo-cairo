@@ -338,6 +338,24 @@ pub const BLAKE_SIGMA_13_IDX: u32 = 160; // BlakeSigma(13)
 pub const BLAKE_SIGMA_14_IDX: u32 = 161; // BlakeSigma(14)
 pub const BLAKE_SIGMA_15_IDX: u32 = 162; // BlakeSigma(15)
 
+// Blake2b sigma preprocessed columns (for blake2b compress opcode)
+pub const BLAKE_2_B_SIGMA_0_IDX: u32 = 163; // Blake2bSigma(0)
+pub const BLAKE_2_B_SIGMA_1_IDX: u32 = 164; // Blake2bSigma(1)
+pub const BLAKE_2_B_SIGMA_2_IDX: u32 = 165; // Blake2bSigma(2)
+pub const BLAKE_2_B_SIGMA_3_IDX: u32 = 166; // Blake2bSigma(3)
+pub const BLAKE_2_B_SIGMA_4_IDX: u32 = 167; // Blake2bSigma(4)
+pub const BLAKE_2_B_SIGMA_5_IDX: u32 = 168; // Blake2bSigma(5)
+pub const BLAKE_2_B_SIGMA_6_IDX: u32 = 169; // Blake2bSigma(6)
+pub const BLAKE_2_B_SIGMA_7_IDX: u32 = 170; // Blake2bSigma(7)
+pub const BLAKE_2_B_SIGMA_8_IDX: u32 = 171; // Blake2bSigma(8)
+pub const BLAKE_2_B_SIGMA_9_IDX: u32 = 172; // Blake2bSigma(9)
+pub const BLAKE_2_B_SIGMA_10_IDX: u32 = 173; // Blake2bSigma(10)
+pub const BLAKE_2_B_SIGMA_11_IDX: u32 = 174; // Blake2bSigma(11)
+pub const BLAKE_2_B_SIGMA_12_IDX: u32 = 175; // Blake2bSigma(12)
+pub const BLAKE_2_B_SIGMA_13_IDX: u32 = 176; // Blake2bSigma(13)
+pub const BLAKE_2_B_SIGMA_14_IDX: u32 = 177; // Blake2bSigma(14)
+pub const BLAKE_2_B_SIGMA_15_IDX: u32 = 178; // Blake2bSigma(15)
+
 pub fn seq_column_idx(log_size: u32) -> PreprocessedColumnIdx {
     match log_size {
         0 | 1 | 2 | 3 => panic!(),

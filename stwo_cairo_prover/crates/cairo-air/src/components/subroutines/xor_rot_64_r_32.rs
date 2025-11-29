@@ -1,0 +1,157 @@
+// This file was created by the AIR team.
+
+use crate::components::prelude::*;
+use crate::components::subroutines::bitwise_xor_num_bits_8::BitwiseXorNumBits8;
+use crate::components::subroutines::bitwise_xor_num_bits_8_b::BitwiseXorNumBits8B;
+use crate::components::subroutines::split_16_low_part_size_8::Split16LowPartSize8;
+
+#[derive(Copy, Clone, Serialize, Deserialize, CairoSerialize)]
+pub struct XorRot64R32 {}
+
+impl XorRot64R32 {
+    #[allow(unused_parens)]
+    #[allow(clippy::double_parens)]
+    #[allow(non_snake_case)]
+    #[allow(clippy::unused_unit)]
+    #[allow(unused_variables)]
+    #[allow(clippy::too_many_arguments)]
+    pub fn evaluate<E: EvalAtRow>(
+        [xor_rot_64_r_32_input_limb_0, xor_rot_64_r_32_input_limb_1, xor_rot_64_r_32_input_limb_2, xor_rot_64_r_32_input_limb_3, xor_rot_64_r_32_input_limb_4, xor_rot_64_r_32_input_limb_5, xor_rot_64_r_32_input_limb_6, xor_rot_64_r_32_input_limb_7]: [E::F; 8],
+        ms_8_bits_col0: E::F,
+        ms_8_bits_col1: E::F,
+        xor_col2: E::F,
+        xor_col3: E::F,
+        ms_8_bits_col4: E::F,
+        ms_8_bits_col5: E::F,
+        xor_col6: E::F,
+        xor_col7: E::F,
+        ms_8_bits_col8: E::F,
+        ms_8_bits_col9: E::F,
+        xor_col10: E::F,
+        xor_col11: E::F,
+        ms_8_bits_col12: E::F,
+        ms_8_bits_col13: E::F,
+        xor_col14: E::F,
+        xor_col15: E::F,
+        verify_bitwise_xor_8_lookup_elements: &relations::VerifyBitwiseXor_8,
+        verify_bitwise_xor_8_b_lookup_elements: &relations::VerifyBitwiseXor_8_B,
+        eval: &mut E,
+    ) -> [E::F; 4] {
+        let M31_256 = E::F::from(M31::from(256));
+
+        let [split_16_low_part_size_8_output_tmp_9af1d_1_limb_0] = Split16LowPartSize8::evaluate(
+            [xor_rot_64_r_32_input_limb_0.clone()],
+            ms_8_bits_col0.clone(),
+            eval,
+        );
+        let [split_16_low_part_size_8_output_tmp_9af1d_3_limb_0] = Split16LowPartSize8::evaluate(
+            [xor_rot_64_r_32_input_limb_4.clone()],
+            ms_8_bits_col1.clone(),
+            eval,
+        );
+        BitwiseXorNumBits8::evaluate(
+            [
+                split_16_low_part_size_8_output_tmp_9af1d_1_limb_0.clone(),
+                split_16_low_part_size_8_output_tmp_9af1d_3_limb_0.clone(),
+            ],
+            xor_col2.clone(),
+            verify_bitwise_xor_8_lookup_elements,
+            eval,
+        );
+        BitwiseXorNumBits8::evaluate(
+            [ms_8_bits_col0.clone(), ms_8_bits_col1.clone()],
+            xor_col3.clone(),
+            verify_bitwise_xor_8_lookup_elements,
+            eval,
+        );
+        let [split_16_low_part_size_8_output_tmp_9af1d_9_limb_0] = Split16LowPartSize8::evaluate(
+            [xor_rot_64_r_32_input_limb_1.clone()],
+            ms_8_bits_col4.clone(),
+            eval,
+        );
+        let [split_16_low_part_size_8_output_tmp_9af1d_11_limb_0] = Split16LowPartSize8::evaluate(
+            [xor_rot_64_r_32_input_limb_5.clone()],
+            ms_8_bits_col5.clone(),
+            eval,
+        );
+        BitwiseXorNumBits8::evaluate(
+            [
+                split_16_low_part_size_8_output_tmp_9af1d_9_limb_0.clone(),
+                split_16_low_part_size_8_output_tmp_9af1d_11_limb_0.clone(),
+            ],
+            xor_col6.clone(),
+            verify_bitwise_xor_8_lookup_elements,
+            eval,
+        );
+        BitwiseXorNumBits8::evaluate(
+            [ms_8_bits_col4.clone(), ms_8_bits_col5.clone()],
+            xor_col7.clone(),
+            verify_bitwise_xor_8_lookup_elements,
+            eval,
+        );
+        let [split_16_low_part_size_8_output_tmp_9af1d_17_limb_0] = Split16LowPartSize8::evaluate(
+            [xor_rot_64_r_32_input_limb_2.clone()],
+            ms_8_bits_col8.clone(),
+            eval,
+        );
+        let [split_16_low_part_size_8_output_tmp_9af1d_19_limb_0] = Split16LowPartSize8::evaluate(
+            [xor_rot_64_r_32_input_limb_6.clone()],
+            ms_8_bits_col9.clone(),
+            eval,
+        );
+        BitwiseXorNumBits8B::evaluate(
+            [
+                split_16_low_part_size_8_output_tmp_9af1d_17_limb_0.clone(),
+                split_16_low_part_size_8_output_tmp_9af1d_19_limb_0.clone(),
+            ],
+            xor_col10.clone(),
+            verify_bitwise_xor_8_b_lookup_elements,
+            eval,
+        );
+        BitwiseXorNumBits8B::evaluate(
+            [ms_8_bits_col8.clone(), ms_8_bits_col9.clone()],
+            xor_col11.clone(),
+            verify_bitwise_xor_8_b_lookup_elements,
+            eval,
+        );
+        let [split_16_low_part_size_8_output_tmp_9af1d_25_limb_0] = Split16LowPartSize8::evaluate(
+            [xor_rot_64_r_32_input_limb_3.clone()],
+            ms_8_bits_col12.clone(),
+            eval,
+        );
+        let [split_16_low_part_size_8_output_tmp_9af1d_27_limb_0] = Split16LowPartSize8::evaluate(
+            [xor_rot_64_r_32_input_limb_7.clone()],
+            ms_8_bits_col13.clone(),
+            eval,
+        );
+        BitwiseXorNumBits8B::evaluate(
+            [
+                split_16_low_part_size_8_output_tmp_9af1d_25_limb_0.clone(),
+                split_16_low_part_size_8_output_tmp_9af1d_27_limb_0.clone(),
+            ],
+            xor_col14.clone(),
+            verify_bitwise_xor_8_b_lookup_elements,
+            eval,
+        );
+        BitwiseXorNumBits8B::evaluate(
+            [ms_8_bits_col12.clone(), ms_8_bits_col13.clone()],
+            xor_col15.clone(),
+            verify_bitwise_xor_8_b_lookup_elements,
+            eval,
+        );
+        let xor_rot_32_output_tmp_9af1d_32_limb_0 =
+            eval.add_intermediate((xor_col10.clone() + (xor_col11.clone() * M31_256.clone())));
+        let xor_rot_32_output_tmp_9af1d_32_limb_1 =
+            eval.add_intermediate((xor_col14.clone() + (xor_col15.clone() * M31_256.clone())));
+        let xor_rot_32_output_tmp_9af1d_32_limb_2 =
+            eval.add_intermediate((xor_col2.clone() + (xor_col3.clone() * M31_256.clone())));
+        let xor_rot_32_output_tmp_9af1d_32_limb_3 =
+            eval.add_intermediate((xor_col6.clone() + (xor_col7.clone() * M31_256.clone())));
+        [
+            xor_rot_32_output_tmp_9af1d_32_limb_0.clone(),
+            xor_rot_32_output_tmp_9af1d_32_limb_1.clone(),
+            xor_rot_32_output_tmp_9af1d_32_limb_2.clone(),
+            xor_rot_32_output_tmp_9af1d_32_limb_3.clone(),
+        ]
+    }
+}

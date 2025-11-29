@@ -1,0 +1,179 @@
+// This file was created by the AIR team.
+
+use crate::components::subroutines::bitwise_xor_num_bits_8::bitwise_xor_num_bits_8_evaluate;
+use crate::components::subroutines::split_16_low_part_size_8::split_16_low_part_size_8_evaluate;
+use crate::prelude::*;
+
+
+pub fn xor_64_evaluate(
+    input: [QM31; 8],
+    ms_8_bits_col0: QM31,
+    ms_8_bits_col1: QM31,
+    ms_8_bits_col2: QM31,
+    ms_8_bits_col3: QM31,
+    ms_8_bits_col4: QM31,
+    ms_8_bits_col5: QM31,
+    ms_8_bits_col6: QM31,
+    ms_8_bits_col7: QM31,
+    xor_col8: QM31,
+    xor_col9: QM31,
+    xor_col10: QM31,
+    xor_col11: QM31,
+    xor_col12: QM31,
+    xor_col13: QM31,
+    xor_col14: QM31,
+    xor_col15: QM31,
+    verify_bitwise_xor_8_lookup_elements: @crate::VerifyBitwiseXor_8Elements,
+    ref verify_bitwise_xor_8_sum_0: QM31,
+    ref verify_bitwise_xor_8_sum_1: QM31,
+    ref verify_bitwise_xor_8_sum_2: QM31,
+    ref verify_bitwise_xor_8_sum_3: QM31,
+    ref verify_bitwise_xor_8_sum_4: QM31,
+    ref verify_bitwise_xor_8_sum_5: QM31,
+    ref verify_bitwise_xor_8_sum_6: QM31,
+    ref verify_bitwise_xor_8_sum_7: QM31,
+    ref sum: QM31,
+    domain_vanishing_eval_inv: QM31,
+    random_coeff: QM31,
+) -> [QM31; 4] {
+    let [
+        xor_64_input_limb_0,
+        xor_64_input_limb_1,
+        xor_64_input_limb_2,
+        xor_64_input_limb_3,
+        xor_64_input_limb_4,
+        xor_64_input_limb_5,
+        xor_64_input_limb_6,
+        xor_64_input_limb_7,
+    ] =
+        input;
+    let split_16_low_part_size_8_output_tmp_2ccf4_1_limb_0: QM31 =
+        split_16_low_part_size_8_evaluate(
+        xor_64_input_limb_0, ms_8_bits_col0, ref sum, domain_vanishing_eval_inv, random_coeff,
+    );
+    let split_16_low_part_size_8_output_tmp_2ccf4_3_limb_0: QM31 =
+        split_16_low_part_size_8_evaluate(
+        xor_64_input_limb_1, ms_8_bits_col1, ref sum, domain_vanishing_eval_inv, random_coeff,
+    );
+    let split_16_low_part_size_8_output_tmp_2ccf4_5_limb_0: QM31 =
+        split_16_low_part_size_8_evaluate(
+        xor_64_input_limb_4, ms_8_bits_col2, ref sum, domain_vanishing_eval_inv, random_coeff,
+    );
+    let split_16_low_part_size_8_output_tmp_2ccf4_7_limb_0: QM31 =
+        split_16_low_part_size_8_evaluate(
+        xor_64_input_limb_5, ms_8_bits_col3, ref sum, domain_vanishing_eval_inv, random_coeff,
+    );
+    let split_16_low_part_size_8_output_tmp_2ccf4_9_limb_0: QM31 =
+        split_16_low_part_size_8_evaluate(
+        xor_64_input_limb_2, ms_8_bits_col4, ref sum, domain_vanishing_eval_inv, random_coeff,
+    );
+    let split_16_low_part_size_8_output_tmp_2ccf4_11_limb_0: QM31 =
+        split_16_low_part_size_8_evaluate(
+        xor_64_input_limb_3, ms_8_bits_col5, ref sum, domain_vanishing_eval_inv, random_coeff,
+    );
+    let split_16_low_part_size_8_output_tmp_2ccf4_13_limb_0: QM31 =
+        split_16_low_part_size_8_evaluate(
+        xor_64_input_limb_6, ms_8_bits_col6, ref sum, domain_vanishing_eval_inv, random_coeff,
+    );
+    let split_16_low_part_size_8_output_tmp_2ccf4_15_limb_0: QM31 =
+        split_16_low_part_size_8_evaluate(
+        xor_64_input_limb_7, ms_8_bits_col7, ref sum, domain_vanishing_eval_inv, random_coeff,
+    );
+    bitwise_xor_num_bits_8_evaluate(
+        [
+            split_16_low_part_size_8_output_tmp_2ccf4_1_limb_0,
+            split_16_low_part_size_8_output_tmp_2ccf4_5_limb_0,
+        ],
+        xor_col8,
+        verify_bitwise_xor_8_lookup_elements,
+        ref verify_bitwise_xor_8_sum_0,
+        ref sum,
+        domain_vanishing_eval_inv,
+        random_coeff,
+    );
+    bitwise_xor_num_bits_8_evaluate(
+        [ms_8_bits_col0, ms_8_bits_col2],
+        xor_col9,
+        verify_bitwise_xor_8_lookup_elements,
+        ref verify_bitwise_xor_8_sum_1,
+        ref sum,
+        domain_vanishing_eval_inv,
+        random_coeff,
+    );
+    bitwise_xor_num_bits_8_evaluate(
+        [
+            split_16_low_part_size_8_output_tmp_2ccf4_3_limb_0,
+            split_16_low_part_size_8_output_tmp_2ccf4_7_limb_0,
+        ],
+        xor_col10,
+        verify_bitwise_xor_8_lookup_elements,
+        ref verify_bitwise_xor_8_sum_2,
+        ref sum,
+        domain_vanishing_eval_inv,
+        random_coeff,
+    );
+    bitwise_xor_num_bits_8_evaluate(
+        [ms_8_bits_col1, ms_8_bits_col3],
+        xor_col11,
+        verify_bitwise_xor_8_lookup_elements,
+        ref verify_bitwise_xor_8_sum_3,
+        ref sum,
+        domain_vanishing_eval_inv,
+        random_coeff,
+    );
+    bitwise_xor_num_bits_8_evaluate(
+        [
+            split_16_low_part_size_8_output_tmp_2ccf4_9_limb_0,
+            split_16_low_part_size_8_output_tmp_2ccf4_13_limb_0,
+        ],
+        xor_col12,
+        verify_bitwise_xor_8_lookup_elements,
+        ref verify_bitwise_xor_8_sum_4,
+        ref sum,
+        domain_vanishing_eval_inv,
+        random_coeff,
+    );
+    bitwise_xor_num_bits_8_evaluate(
+        [ms_8_bits_col4, ms_8_bits_col6],
+        xor_col13,
+        verify_bitwise_xor_8_lookup_elements,
+        ref verify_bitwise_xor_8_sum_5,
+        ref sum,
+        domain_vanishing_eval_inv,
+        random_coeff,
+    );
+    bitwise_xor_num_bits_8_evaluate(
+        [
+            split_16_low_part_size_8_output_tmp_2ccf4_11_limb_0,
+            split_16_low_part_size_8_output_tmp_2ccf4_15_limb_0,
+        ],
+        xor_col14,
+        verify_bitwise_xor_8_lookup_elements,
+        ref verify_bitwise_xor_8_sum_6,
+        ref sum,
+        domain_vanishing_eval_inv,
+        random_coeff,
+    );
+    bitwise_xor_num_bits_8_evaluate(
+        [ms_8_bits_col5, ms_8_bits_col7],
+        xor_col15,
+        verify_bitwise_xor_8_lookup_elements,
+        ref verify_bitwise_xor_8_sum_7,
+        ref sum,
+        domain_vanishing_eval_inv,
+        random_coeff,
+    );
+    let xor64_output_tmp_2ccf4_32_limb_0: QM31 = (xor_col8
+        + (xor_col9 * qm31_const::<256, 0, 0, 0>()));
+    let xor64_output_tmp_2ccf4_32_limb_1: QM31 = (xor_col10
+        + (xor_col11 * qm31_const::<256, 0, 0, 0>()));
+    let xor64_output_tmp_2ccf4_32_limb_2: QM31 = (xor_col12
+        + (xor_col13 * qm31_const::<256, 0, 0, 0>()));
+    let xor64_output_tmp_2ccf4_32_limb_3: QM31 = (xor_col14
+        + (xor_col15 * qm31_const::<256, 0, 0, 0>()));
+
+    [
+        xor64_output_tmp_2ccf4_32_limb_0, xor64_output_tmp_2ccf4_32_limb_1,
+        xor64_output_tmp_2ccf4_32_limb_2, xor64_output_tmp_2ccf4_32_limb_3,
+    ]
+}

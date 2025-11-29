@@ -1,5 +1,5 @@
 {
-  "air_version": "836c7243",
+  "air_version": "06fcd3d7",
   "air_fns": {
     "memory_address_to_id": {
       "trace_type": "Memory",
@@ -2308,6 +2308,167 @@
         "triple_xor_32": 8
       },
       "max_instances_uses_limit": 3715369,
+      "max_instances_rows_limit": 2097152
+    },
+    "blake_twob_round_sigma": {
+      "trace_type": "Component",
+      "num_state_cols": 0,
+      "use_lookup_cols": {},
+      "yield_lookup_cols": {
+        "BlakeTwobRoundSigma": 1
+      },
+      "lookup_rows": {},
+      "padding_type": "Multiplicity",
+      "total_num_trace_cols": 5,
+      "trace_cells_upper_bound": 5,
+      "uses_upper_bound": {},
+      "rows_upper_bound": {},
+      "max_instances_uses_limit": 2147483647,
+      "max_instances_rows_limit": 268435456
+    },
+    "blake_twob_g": {
+      "trace_type": "Component",
+      "num_state_cols": 108,
+      "use_lookup_cols": {
+        "VerifyBitwiseXor_8": 16,
+        "VerifyBitwiseXor_8_B": 16
+      },
+      "yield_lookup_cols": {
+        "BlakeTwobG": 1
+      },
+      "lookup_rows": {
+        "verify_bitwise_xor_8": 16,
+        "verify_bitwise_xor_8_b": 16
+      },
+      "padding_type": "Enabler",
+      "total_num_trace_cols": 177,
+      "trace_cells_upper_bound": 177,
+      "uses_upper_bound": {
+        "verify_bitwise_xor_8": 16,
+        "verify_bitwise_xor_8_b": 16
+      },
+      "rows_upper_bound": {},
+      "max_instances_uses_limit": 134217727,
+      "max_instances_rows_limit": 268435456
+    },
+    "blake_twob_round": {
+      "trace_type": "ChainRound",
+      "num_state_cols": 403,
+      "use_lookup_cols": {
+        "BlakeTwobRoundSigma": 1,
+        "RangeCheck_7_2_5": 32,
+        "MemoryAddressToId": 32,
+        "MemoryIdToBig": 32,
+        "BlakeTwobG": 8,
+        "BlakeTwobRound": 1
+      },
+      "yield_lookup_cols": {
+        "BlakeTwobRound": 1
+      },
+      "lookup_rows": {
+        "blake_twob_round_sigma": 1,
+        "range_check_7_2_5": 32,
+        "memory_address_to_id": 32,
+        "memory_id_to_big": 32,
+        "blake_twob_g": 8
+      },
+      "padding_type": "Enabler",
+      "total_num_trace_cols": 620,
+      "trace_cells_upper_bound": 2036,
+      "uses_upper_bound": {
+        "blake_twob_round_sigma": 1,
+        "range_check_7_2_5": 32,
+        "memory_address_to_id": 32,
+        "range_check_9_9": 64,
+        "range_check_9_9_b": 64,
+        "range_check_9_9_c": 64,
+        "range_check_9_9_d": 64,
+        "range_check_9_9_e": 64,
+        "range_check_9_9_f": 64,
+        "range_check_9_9_g": 32,
+        "range_check_9_9_h": 32,
+        "verify_bitwise_xor_8": 128,
+        "verify_bitwise_xor_8_b": 128
+      },
+      "rows_upper_bound": {
+        "blake_twob_g": 8
+      },
+      "max_instances_uses_limit": 16777215,
+      "max_instances_rows_limit": 33554432
+    },
+    "triple_xor_64": {
+      "trace_type": "Component",
+      "num_state_cols": 40,
+      "use_lookup_cols": {
+        "VerifyBitwiseXor_8": 16
+      },
+      "yield_lookup_cols": {
+        "TripleXor64": 1
+      },
+      "lookup_rows": {
+        "verify_bitwise_xor_8": 16
+      },
+      "padding_type": "Enabler",
+      "total_num_trace_cols": 77,
+      "trace_cells_upper_bound": 77,
+      "uses_upper_bound": {
+        "verify_bitwise_xor_8": 16
+      },
+      "rows_upper_bound": {},
+      "max_instances_uses_limit": 134217727,
+      "max_instances_rows_limit": 268435456
+    },
+    "blake_2_b_compress_opcode_b4180": {
+      "trace_type": "Opcode",
+      "num_state_cols": 318,
+      "use_lookup_cols": {
+        "VerifyInstruction": 1,
+        "MemoryAddressToId": 37,
+        "MemoryIdToBig": 37,
+        "RangeCheck_7_2_5": 34,
+        "VerifyBitwiseXor_8": 8,
+        "BlakeTwobRound": 1,
+        "TripleXor64": 8,
+        "Opcodes": 1
+      },
+      "yield_lookup_cols": {
+        "BlakeTwobRound": 1,
+        "Opcodes": 1
+      },
+      "lookup_rows": {
+        "verify_instruction": 1,
+        "memory_address_to_id": 37,
+        "memory_id_to_big": 37,
+        "range_check_7_2_5": 34,
+        "verify_bitwise_xor_8": 8,
+        "blake_twob_round": 12,
+        "triple_xor_64": 8
+      },
+      "padding_type": "Enabler",
+      "total_num_trace_cols": 579,
+      "trace_cells_upper_bound": 33771,
+      "uses_upper_bound": {
+        "range_check_7_2_5": 547,
+        "range_check_4_3": 1,
+        "memory_address_to_id": 550,
+        "range_check_9_9": 1154,
+        "range_check_9_9_b": 1154,
+        "range_check_9_9_c": 1154,
+        "range_check_9_9_d": 1154,
+        "range_check_9_9_e": 1154,
+        "range_check_9_9_f": 1154,
+        "range_check_9_9_g": 577,
+        "range_check_9_9_h": 577,
+        "verify_bitwise_xor_8": 2184,
+        "blake_twob_round_sigma": 16,
+        "verify_bitwise_xor_8_b": 2048
+      },
+      "rows_upper_bound": {
+        "blake_twob_round": 12,
+        "blake_twob_g": 128,
+        "triple_xor_64": 8
+      },
+      "max_instances_uses_limit": 983280,
       "max_instances_rows_limit": 2097152
     }
   }

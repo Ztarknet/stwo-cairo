@@ -30,6 +30,10 @@ pub use stwo_constraint_framework::{LogupTraceGenerator, Relation};
 pub use crate::witness::fast_deduction::blake::{
     BlakeRound, PackedBlakeG, PackedBlakeRoundSigma, PackedTripleXor32,
 };
+pub use crate::witness::fast_deduction::blake2b::{
+    PackedBlake2bRoundSigma, PackedBlakeTwobG, PackedBlakeTwobRound, PackedBlakeTwobRoundSigma,
+    PackedTripleXor64,
+};
 pub use crate::witness::fast_deduction::pedersen::{PackedPartialEcMul, PackedPedersenPointsTable};
 pub use crate::witness::fast_deduction::poseidon::{
     PackedCube252, PackedPoseidon3PartialRoundsChain, PackedPoseidonFullRoundChain,

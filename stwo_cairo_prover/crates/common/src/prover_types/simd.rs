@@ -323,6 +323,40 @@ impl PackedUInt64 {
         // Safe because UInt64 is u64.
         unsafe { transmute(self.value.to_array()) }
     }
+
+    /// Create a PackedUInt64 from two PackedUInt32 values (low and high 32-bit parts).
+    pub fn from_uint32s([low, high]: [PackedUInt32; 2]) -> Self {
+        // Convert the low and high u32 SIMD vectors to u64 SIMD vectors and combine them
+        let low_u64: Simd<u64, N_LANES> = low.simd.cast();
+        let high_u64: Simd<u64, N_LANES> = high.simd.cast();
+        Self {
+            value: low_u64 | (high_u64 << 32),
+        }
+    }
+
+    /// Returns the low 32-bit part as a PackedUInt32.
+    pub fn low(&self) -> PackedUInt32 {
+        PackedUInt32 {
+            simd: self.value.cast(),
+        }
+    }
+
+    /// Returns the high 32-bit part as a PackedUInt32.
+    pub fn high(&self) -> PackedUInt32 {
+        PackedUInt32 {
+            simd: (self.value >> 32).cast(),
+        }
+    }
+
+    /// Returns the internal SIMD value for low-level operations.
+    pub fn simd(&self) -> Simd<u64, N_LANES> {
+        self.value
+    }
+
+    /// Creates a PackedUInt64 from a raw SIMD value.
+    pub fn from_simd(value: Simd<u64, N_LANES>) -> Self {
+        Self { value }
+    }
 }
 
 impl Add for PackedUInt64 {

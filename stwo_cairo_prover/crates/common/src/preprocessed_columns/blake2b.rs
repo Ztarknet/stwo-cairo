@@ -27,8 +27,8 @@ pub const BLAKE2B_SIGMA: [[u32; N_BLAKE2B_SIGMA_COLS]; N_BLAKE2B_ROUNDS] = [
     [13, 11, 7, 14, 12, 1, 3, 9, 5, 0, 15, 4, 8, 6, 2, 10],
     [6, 15, 14, 9, 11, 3, 0, 8, 12, 2, 13, 7, 1, 4, 10, 5],
     [10, 2, 8, 4, 7, 6, 1, 5, 15, 11, 9, 14, 3, 12, 13, 0],
-    [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15],  // Repeat of round 0
-    [14, 10, 4, 8, 9, 15, 13, 6, 1, 12, 0, 2, 11, 7, 5, 3],  // Repeat of round 1
+    [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15], // Repeat of round 0
+    [14, 10, 4, 8, 9, 15, 13, 6, 1, 12, 0, 2, 11, 7, 5, 3], // Repeat of round 1
 ];
 
 pub const BLAKE2B_SIGMA_TABLE: &str = "blake2b_sigma";
@@ -65,7 +65,11 @@ impl PreProcessedColumn for Blake2bSigma {
             vec_row == 0,
             "Accessing Blake2bSigma out of bounds row {vec_row}"
         );
-        PackedM31::from_array(pad(sigma_m31, N_BLAKE2B_ROUNDS, self.col).try_into().unwrap())
+        PackedM31::from_array(
+            pad(sigma_m31, N_BLAKE2B_ROUNDS, self.col)
+                .try_into()
+                .unwrap(),
+        )
     }
 
     fn gen_column_simd(&self) -> CircleEvaluation<SimdBackend, BaseField, BitReversedOrder> {

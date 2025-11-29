@@ -103,3 +103,8 @@ pub(crate) fn display_components<E: FrameworkEval>(components: &[FrameworkCompon
         .map(|component| indented_component_display(component))
         .join("\n")
 }
+pub mod blake_2_b_compress_opcode_b4180;
+pub mod blake_twob_g;
+pub mod blake_twob_round;
+pub mod blake_twob_round_sigma;
+pub mod triple_xor_64;
