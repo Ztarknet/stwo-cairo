@@ -7,7 +7,8 @@ use stwo_cairo_adapter::memory::Memory;
 use tracing::{span, Level};
 
 use crate::witness::components::{
-    blake_g, blake_round, blake_round_sigma, memory_address_to_id, memory_id_to_big, triple_xor_32,
+    blake_g, blake_round, blake_round_sigma, blake_twob_g, blake_twob_round,
+    blake_twob_round_sigma, memory_address_to_id, memory_id_to_big, triple_xor_32, triple_xor_64,
     verify_bitwise_xor_12, verify_bitwise_xor_4, verify_bitwise_xor_7, verify_bitwise_xor_8,
     verify_bitwise_xor_8_b, verify_bitwise_xor_9,
 };
@@ -20,6 +21,11 @@ pub struct BlakeContextClaimGenerator {
     pub blake_sigma: blake_round_sigma::ClaimGenerator,
     pub triple_xor_32: triple_xor_32::ClaimGenerator,
     pub verify_bitwise_xor_12: verify_bitwise_xor_12::ClaimGenerator,
+    // Blake2b (64-bit) components
+    pub blake_twob_round: blake_twob_round::ClaimGenerator,
+    pub blake_twob_g: blake_twob_g::ClaimGenerator,
+    pub blake_twob_sigma: blake_twob_round_sigma::ClaimGenerator,
+    pub triple_xor_64: triple_xor_64::ClaimGenerator,
 }
 impl BlakeContextClaimGenerator {
     pub fn new(memory: Memory) -> Self {
@@ -28,6 +34,11 @@ impl BlakeContextClaimGenerator {
         let blake_sigma = blake_round_sigma::ClaimGenerator::new();
         let triple_xor_32 = triple_xor_32::ClaimGenerator::new();
         let verify_bitwise_xor_12 = verify_bitwise_xor_12::ClaimGenerator::new();
+        // Blake2b (64-bit) components
+        let blake_twob_round = blake_twob_round::ClaimGenerator::new();
+        let blake_twob_g = blake_twob_g::ClaimGenerator::new();
+        let blake_twob_sigma = blake_twob_round_sigma::ClaimGenerator::new();
+        let triple_xor_64 = triple_xor_64::ClaimGenerator::new();
 
         Self {
             blake_round,
@@ -35,6 +46,10 @@ impl BlakeContextClaimGenerator {
             blake_sigma,
             triple_xor_32,
             verify_bitwise_xor_12,
+            blake_twob_round,
+            blake_twob_g,
+            blake_twob_sigma,
+            triple_xor_64,
         }
     }
 

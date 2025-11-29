@@ -4,9 +4,10 @@ use crate::components::subroutines::read_blake_2_b_word::read_blake_2_b_word_eva
 use crate::prelude::*;
 
 pub const N_TRACE_COLUMNS: usize = 404;
-pub const RELATION_USES_PER_ROW: [(felt252, u32); 6] = [
-    ('BlakeTwobRoundSigma', 1), ('RangeCheck_7_2_5', 32), ('MemoryAddressToId', 32),
-    ('MemoryIdToBig', 32), ('BlakeTwobG', 8), ('BlakeTwobRound', 1),
+pub const RELATION_USES_PER_ROW: [(felt252, u32); 8] = [
+    ('BlakeTwobRoundSigma', 1), ('RangeCheck_7_2_5', 16), ('RangeCheck_4_3_6', 16),
+    ('RangeCheck_1', 16), ('MemoryAddressToId', 16), ('MemoryIdToBig', 16), ('BlakeTwobG', 8),
+    ('BlakeTwobRound', 1),
 ];
 
 #[derive(Drop, Serde, Copy)]
@@ -19,7 +20,7 @@ pub impl ClaimImpl of ClaimTrait<Claim> {
         let log_size = *(self.log_size);
         let preprocessed_log_sizes = array![log_size].span();
         let trace_log_sizes = [log_size; N_TRACE_COLUMNS].span();
-        let interaction_log_sizes = [log_size; 216].span();
+        let interaction_log_sizes = [log_size; 184].span();
         array![preprocessed_log_sizes, trace_log_sizes, interaction_log_sizes]
     }
 
@@ -51,6 +52,8 @@ pub struct Component {
     pub interaction_claim: InteractionClaim,
     pub blake_twob_round_sigma_lookup_elements: crate::BlakeTwobRoundSigmaElements,
     pub range_check_7_2_5_lookup_elements: crate::RangeCheck_7_2_5Elements,
+    pub range_check_4_3_6_lookup_elements: crate::RangeCheck_4_3_6Elements,
+    pub range_check_1_lookup_elements: crate::RangeCheck_1Elements,
     pub memory_address_to_id_lookup_elements: crate::MemoryAddressToIdElements,
     pub memory_id_to_big_lookup_elements: crate::MemoryIdToBigElements,
     pub blake_twob_g_lookup_elements: crate::BlakeTwobGElements,
@@ -73,6 +76,8 @@ pub impl NewComponentImpl of NewComponent<Component> {
                 .blake_twob_round_sigma
                 .clone(),
             range_check_7_2_5_lookup_elements: interaction_elements.range_checks.rc_7_2_5.clone(),
+            range_check_4_3_6_lookup_elements: interaction_elements.range_checks.rc_4_3_6.clone(),
+            range_check_1_lookup_elements: interaction_elements.range_checks.rc_1.clone(),
             memory_address_to_id_lookup_elements: interaction_elements.memory_address_to_id.clone(),
             memory_id_to_big_lookup_elements: interaction_elements.memory_id_to_value.clone(),
             blake_twob_g_lookup_elements: interaction_elements.blake_twob_g.clone(),
@@ -98,111 +103,95 @@ pub impl CairoComponentImpl of CairoComponent<Component> {
         let column_size = m31(pow2(log_size));
         let mut blake_twob_round_sigma_sum_0: QM31 = Zero::zero();
         let mut range_check_7_2_5_sum_1: QM31 = Zero::zero();
-        let mut memory_address_to_id_sum_2: QM31 = Zero::zero();
-        let mut memory_id_to_big_sum_3: QM31 = Zero::zero();
-        let mut range_check_7_2_5_sum_4: QM31 = Zero::zero();
-        let mut memory_address_to_id_sum_5: QM31 = Zero::zero();
-        let mut memory_id_to_big_sum_6: QM31 = Zero::zero();
-        let mut range_check_7_2_5_sum_7: QM31 = Zero::zero();
-        let mut memory_address_to_id_sum_8: QM31 = Zero::zero();
-        let mut memory_id_to_big_sum_9: QM31 = Zero::zero();
-        let mut range_check_7_2_5_sum_10: QM31 = Zero::zero();
-        let mut memory_address_to_id_sum_11: QM31 = Zero::zero();
-        let mut memory_id_to_big_sum_12: QM31 = Zero::zero();
-        let mut range_check_7_2_5_sum_13: QM31 = Zero::zero();
+        let mut range_check_4_3_6_sum_2: QM31 = Zero::zero();
+        let mut range_check_1_sum_3: QM31 = Zero::zero();
+        let mut memory_address_to_id_sum_4: QM31 = Zero::zero();
+        let mut memory_id_to_big_sum_5: QM31 = Zero::zero();
+        let mut range_check_7_2_5_sum_6: QM31 = Zero::zero();
+        let mut range_check_4_3_6_sum_7: QM31 = Zero::zero();
+        let mut range_check_1_sum_8: QM31 = Zero::zero();
+        let mut memory_address_to_id_sum_9: QM31 = Zero::zero();
+        let mut memory_id_to_big_sum_10: QM31 = Zero::zero();
+        let mut range_check_7_2_5_sum_11: QM31 = Zero::zero();
+        let mut range_check_4_3_6_sum_12: QM31 = Zero::zero();
+        let mut range_check_1_sum_13: QM31 = Zero::zero();
         let mut memory_address_to_id_sum_14: QM31 = Zero::zero();
         let mut memory_id_to_big_sum_15: QM31 = Zero::zero();
         let mut range_check_7_2_5_sum_16: QM31 = Zero::zero();
-        let mut memory_address_to_id_sum_17: QM31 = Zero::zero();
-        let mut memory_id_to_big_sum_18: QM31 = Zero::zero();
-        let mut range_check_7_2_5_sum_19: QM31 = Zero::zero();
-        let mut memory_address_to_id_sum_20: QM31 = Zero::zero();
-        let mut memory_id_to_big_sum_21: QM31 = Zero::zero();
-        let mut range_check_7_2_5_sum_22: QM31 = Zero::zero();
-        let mut memory_address_to_id_sum_23: QM31 = Zero::zero();
-        let mut memory_id_to_big_sum_24: QM31 = Zero::zero();
-        let mut range_check_7_2_5_sum_25: QM31 = Zero::zero();
-        let mut memory_address_to_id_sum_26: QM31 = Zero::zero();
-        let mut memory_id_to_big_sum_27: QM31 = Zero::zero();
-        let mut range_check_7_2_5_sum_28: QM31 = Zero::zero();
+        let mut range_check_4_3_6_sum_17: QM31 = Zero::zero();
+        let mut range_check_1_sum_18: QM31 = Zero::zero();
+        let mut memory_address_to_id_sum_19: QM31 = Zero::zero();
+        let mut memory_id_to_big_sum_20: QM31 = Zero::zero();
+        let mut range_check_7_2_5_sum_21: QM31 = Zero::zero();
+        let mut range_check_4_3_6_sum_22: QM31 = Zero::zero();
+        let mut range_check_1_sum_23: QM31 = Zero::zero();
+        let mut memory_address_to_id_sum_24: QM31 = Zero::zero();
+        let mut memory_id_to_big_sum_25: QM31 = Zero::zero();
+        let mut range_check_7_2_5_sum_26: QM31 = Zero::zero();
+        let mut range_check_4_3_6_sum_27: QM31 = Zero::zero();
+        let mut range_check_1_sum_28: QM31 = Zero::zero();
         let mut memory_address_to_id_sum_29: QM31 = Zero::zero();
         let mut memory_id_to_big_sum_30: QM31 = Zero::zero();
         let mut range_check_7_2_5_sum_31: QM31 = Zero::zero();
-        let mut memory_address_to_id_sum_32: QM31 = Zero::zero();
-        let mut memory_id_to_big_sum_33: QM31 = Zero::zero();
-        let mut range_check_7_2_5_sum_34: QM31 = Zero::zero();
-        let mut memory_address_to_id_sum_35: QM31 = Zero::zero();
-        let mut memory_id_to_big_sum_36: QM31 = Zero::zero();
-        let mut range_check_7_2_5_sum_37: QM31 = Zero::zero();
-        let mut memory_address_to_id_sum_38: QM31 = Zero::zero();
-        let mut memory_id_to_big_sum_39: QM31 = Zero::zero();
-        let mut range_check_7_2_5_sum_40: QM31 = Zero::zero();
-        let mut memory_address_to_id_sum_41: QM31 = Zero::zero();
-        let mut memory_id_to_big_sum_42: QM31 = Zero::zero();
-        let mut range_check_7_2_5_sum_43: QM31 = Zero::zero();
+        let mut range_check_4_3_6_sum_32: QM31 = Zero::zero();
+        let mut range_check_1_sum_33: QM31 = Zero::zero();
+        let mut memory_address_to_id_sum_34: QM31 = Zero::zero();
+        let mut memory_id_to_big_sum_35: QM31 = Zero::zero();
+        let mut range_check_7_2_5_sum_36: QM31 = Zero::zero();
+        let mut range_check_4_3_6_sum_37: QM31 = Zero::zero();
+        let mut range_check_1_sum_38: QM31 = Zero::zero();
+        let mut memory_address_to_id_sum_39: QM31 = Zero::zero();
+        let mut memory_id_to_big_sum_40: QM31 = Zero::zero();
+        let mut range_check_7_2_5_sum_41: QM31 = Zero::zero();
+        let mut range_check_4_3_6_sum_42: QM31 = Zero::zero();
+        let mut range_check_1_sum_43: QM31 = Zero::zero();
         let mut memory_address_to_id_sum_44: QM31 = Zero::zero();
         let mut memory_id_to_big_sum_45: QM31 = Zero::zero();
         let mut range_check_7_2_5_sum_46: QM31 = Zero::zero();
-        let mut memory_address_to_id_sum_47: QM31 = Zero::zero();
-        let mut memory_id_to_big_sum_48: QM31 = Zero::zero();
-        let mut range_check_7_2_5_sum_49: QM31 = Zero::zero();
-        let mut memory_address_to_id_sum_50: QM31 = Zero::zero();
-        let mut memory_id_to_big_sum_51: QM31 = Zero::zero();
-        let mut range_check_7_2_5_sum_52: QM31 = Zero::zero();
-        let mut memory_address_to_id_sum_53: QM31 = Zero::zero();
-        let mut memory_id_to_big_sum_54: QM31 = Zero::zero();
-        let mut range_check_7_2_5_sum_55: QM31 = Zero::zero();
-        let mut memory_address_to_id_sum_56: QM31 = Zero::zero();
-        let mut memory_id_to_big_sum_57: QM31 = Zero::zero();
-        let mut range_check_7_2_5_sum_58: QM31 = Zero::zero();
+        let mut range_check_4_3_6_sum_47: QM31 = Zero::zero();
+        let mut range_check_1_sum_48: QM31 = Zero::zero();
+        let mut memory_address_to_id_sum_49: QM31 = Zero::zero();
+        let mut memory_id_to_big_sum_50: QM31 = Zero::zero();
+        let mut range_check_7_2_5_sum_51: QM31 = Zero::zero();
+        let mut range_check_4_3_6_sum_52: QM31 = Zero::zero();
+        let mut range_check_1_sum_53: QM31 = Zero::zero();
+        let mut memory_address_to_id_sum_54: QM31 = Zero::zero();
+        let mut memory_id_to_big_sum_55: QM31 = Zero::zero();
+        let mut range_check_7_2_5_sum_56: QM31 = Zero::zero();
+        let mut range_check_4_3_6_sum_57: QM31 = Zero::zero();
+        let mut range_check_1_sum_58: QM31 = Zero::zero();
         let mut memory_address_to_id_sum_59: QM31 = Zero::zero();
         let mut memory_id_to_big_sum_60: QM31 = Zero::zero();
         let mut range_check_7_2_5_sum_61: QM31 = Zero::zero();
-        let mut memory_address_to_id_sum_62: QM31 = Zero::zero();
-        let mut memory_id_to_big_sum_63: QM31 = Zero::zero();
-        let mut range_check_7_2_5_sum_64: QM31 = Zero::zero();
-        let mut memory_address_to_id_sum_65: QM31 = Zero::zero();
-        let mut memory_id_to_big_sum_66: QM31 = Zero::zero();
-        let mut range_check_7_2_5_sum_67: QM31 = Zero::zero();
-        let mut memory_address_to_id_sum_68: QM31 = Zero::zero();
-        let mut memory_id_to_big_sum_69: QM31 = Zero::zero();
-        let mut range_check_7_2_5_sum_70: QM31 = Zero::zero();
-        let mut memory_address_to_id_sum_71: QM31 = Zero::zero();
-        let mut memory_id_to_big_sum_72: QM31 = Zero::zero();
-        let mut range_check_7_2_5_sum_73: QM31 = Zero::zero();
+        let mut range_check_4_3_6_sum_62: QM31 = Zero::zero();
+        let mut range_check_1_sum_63: QM31 = Zero::zero();
+        let mut memory_address_to_id_sum_64: QM31 = Zero::zero();
+        let mut memory_id_to_big_sum_65: QM31 = Zero::zero();
+        let mut range_check_7_2_5_sum_66: QM31 = Zero::zero();
+        let mut range_check_4_3_6_sum_67: QM31 = Zero::zero();
+        let mut range_check_1_sum_68: QM31 = Zero::zero();
+        let mut memory_address_to_id_sum_69: QM31 = Zero::zero();
+        let mut memory_id_to_big_sum_70: QM31 = Zero::zero();
+        let mut range_check_7_2_5_sum_71: QM31 = Zero::zero();
+        let mut range_check_4_3_6_sum_72: QM31 = Zero::zero();
+        let mut range_check_1_sum_73: QM31 = Zero::zero();
         let mut memory_address_to_id_sum_74: QM31 = Zero::zero();
         let mut memory_id_to_big_sum_75: QM31 = Zero::zero();
         let mut range_check_7_2_5_sum_76: QM31 = Zero::zero();
-        let mut memory_address_to_id_sum_77: QM31 = Zero::zero();
-        let mut memory_id_to_big_sum_78: QM31 = Zero::zero();
-        let mut range_check_7_2_5_sum_79: QM31 = Zero::zero();
-        let mut memory_address_to_id_sum_80: QM31 = Zero::zero();
-        let mut memory_id_to_big_sum_81: QM31 = Zero::zero();
-        let mut range_check_7_2_5_sum_82: QM31 = Zero::zero();
-        let mut memory_address_to_id_sum_83: QM31 = Zero::zero();
-        let mut memory_id_to_big_sum_84: QM31 = Zero::zero();
-        let mut range_check_7_2_5_sum_85: QM31 = Zero::zero();
-        let mut memory_address_to_id_sum_86: QM31 = Zero::zero();
-        let mut memory_id_to_big_sum_87: QM31 = Zero::zero();
-        let mut range_check_7_2_5_sum_88: QM31 = Zero::zero();
-        let mut memory_address_to_id_sum_89: QM31 = Zero::zero();
-        let mut memory_id_to_big_sum_90: QM31 = Zero::zero();
-        let mut range_check_7_2_5_sum_91: QM31 = Zero::zero();
-        let mut memory_address_to_id_sum_92: QM31 = Zero::zero();
-        let mut memory_id_to_big_sum_93: QM31 = Zero::zero();
-        let mut range_check_7_2_5_sum_94: QM31 = Zero::zero();
-        let mut memory_address_to_id_sum_95: QM31 = Zero::zero();
-        let mut memory_id_to_big_sum_96: QM31 = Zero::zero();
-        let mut blake_twob_g_sum_97: QM31 = Zero::zero();
-        let mut blake_twob_g_sum_98: QM31 = Zero::zero();
-        let mut blake_twob_g_sum_99: QM31 = Zero::zero();
-        let mut blake_twob_g_sum_100: QM31 = Zero::zero();
-        let mut blake_twob_g_sum_101: QM31 = Zero::zero();
-        let mut blake_twob_g_sum_102: QM31 = Zero::zero();
-        let mut blake_twob_g_sum_103: QM31 = Zero::zero();
-        let mut blake_twob_g_sum_104: QM31 = Zero::zero();
-        let mut blake_twob_round_sum_105: QM31 = Zero::zero();
-        let mut blake_twob_round_sum_106: QM31 = Zero::zero();
+        let mut range_check_4_3_6_sum_77: QM31 = Zero::zero();
+        let mut range_check_1_sum_78: QM31 = Zero::zero();
+        let mut memory_address_to_id_sum_79: QM31 = Zero::zero();
+        let mut memory_id_to_big_sum_80: QM31 = Zero::zero();
+        let mut blake_twob_g_sum_81: QM31 = Zero::zero();
+        let mut blake_twob_g_sum_82: QM31 = Zero::zero();
+        let mut blake_twob_g_sum_83: QM31 = Zero::zero();
+        let mut blake_twob_g_sum_84: QM31 = Zero::zero();
+        let mut blake_twob_g_sum_85: QM31 = Zero::zero();
+        let mut blake_twob_g_sum_86: QM31 = Zero::zero();
+        let mut blake_twob_g_sum_87: QM31 = Zero::zero();
+        let mut blake_twob_g_sum_88: QM31 = Zero::zero();
+        let mut blake_twob_round_sum_89: QM31 = Zero::zero();
+        let mut blake_twob_round_sum_90: QM31 = Zero::zero();
 
         let [
             input_limb_0_col0,
@@ -292,194 +281,194 @@ pub impl CairoComponentImpl of CairoComponent<Component> {
             low_16_bits_high_col84,
             high_16_bits_low_col85,
             high_16_bits_high_col86,
-            low_7_ms_bits_col87,
-            high_14_ms_bits_col88,
-            high_5_ms_bits_col89,
-            message_word_0_id_col90,
-            low_7_ms_bits_col91,
-            high_14_ms_bits_col92,
-            high_5_ms_bits_col93,
-            blake2b_word_high_id_col94,
+            u16_0_7_ms_bits_col87,
+            u16_1_shifted_2_col88,
+            u16_1_5_ms_bits_col89,
+            u16_2_shifted_4_col90,
+            u16_2_3_ms_bits_col91,
+            u16_3_shifted_6_col92,
+            u16_3_1_ms_bit_col93,
+            message_word_0_id_col94,
             low_16_bits_low_col95,
             low_16_bits_high_col96,
             high_16_bits_low_col97,
             high_16_bits_high_col98,
-            low_7_ms_bits_col99,
-            high_14_ms_bits_col100,
-            high_5_ms_bits_col101,
-            message_word_1_id_col102,
-            low_7_ms_bits_col103,
-            high_14_ms_bits_col104,
-            high_5_ms_bits_col105,
-            blake2b_word_high_id_col106,
+            u16_0_7_ms_bits_col99,
+            u16_1_shifted_2_col100,
+            u16_1_5_ms_bits_col101,
+            u16_2_shifted_4_col102,
+            u16_2_3_ms_bits_col103,
+            u16_3_shifted_6_col104,
+            u16_3_1_ms_bit_col105,
+            message_word_1_id_col106,
             low_16_bits_low_col107,
             low_16_bits_high_col108,
             high_16_bits_low_col109,
             high_16_bits_high_col110,
-            low_7_ms_bits_col111,
-            high_14_ms_bits_col112,
-            high_5_ms_bits_col113,
-            message_word_2_id_col114,
-            low_7_ms_bits_col115,
-            high_14_ms_bits_col116,
-            high_5_ms_bits_col117,
-            blake2b_word_high_id_col118,
+            u16_0_7_ms_bits_col111,
+            u16_1_shifted_2_col112,
+            u16_1_5_ms_bits_col113,
+            u16_2_shifted_4_col114,
+            u16_2_3_ms_bits_col115,
+            u16_3_shifted_6_col116,
+            u16_3_1_ms_bit_col117,
+            message_word_2_id_col118,
             low_16_bits_low_col119,
             low_16_bits_high_col120,
             high_16_bits_low_col121,
             high_16_bits_high_col122,
-            low_7_ms_bits_col123,
-            high_14_ms_bits_col124,
-            high_5_ms_bits_col125,
-            message_word_3_id_col126,
-            low_7_ms_bits_col127,
-            high_14_ms_bits_col128,
-            high_5_ms_bits_col129,
-            blake2b_word_high_id_col130,
+            u16_0_7_ms_bits_col123,
+            u16_1_shifted_2_col124,
+            u16_1_5_ms_bits_col125,
+            u16_2_shifted_4_col126,
+            u16_2_3_ms_bits_col127,
+            u16_3_shifted_6_col128,
+            u16_3_1_ms_bit_col129,
+            message_word_3_id_col130,
             low_16_bits_low_col131,
             low_16_bits_high_col132,
             high_16_bits_low_col133,
             high_16_bits_high_col134,
-            low_7_ms_bits_col135,
-            high_14_ms_bits_col136,
-            high_5_ms_bits_col137,
-            message_word_4_id_col138,
-            low_7_ms_bits_col139,
-            high_14_ms_bits_col140,
-            high_5_ms_bits_col141,
-            blake2b_word_high_id_col142,
+            u16_0_7_ms_bits_col135,
+            u16_1_shifted_2_col136,
+            u16_1_5_ms_bits_col137,
+            u16_2_shifted_4_col138,
+            u16_2_3_ms_bits_col139,
+            u16_3_shifted_6_col140,
+            u16_3_1_ms_bit_col141,
+            message_word_4_id_col142,
             low_16_bits_low_col143,
             low_16_bits_high_col144,
             high_16_bits_low_col145,
             high_16_bits_high_col146,
-            low_7_ms_bits_col147,
-            high_14_ms_bits_col148,
-            high_5_ms_bits_col149,
-            message_word_5_id_col150,
-            low_7_ms_bits_col151,
-            high_14_ms_bits_col152,
-            high_5_ms_bits_col153,
-            blake2b_word_high_id_col154,
+            u16_0_7_ms_bits_col147,
+            u16_1_shifted_2_col148,
+            u16_1_5_ms_bits_col149,
+            u16_2_shifted_4_col150,
+            u16_2_3_ms_bits_col151,
+            u16_3_shifted_6_col152,
+            u16_3_1_ms_bit_col153,
+            message_word_5_id_col154,
             low_16_bits_low_col155,
             low_16_bits_high_col156,
             high_16_bits_low_col157,
             high_16_bits_high_col158,
-            low_7_ms_bits_col159,
-            high_14_ms_bits_col160,
-            high_5_ms_bits_col161,
-            message_word_6_id_col162,
-            low_7_ms_bits_col163,
-            high_14_ms_bits_col164,
-            high_5_ms_bits_col165,
-            blake2b_word_high_id_col166,
+            u16_0_7_ms_bits_col159,
+            u16_1_shifted_2_col160,
+            u16_1_5_ms_bits_col161,
+            u16_2_shifted_4_col162,
+            u16_2_3_ms_bits_col163,
+            u16_3_shifted_6_col164,
+            u16_3_1_ms_bit_col165,
+            message_word_6_id_col166,
             low_16_bits_low_col167,
             low_16_bits_high_col168,
             high_16_bits_low_col169,
             high_16_bits_high_col170,
-            low_7_ms_bits_col171,
-            high_14_ms_bits_col172,
-            high_5_ms_bits_col173,
-            message_word_7_id_col174,
-            low_7_ms_bits_col175,
-            high_14_ms_bits_col176,
-            high_5_ms_bits_col177,
-            blake2b_word_high_id_col178,
+            u16_0_7_ms_bits_col171,
+            u16_1_shifted_2_col172,
+            u16_1_5_ms_bits_col173,
+            u16_2_shifted_4_col174,
+            u16_2_3_ms_bits_col175,
+            u16_3_shifted_6_col176,
+            u16_3_1_ms_bit_col177,
+            message_word_7_id_col178,
             low_16_bits_low_col179,
             low_16_bits_high_col180,
             high_16_bits_low_col181,
             high_16_bits_high_col182,
-            low_7_ms_bits_col183,
-            high_14_ms_bits_col184,
-            high_5_ms_bits_col185,
-            message_word_8_id_col186,
-            low_7_ms_bits_col187,
-            high_14_ms_bits_col188,
-            high_5_ms_bits_col189,
-            blake2b_word_high_id_col190,
+            u16_0_7_ms_bits_col183,
+            u16_1_shifted_2_col184,
+            u16_1_5_ms_bits_col185,
+            u16_2_shifted_4_col186,
+            u16_2_3_ms_bits_col187,
+            u16_3_shifted_6_col188,
+            u16_3_1_ms_bit_col189,
+            message_word_8_id_col190,
             low_16_bits_low_col191,
             low_16_bits_high_col192,
             high_16_bits_low_col193,
             high_16_bits_high_col194,
-            low_7_ms_bits_col195,
-            high_14_ms_bits_col196,
-            high_5_ms_bits_col197,
-            message_word_9_id_col198,
-            low_7_ms_bits_col199,
-            high_14_ms_bits_col200,
-            high_5_ms_bits_col201,
-            blake2b_word_high_id_col202,
+            u16_0_7_ms_bits_col195,
+            u16_1_shifted_2_col196,
+            u16_1_5_ms_bits_col197,
+            u16_2_shifted_4_col198,
+            u16_2_3_ms_bits_col199,
+            u16_3_shifted_6_col200,
+            u16_3_1_ms_bit_col201,
+            message_word_9_id_col202,
             low_16_bits_low_col203,
             low_16_bits_high_col204,
             high_16_bits_low_col205,
             high_16_bits_high_col206,
-            low_7_ms_bits_col207,
-            high_14_ms_bits_col208,
-            high_5_ms_bits_col209,
-            message_word_10_id_col210,
-            low_7_ms_bits_col211,
-            high_14_ms_bits_col212,
-            high_5_ms_bits_col213,
-            blake2b_word_high_id_col214,
+            u16_0_7_ms_bits_col207,
+            u16_1_shifted_2_col208,
+            u16_1_5_ms_bits_col209,
+            u16_2_shifted_4_col210,
+            u16_2_3_ms_bits_col211,
+            u16_3_shifted_6_col212,
+            u16_3_1_ms_bit_col213,
+            message_word_10_id_col214,
             low_16_bits_low_col215,
             low_16_bits_high_col216,
             high_16_bits_low_col217,
             high_16_bits_high_col218,
-            low_7_ms_bits_col219,
-            high_14_ms_bits_col220,
-            high_5_ms_bits_col221,
-            message_word_11_id_col222,
-            low_7_ms_bits_col223,
-            high_14_ms_bits_col224,
-            high_5_ms_bits_col225,
-            blake2b_word_high_id_col226,
+            u16_0_7_ms_bits_col219,
+            u16_1_shifted_2_col220,
+            u16_1_5_ms_bits_col221,
+            u16_2_shifted_4_col222,
+            u16_2_3_ms_bits_col223,
+            u16_3_shifted_6_col224,
+            u16_3_1_ms_bit_col225,
+            message_word_11_id_col226,
             low_16_bits_low_col227,
             low_16_bits_high_col228,
             high_16_bits_low_col229,
             high_16_bits_high_col230,
-            low_7_ms_bits_col231,
-            high_14_ms_bits_col232,
-            high_5_ms_bits_col233,
-            message_word_12_id_col234,
-            low_7_ms_bits_col235,
-            high_14_ms_bits_col236,
-            high_5_ms_bits_col237,
-            blake2b_word_high_id_col238,
+            u16_0_7_ms_bits_col231,
+            u16_1_shifted_2_col232,
+            u16_1_5_ms_bits_col233,
+            u16_2_shifted_4_col234,
+            u16_2_3_ms_bits_col235,
+            u16_3_shifted_6_col236,
+            u16_3_1_ms_bit_col237,
+            message_word_12_id_col238,
             low_16_bits_low_col239,
             low_16_bits_high_col240,
             high_16_bits_low_col241,
             high_16_bits_high_col242,
-            low_7_ms_bits_col243,
-            high_14_ms_bits_col244,
-            high_5_ms_bits_col245,
-            message_word_13_id_col246,
-            low_7_ms_bits_col247,
-            high_14_ms_bits_col248,
-            high_5_ms_bits_col249,
-            blake2b_word_high_id_col250,
+            u16_0_7_ms_bits_col243,
+            u16_1_shifted_2_col244,
+            u16_1_5_ms_bits_col245,
+            u16_2_shifted_4_col246,
+            u16_2_3_ms_bits_col247,
+            u16_3_shifted_6_col248,
+            u16_3_1_ms_bit_col249,
+            message_word_13_id_col250,
             low_16_bits_low_col251,
             low_16_bits_high_col252,
             high_16_bits_low_col253,
             high_16_bits_high_col254,
-            low_7_ms_bits_col255,
-            high_14_ms_bits_col256,
-            high_5_ms_bits_col257,
-            message_word_14_id_col258,
-            low_7_ms_bits_col259,
-            high_14_ms_bits_col260,
-            high_5_ms_bits_col261,
-            blake2b_word_high_id_col262,
+            u16_0_7_ms_bits_col255,
+            u16_1_shifted_2_col256,
+            u16_1_5_ms_bits_col257,
+            u16_2_shifted_4_col258,
+            u16_2_3_ms_bits_col259,
+            u16_3_shifted_6_col260,
+            u16_3_1_ms_bit_col261,
+            message_word_14_id_col262,
             low_16_bits_low_col263,
             low_16_bits_high_col264,
             high_16_bits_low_col265,
             high_16_bits_high_col266,
-            low_7_ms_bits_col267,
-            high_14_ms_bits_col268,
-            high_5_ms_bits_col269,
-            message_word_15_id_col270,
-            low_7_ms_bits_col271,
-            high_14_ms_bits_col272,
-            high_5_ms_bits_col273,
-            blake2b_word_high_id_col274,
+            u16_0_7_ms_bits_col267,
+            u16_1_shifted_2_col268,
+            u16_1_5_ms_bits_col269,
+            u16_2_shifted_4_col270,
+            u16_2_3_ms_bits_col271,
+            u16_3_shifted_6_col272,
+            u16_3_1_ms_bit_col273,
+            message_word_15_id_col274,
             blake_twob_g_output_limb_0_col275,
             blake_twob_g_output_limb_1_col276,
             blake_twob_g_output_limb_2_col277,
@@ -769,19 +758,20 @@ pub impl CairoComponentImpl of CairoComponent<Component> {
             .unbox();
         let [high_16_bits_high_col86]: [QM31; 1] = (*high_16_bits_high_col86.try_into().unwrap())
             .unbox();
-        let [low_7_ms_bits_col87]: [QM31; 1] = (*low_7_ms_bits_col87.try_into().unwrap()).unbox();
-        let [high_14_ms_bits_col88]: [QM31; 1] = (*high_14_ms_bits_col88.try_into().unwrap())
+        let [u16_0_7_ms_bits_col87]: [QM31; 1] = (*u16_0_7_ms_bits_col87.try_into().unwrap())
             .unbox();
-        let [high_5_ms_bits_col89]: [QM31; 1] = (*high_5_ms_bits_col89.try_into().unwrap()).unbox();
-        let [message_word_0_id_col90]: [QM31; 1] = (*message_word_0_id_col90.try_into().unwrap())
+        let [u16_1_shifted_2_col88]: [QM31; 1] = (*u16_1_shifted_2_col88.try_into().unwrap())
             .unbox();
-        let [low_7_ms_bits_col91]: [QM31; 1] = (*low_7_ms_bits_col91.try_into().unwrap()).unbox();
-        let [high_14_ms_bits_col92]: [QM31; 1] = (*high_14_ms_bits_col92.try_into().unwrap())
+        let [u16_1_5_ms_bits_col89]: [QM31; 1] = (*u16_1_5_ms_bits_col89.try_into().unwrap())
             .unbox();
-        let [high_5_ms_bits_col93]: [QM31; 1] = (*high_5_ms_bits_col93.try_into().unwrap()).unbox();
-        let [blake2b_word_high_id_col94]: [QM31; 1] = (*blake2b_word_high_id_col94
-            .try_into()
-            .unwrap())
+        let [u16_2_shifted_4_col90]: [QM31; 1] = (*u16_2_shifted_4_col90.try_into().unwrap())
+            .unbox();
+        let [u16_2_3_ms_bits_col91]: [QM31; 1] = (*u16_2_3_ms_bits_col91.try_into().unwrap())
+            .unbox();
+        let [u16_3_shifted_6_col92]: [QM31; 1] = (*u16_3_shifted_6_col92.try_into().unwrap())
+            .unbox();
+        let [u16_3_1_ms_bit_col93]: [QM31; 1] = (*u16_3_1_ms_bit_col93.try_into().unwrap()).unbox();
+        let [message_word_0_id_col94]: [QM31; 1] = (*message_word_0_id_col94.try_into().unwrap())
             .unbox();
         let [low_16_bits_low_col95]: [QM31; 1] = (*low_16_bits_low_col95.try_into().unwrap())
             .unbox();
@@ -791,21 +781,21 @@ pub impl CairoComponentImpl of CairoComponent<Component> {
             .unbox();
         let [high_16_bits_high_col98]: [QM31; 1] = (*high_16_bits_high_col98.try_into().unwrap())
             .unbox();
-        let [low_7_ms_bits_col99]: [QM31; 1] = (*low_7_ms_bits_col99.try_into().unwrap()).unbox();
-        let [high_14_ms_bits_col100]: [QM31; 1] = (*high_14_ms_bits_col100.try_into().unwrap())
+        let [u16_0_7_ms_bits_col99]: [QM31; 1] = (*u16_0_7_ms_bits_col99.try_into().unwrap())
             .unbox();
-        let [high_5_ms_bits_col101]: [QM31; 1] = (*high_5_ms_bits_col101.try_into().unwrap())
+        let [u16_1_shifted_2_col100]: [QM31; 1] = (*u16_1_shifted_2_col100.try_into().unwrap())
             .unbox();
-        let [message_word_1_id_col102]: [QM31; 1] = (*message_word_1_id_col102.try_into().unwrap())
+        let [u16_1_5_ms_bits_col101]: [QM31; 1] = (*u16_1_5_ms_bits_col101.try_into().unwrap())
             .unbox();
-        let [low_7_ms_bits_col103]: [QM31; 1] = (*low_7_ms_bits_col103.try_into().unwrap()).unbox();
-        let [high_14_ms_bits_col104]: [QM31; 1] = (*high_14_ms_bits_col104.try_into().unwrap())
+        let [u16_2_shifted_4_col102]: [QM31; 1] = (*u16_2_shifted_4_col102.try_into().unwrap())
             .unbox();
-        let [high_5_ms_bits_col105]: [QM31; 1] = (*high_5_ms_bits_col105.try_into().unwrap())
+        let [u16_2_3_ms_bits_col103]: [QM31; 1] = (*u16_2_3_ms_bits_col103.try_into().unwrap())
             .unbox();
-        let [blake2b_word_high_id_col106]: [QM31; 1] = (*blake2b_word_high_id_col106
-            .try_into()
-            .unwrap())
+        let [u16_3_shifted_6_col104]: [QM31; 1] = (*u16_3_shifted_6_col104.try_into().unwrap())
+            .unbox();
+        let [u16_3_1_ms_bit_col105]: [QM31; 1] = (*u16_3_1_ms_bit_col105.try_into().unwrap())
+            .unbox();
+        let [message_word_1_id_col106]: [QM31; 1] = (*message_word_1_id_col106.try_into().unwrap())
             .unbox();
         let [low_16_bits_low_col107]: [QM31; 1] = (*low_16_bits_low_col107.try_into().unwrap())
             .unbox();
@@ -815,21 +805,21 @@ pub impl CairoComponentImpl of CairoComponent<Component> {
             .unbox();
         let [high_16_bits_high_col110]: [QM31; 1] = (*high_16_bits_high_col110.try_into().unwrap())
             .unbox();
-        let [low_7_ms_bits_col111]: [QM31; 1] = (*low_7_ms_bits_col111.try_into().unwrap()).unbox();
-        let [high_14_ms_bits_col112]: [QM31; 1] = (*high_14_ms_bits_col112.try_into().unwrap())
+        let [u16_0_7_ms_bits_col111]: [QM31; 1] = (*u16_0_7_ms_bits_col111.try_into().unwrap())
             .unbox();
-        let [high_5_ms_bits_col113]: [QM31; 1] = (*high_5_ms_bits_col113.try_into().unwrap())
+        let [u16_1_shifted_2_col112]: [QM31; 1] = (*u16_1_shifted_2_col112.try_into().unwrap())
             .unbox();
-        let [message_word_2_id_col114]: [QM31; 1] = (*message_word_2_id_col114.try_into().unwrap())
+        let [u16_1_5_ms_bits_col113]: [QM31; 1] = (*u16_1_5_ms_bits_col113.try_into().unwrap())
             .unbox();
-        let [low_7_ms_bits_col115]: [QM31; 1] = (*low_7_ms_bits_col115.try_into().unwrap()).unbox();
-        let [high_14_ms_bits_col116]: [QM31; 1] = (*high_14_ms_bits_col116.try_into().unwrap())
+        let [u16_2_shifted_4_col114]: [QM31; 1] = (*u16_2_shifted_4_col114.try_into().unwrap())
             .unbox();
-        let [high_5_ms_bits_col117]: [QM31; 1] = (*high_5_ms_bits_col117.try_into().unwrap())
+        let [u16_2_3_ms_bits_col115]: [QM31; 1] = (*u16_2_3_ms_bits_col115.try_into().unwrap())
             .unbox();
-        let [blake2b_word_high_id_col118]: [QM31; 1] = (*blake2b_word_high_id_col118
-            .try_into()
-            .unwrap())
+        let [u16_3_shifted_6_col116]: [QM31; 1] = (*u16_3_shifted_6_col116.try_into().unwrap())
+            .unbox();
+        let [u16_3_1_ms_bit_col117]: [QM31; 1] = (*u16_3_1_ms_bit_col117.try_into().unwrap())
+            .unbox();
+        let [message_word_2_id_col118]: [QM31; 1] = (*message_word_2_id_col118.try_into().unwrap())
             .unbox();
         let [low_16_bits_low_col119]: [QM31; 1] = (*low_16_bits_low_col119.try_into().unwrap())
             .unbox();
@@ -839,21 +829,21 @@ pub impl CairoComponentImpl of CairoComponent<Component> {
             .unbox();
         let [high_16_bits_high_col122]: [QM31; 1] = (*high_16_bits_high_col122.try_into().unwrap())
             .unbox();
-        let [low_7_ms_bits_col123]: [QM31; 1] = (*low_7_ms_bits_col123.try_into().unwrap()).unbox();
-        let [high_14_ms_bits_col124]: [QM31; 1] = (*high_14_ms_bits_col124.try_into().unwrap())
+        let [u16_0_7_ms_bits_col123]: [QM31; 1] = (*u16_0_7_ms_bits_col123.try_into().unwrap())
             .unbox();
-        let [high_5_ms_bits_col125]: [QM31; 1] = (*high_5_ms_bits_col125.try_into().unwrap())
+        let [u16_1_shifted_2_col124]: [QM31; 1] = (*u16_1_shifted_2_col124.try_into().unwrap())
             .unbox();
-        let [message_word_3_id_col126]: [QM31; 1] = (*message_word_3_id_col126.try_into().unwrap())
+        let [u16_1_5_ms_bits_col125]: [QM31; 1] = (*u16_1_5_ms_bits_col125.try_into().unwrap())
             .unbox();
-        let [low_7_ms_bits_col127]: [QM31; 1] = (*low_7_ms_bits_col127.try_into().unwrap()).unbox();
-        let [high_14_ms_bits_col128]: [QM31; 1] = (*high_14_ms_bits_col128.try_into().unwrap())
+        let [u16_2_shifted_4_col126]: [QM31; 1] = (*u16_2_shifted_4_col126.try_into().unwrap())
             .unbox();
-        let [high_5_ms_bits_col129]: [QM31; 1] = (*high_5_ms_bits_col129.try_into().unwrap())
+        let [u16_2_3_ms_bits_col127]: [QM31; 1] = (*u16_2_3_ms_bits_col127.try_into().unwrap())
             .unbox();
-        let [blake2b_word_high_id_col130]: [QM31; 1] = (*blake2b_word_high_id_col130
-            .try_into()
-            .unwrap())
+        let [u16_3_shifted_6_col128]: [QM31; 1] = (*u16_3_shifted_6_col128.try_into().unwrap())
+            .unbox();
+        let [u16_3_1_ms_bit_col129]: [QM31; 1] = (*u16_3_1_ms_bit_col129.try_into().unwrap())
+            .unbox();
+        let [message_word_3_id_col130]: [QM31; 1] = (*message_word_3_id_col130.try_into().unwrap())
             .unbox();
         let [low_16_bits_low_col131]: [QM31; 1] = (*low_16_bits_low_col131.try_into().unwrap())
             .unbox();
@@ -863,21 +853,21 @@ pub impl CairoComponentImpl of CairoComponent<Component> {
             .unbox();
         let [high_16_bits_high_col134]: [QM31; 1] = (*high_16_bits_high_col134.try_into().unwrap())
             .unbox();
-        let [low_7_ms_bits_col135]: [QM31; 1] = (*low_7_ms_bits_col135.try_into().unwrap()).unbox();
-        let [high_14_ms_bits_col136]: [QM31; 1] = (*high_14_ms_bits_col136.try_into().unwrap())
+        let [u16_0_7_ms_bits_col135]: [QM31; 1] = (*u16_0_7_ms_bits_col135.try_into().unwrap())
             .unbox();
-        let [high_5_ms_bits_col137]: [QM31; 1] = (*high_5_ms_bits_col137.try_into().unwrap())
+        let [u16_1_shifted_2_col136]: [QM31; 1] = (*u16_1_shifted_2_col136.try_into().unwrap())
             .unbox();
-        let [message_word_4_id_col138]: [QM31; 1] = (*message_word_4_id_col138.try_into().unwrap())
+        let [u16_1_5_ms_bits_col137]: [QM31; 1] = (*u16_1_5_ms_bits_col137.try_into().unwrap())
             .unbox();
-        let [low_7_ms_bits_col139]: [QM31; 1] = (*low_7_ms_bits_col139.try_into().unwrap()).unbox();
-        let [high_14_ms_bits_col140]: [QM31; 1] = (*high_14_ms_bits_col140.try_into().unwrap())
+        let [u16_2_shifted_4_col138]: [QM31; 1] = (*u16_2_shifted_4_col138.try_into().unwrap())
             .unbox();
-        let [high_5_ms_bits_col141]: [QM31; 1] = (*high_5_ms_bits_col141.try_into().unwrap())
+        let [u16_2_3_ms_bits_col139]: [QM31; 1] = (*u16_2_3_ms_bits_col139.try_into().unwrap())
             .unbox();
-        let [blake2b_word_high_id_col142]: [QM31; 1] = (*blake2b_word_high_id_col142
-            .try_into()
-            .unwrap())
+        let [u16_3_shifted_6_col140]: [QM31; 1] = (*u16_3_shifted_6_col140.try_into().unwrap())
+            .unbox();
+        let [u16_3_1_ms_bit_col141]: [QM31; 1] = (*u16_3_1_ms_bit_col141.try_into().unwrap())
+            .unbox();
+        let [message_word_4_id_col142]: [QM31; 1] = (*message_word_4_id_col142.try_into().unwrap())
             .unbox();
         let [low_16_bits_low_col143]: [QM31; 1] = (*low_16_bits_low_col143.try_into().unwrap())
             .unbox();
@@ -887,21 +877,21 @@ pub impl CairoComponentImpl of CairoComponent<Component> {
             .unbox();
         let [high_16_bits_high_col146]: [QM31; 1] = (*high_16_bits_high_col146.try_into().unwrap())
             .unbox();
-        let [low_7_ms_bits_col147]: [QM31; 1] = (*low_7_ms_bits_col147.try_into().unwrap()).unbox();
-        let [high_14_ms_bits_col148]: [QM31; 1] = (*high_14_ms_bits_col148.try_into().unwrap())
+        let [u16_0_7_ms_bits_col147]: [QM31; 1] = (*u16_0_7_ms_bits_col147.try_into().unwrap())
             .unbox();
-        let [high_5_ms_bits_col149]: [QM31; 1] = (*high_5_ms_bits_col149.try_into().unwrap())
+        let [u16_1_shifted_2_col148]: [QM31; 1] = (*u16_1_shifted_2_col148.try_into().unwrap())
             .unbox();
-        let [message_word_5_id_col150]: [QM31; 1] = (*message_word_5_id_col150.try_into().unwrap())
+        let [u16_1_5_ms_bits_col149]: [QM31; 1] = (*u16_1_5_ms_bits_col149.try_into().unwrap())
             .unbox();
-        let [low_7_ms_bits_col151]: [QM31; 1] = (*low_7_ms_bits_col151.try_into().unwrap()).unbox();
-        let [high_14_ms_bits_col152]: [QM31; 1] = (*high_14_ms_bits_col152.try_into().unwrap())
+        let [u16_2_shifted_4_col150]: [QM31; 1] = (*u16_2_shifted_4_col150.try_into().unwrap())
             .unbox();
-        let [high_5_ms_bits_col153]: [QM31; 1] = (*high_5_ms_bits_col153.try_into().unwrap())
+        let [u16_2_3_ms_bits_col151]: [QM31; 1] = (*u16_2_3_ms_bits_col151.try_into().unwrap())
             .unbox();
-        let [blake2b_word_high_id_col154]: [QM31; 1] = (*blake2b_word_high_id_col154
-            .try_into()
-            .unwrap())
+        let [u16_3_shifted_6_col152]: [QM31; 1] = (*u16_3_shifted_6_col152.try_into().unwrap())
+            .unbox();
+        let [u16_3_1_ms_bit_col153]: [QM31; 1] = (*u16_3_1_ms_bit_col153.try_into().unwrap())
+            .unbox();
+        let [message_word_5_id_col154]: [QM31; 1] = (*message_word_5_id_col154.try_into().unwrap())
             .unbox();
         let [low_16_bits_low_col155]: [QM31; 1] = (*low_16_bits_low_col155.try_into().unwrap())
             .unbox();
@@ -911,21 +901,21 @@ pub impl CairoComponentImpl of CairoComponent<Component> {
             .unbox();
         let [high_16_bits_high_col158]: [QM31; 1] = (*high_16_bits_high_col158.try_into().unwrap())
             .unbox();
-        let [low_7_ms_bits_col159]: [QM31; 1] = (*low_7_ms_bits_col159.try_into().unwrap()).unbox();
-        let [high_14_ms_bits_col160]: [QM31; 1] = (*high_14_ms_bits_col160.try_into().unwrap())
+        let [u16_0_7_ms_bits_col159]: [QM31; 1] = (*u16_0_7_ms_bits_col159.try_into().unwrap())
             .unbox();
-        let [high_5_ms_bits_col161]: [QM31; 1] = (*high_5_ms_bits_col161.try_into().unwrap())
+        let [u16_1_shifted_2_col160]: [QM31; 1] = (*u16_1_shifted_2_col160.try_into().unwrap())
             .unbox();
-        let [message_word_6_id_col162]: [QM31; 1] = (*message_word_6_id_col162.try_into().unwrap())
+        let [u16_1_5_ms_bits_col161]: [QM31; 1] = (*u16_1_5_ms_bits_col161.try_into().unwrap())
             .unbox();
-        let [low_7_ms_bits_col163]: [QM31; 1] = (*low_7_ms_bits_col163.try_into().unwrap()).unbox();
-        let [high_14_ms_bits_col164]: [QM31; 1] = (*high_14_ms_bits_col164.try_into().unwrap())
+        let [u16_2_shifted_4_col162]: [QM31; 1] = (*u16_2_shifted_4_col162.try_into().unwrap())
             .unbox();
-        let [high_5_ms_bits_col165]: [QM31; 1] = (*high_5_ms_bits_col165.try_into().unwrap())
+        let [u16_2_3_ms_bits_col163]: [QM31; 1] = (*u16_2_3_ms_bits_col163.try_into().unwrap())
             .unbox();
-        let [blake2b_word_high_id_col166]: [QM31; 1] = (*blake2b_word_high_id_col166
-            .try_into()
-            .unwrap())
+        let [u16_3_shifted_6_col164]: [QM31; 1] = (*u16_3_shifted_6_col164.try_into().unwrap())
+            .unbox();
+        let [u16_3_1_ms_bit_col165]: [QM31; 1] = (*u16_3_1_ms_bit_col165.try_into().unwrap())
+            .unbox();
+        let [message_word_6_id_col166]: [QM31; 1] = (*message_word_6_id_col166.try_into().unwrap())
             .unbox();
         let [low_16_bits_low_col167]: [QM31; 1] = (*low_16_bits_low_col167.try_into().unwrap())
             .unbox();
@@ -935,21 +925,21 @@ pub impl CairoComponentImpl of CairoComponent<Component> {
             .unbox();
         let [high_16_bits_high_col170]: [QM31; 1] = (*high_16_bits_high_col170.try_into().unwrap())
             .unbox();
-        let [low_7_ms_bits_col171]: [QM31; 1] = (*low_7_ms_bits_col171.try_into().unwrap()).unbox();
-        let [high_14_ms_bits_col172]: [QM31; 1] = (*high_14_ms_bits_col172.try_into().unwrap())
+        let [u16_0_7_ms_bits_col171]: [QM31; 1] = (*u16_0_7_ms_bits_col171.try_into().unwrap())
             .unbox();
-        let [high_5_ms_bits_col173]: [QM31; 1] = (*high_5_ms_bits_col173.try_into().unwrap())
+        let [u16_1_shifted_2_col172]: [QM31; 1] = (*u16_1_shifted_2_col172.try_into().unwrap())
             .unbox();
-        let [message_word_7_id_col174]: [QM31; 1] = (*message_word_7_id_col174.try_into().unwrap())
+        let [u16_1_5_ms_bits_col173]: [QM31; 1] = (*u16_1_5_ms_bits_col173.try_into().unwrap())
             .unbox();
-        let [low_7_ms_bits_col175]: [QM31; 1] = (*low_7_ms_bits_col175.try_into().unwrap()).unbox();
-        let [high_14_ms_bits_col176]: [QM31; 1] = (*high_14_ms_bits_col176.try_into().unwrap())
+        let [u16_2_shifted_4_col174]: [QM31; 1] = (*u16_2_shifted_4_col174.try_into().unwrap())
             .unbox();
-        let [high_5_ms_bits_col177]: [QM31; 1] = (*high_5_ms_bits_col177.try_into().unwrap())
+        let [u16_2_3_ms_bits_col175]: [QM31; 1] = (*u16_2_3_ms_bits_col175.try_into().unwrap())
             .unbox();
-        let [blake2b_word_high_id_col178]: [QM31; 1] = (*blake2b_word_high_id_col178
-            .try_into()
-            .unwrap())
+        let [u16_3_shifted_6_col176]: [QM31; 1] = (*u16_3_shifted_6_col176.try_into().unwrap())
+            .unbox();
+        let [u16_3_1_ms_bit_col177]: [QM31; 1] = (*u16_3_1_ms_bit_col177.try_into().unwrap())
+            .unbox();
+        let [message_word_7_id_col178]: [QM31; 1] = (*message_word_7_id_col178.try_into().unwrap())
             .unbox();
         let [low_16_bits_low_col179]: [QM31; 1] = (*low_16_bits_low_col179.try_into().unwrap())
             .unbox();
@@ -959,21 +949,21 @@ pub impl CairoComponentImpl of CairoComponent<Component> {
             .unbox();
         let [high_16_bits_high_col182]: [QM31; 1] = (*high_16_bits_high_col182.try_into().unwrap())
             .unbox();
-        let [low_7_ms_bits_col183]: [QM31; 1] = (*low_7_ms_bits_col183.try_into().unwrap()).unbox();
-        let [high_14_ms_bits_col184]: [QM31; 1] = (*high_14_ms_bits_col184.try_into().unwrap())
+        let [u16_0_7_ms_bits_col183]: [QM31; 1] = (*u16_0_7_ms_bits_col183.try_into().unwrap())
             .unbox();
-        let [high_5_ms_bits_col185]: [QM31; 1] = (*high_5_ms_bits_col185.try_into().unwrap())
+        let [u16_1_shifted_2_col184]: [QM31; 1] = (*u16_1_shifted_2_col184.try_into().unwrap())
             .unbox();
-        let [message_word_8_id_col186]: [QM31; 1] = (*message_word_8_id_col186.try_into().unwrap())
+        let [u16_1_5_ms_bits_col185]: [QM31; 1] = (*u16_1_5_ms_bits_col185.try_into().unwrap())
             .unbox();
-        let [low_7_ms_bits_col187]: [QM31; 1] = (*low_7_ms_bits_col187.try_into().unwrap()).unbox();
-        let [high_14_ms_bits_col188]: [QM31; 1] = (*high_14_ms_bits_col188.try_into().unwrap())
+        let [u16_2_shifted_4_col186]: [QM31; 1] = (*u16_2_shifted_4_col186.try_into().unwrap())
             .unbox();
-        let [high_5_ms_bits_col189]: [QM31; 1] = (*high_5_ms_bits_col189.try_into().unwrap())
+        let [u16_2_3_ms_bits_col187]: [QM31; 1] = (*u16_2_3_ms_bits_col187.try_into().unwrap())
             .unbox();
-        let [blake2b_word_high_id_col190]: [QM31; 1] = (*blake2b_word_high_id_col190
-            .try_into()
-            .unwrap())
+        let [u16_3_shifted_6_col188]: [QM31; 1] = (*u16_3_shifted_6_col188.try_into().unwrap())
+            .unbox();
+        let [u16_3_1_ms_bit_col189]: [QM31; 1] = (*u16_3_1_ms_bit_col189.try_into().unwrap())
+            .unbox();
+        let [message_word_8_id_col190]: [QM31; 1] = (*message_word_8_id_col190.try_into().unwrap())
             .unbox();
         let [low_16_bits_low_col191]: [QM31; 1] = (*low_16_bits_low_col191.try_into().unwrap())
             .unbox();
@@ -983,21 +973,21 @@ pub impl CairoComponentImpl of CairoComponent<Component> {
             .unbox();
         let [high_16_bits_high_col194]: [QM31; 1] = (*high_16_bits_high_col194.try_into().unwrap())
             .unbox();
-        let [low_7_ms_bits_col195]: [QM31; 1] = (*low_7_ms_bits_col195.try_into().unwrap()).unbox();
-        let [high_14_ms_bits_col196]: [QM31; 1] = (*high_14_ms_bits_col196.try_into().unwrap())
+        let [u16_0_7_ms_bits_col195]: [QM31; 1] = (*u16_0_7_ms_bits_col195.try_into().unwrap())
             .unbox();
-        let [high_5_ms_bits_col197]: [QM31; 1] = (*high_5_ms_bits_col197.try_into().unwrap())
+        let [u16_1_shifted_2_col196]: [QM31; 1] = (*u16_1_shifted_2_col196.try_into().unwrap())
             .unbox();
-        let [message_word_9_id_col198]: [QM31; 1] = (*message_word_9_id_col198.try_into().unwrap())
+        let [u16_1_5_ms_bits_col197]: [QM31; 1] = (*u16_1_5_ms_bits_col197.try_into().unwrap())
             .unbox();
-        let [low_7_ms_bits_col199]: [QM31; 1] = (*low_7_ms_bits_col199.try_into().unwrap()).unbox();
-        let [high_14_ms_bits_col200]: [QM31; 1] = (*high_14_ms_bits_col200.try_into().unwrap())
+        let [u16_2_shifted_4_col198]: [QM31; 1] = (*u16_2_shifted_4_col198.try_into().unwrap())
             .unbox();
-        let [high_5_ms_bits_col201]: [QM31; 1] = (*high_5_ms_bits_col201.try_into().unwrap())
+        let [u16_2_3_ms_bits_col199]: [QM31; 1] = (*u16_2_3_ms_bits_col199.try_into().unwrap())
             .unbox();
-        let [blake2b_word_high_id_col202]: [QM31; 1] = (*blake2b_word_high_id_col202
-            .try_into()
-            .unwrap())
+        let [u16_3_shifted_6_col200]: [QM31; 1] = (*u16_3_shifted_6_col200.try_into().unwrap())
+            .unbox();
+        let [u16_3_1_ms_bit_col201]: [QM31; 1] = (*u16_3_1_ms_bit_col201.try_into().unwrap())
+            .unbox();
+        let [message_word_9_id_col202]: [QM31; 1] = (*message_word_9_id_col202.try_into().unwrap())
             .unbox();
         let [low_16_bits_low_col203]: [QM31; 1] = (*low_16_bits_low_col203.try_into().unwrap())
             .unbox();
@@ -1007,21 +997,21 @@ pub impl CairoComponentImpl of CairoComponent<Component> {
             .unbox();
         let [high_16_bits_high_col206]: [QM31; 1] = (*high_16_bits_high_col206.try_into().unwrap())
             .unbox();
-        let [low_7_ms_bits_col207]: [QM31; 1] = (*low_7_ms_bits_col207.try_into().unwrap()).unbox();
-        let [high_14_ms_bits_col208]: [QM31; 1] = (*high_14_ms_bits_col208.try_into().unwrap())
+        let [u16_0_7_ms_bits_col207]: [QM31; 1] = (*u16_0_7_ms_bits_col207.try_into().unwrap())
             .unbox();
-        let [high_5_ms_bits_col209]: [QM31; 1] = (*high_5_ms_bits_col209.try_into().unwrap())
+        let [u16_1_shifted_2_col208]: [QM31; 1] = (*u16_1_shifted_2_col208.try_into().unwrap())
             .unbox();
-        let [message_word_10_id_col210]: [QM31; 1] = (*message_word_10_id_col210
-            .try_into()
-            .unwrap())
+        let [u16_1_5_ms_bits_col209]: [QM31; 1] = (*u16_1_5_ms_bits_col209.try_into().unwrap())
             .unbox();
-        let [low_7_ms_bits_col211]: [QM31; 1] = (*low_7_ms_bits_col211.try_into().unwrap()).unbox();
-        let [high_14_ms_bits_col212]: [QM31; 1] = (*high_14_ms_bits_col212.try_into().unwrap())
+        let [u16_2_shifted_4_col210]: [QM31; 1] = (*u16_2_shifted_4_col210.try_into().unwrap())
             .unbox();
-        let [high_5_ms_bits_col213]: [QM31; 1] = (*high_5_ms_bits_col213.try_into().unwrap())
+        let [u16_2_3_ms_bits_col211]: [QM31; 1] = (*u16_2_3_ms_bits_col211.try_into().unwrap())
             .unbox();
-        let [blake2b_word_high_id_col214]: [QM31; 1] = (*blake2b_word_high_id_col214
+        let [u16_3_shifted_6_col212]: [QM31; 1] = (*u16_3_shifted_6_col212.try_into().unwrap())
+            .unbox();
+        let [u16_3_1_ms_bit_col213]: [QM31; 1] = (*u16_3_1_ms_bit_col213.try_into().unwrap())
+            .unbox();
+        let [message_word_10_id_col214]: [QM31; 1] = (*message_word_10_id_col214
             .try_into()
             .unwrap())
             .unbox();
@@ -1033,21 +1023,21 @@ pub impl CairoComponentImpl of CairoComponent<Component> {
             .unbox();
         let [high_16_bits_high_col218]: [QM31; 1] = (*high_16_bits_high_col218.try_into().unwrap())
             .unbox();
-        let [low_7_ms_bits_col219]: [QM31; 1] = (*low_7_ms_bits_col219.try_into().unwrap()).unbox();
-        let [high_14_ms_bits_col220]: [QM31; 1] = (*high_14_ms_bits_col220.try_into().unwrap())
+        let [u16_0_7_ms_bits_col219]: [QM31; 1] = (*u16_0_7_ms_bits_col219.try_into().unwrap())
             .unbox();
-        let [high_5_ms_bits_col221]: [QM31; 1] = (*high_5_ms_bits_col221.try_into().unwrap())
+        let [u16_1_shifted_2_col220]: [QM31; 1] = (*u16_1_shifted_2_col220.try_into().unwrap())
             .unbox();
-        let [message_word_11_id_col222]: [QM31; 1] = (*message_word_11_id_col222
-            .try_into()
-            .unwrap())
+        let [u16_1_5_ms_bits_col221]: [QM31; 1] = (*u16_1_5_ms_bits_col221.try_into().unwrap())
             .unbox();
-        let [low_7_ms_bits_col223]: [QM31; 1] = (*low_7_ms_bits_col223.try_into().unwrap()).unbox();
-        let [high_14_ms_bits_col224]: [QM31; 1] = (*high_14_ms_bits_col224.try_into().unwrap())
+        let [u16_2_shifted_4_col222]: [QM31; 1] = (*u16_2_shifted_4_col222.try_into().unwrap())
             .unbox();
-        let [high_5_ms_bits_col225]: [QM31; 1] = (*high_5_ms_bits_col225.try_into().unwrap())
+        let [u16_2_3_ms_bits_col223]: [QM31; 1] = (*u16_2_3_ms_bits_col223.try_into().unwrap())
             .unbox();
-        let [blake2b_word_high_id_col226]: [QM31; 1] = (*blake2b_word_high_id_col226
+        let [u16_3_shifted_6_col224]: [QM31; 1] = (*u16_3_shifted_6_col224.try_into().unwrap())
+            .unbox();
+        let [u16_3_1_ms_bit_col225]: [QM31; 1] = (*u16_3_1_ms_bit_col225.try_into().unwrap())
+            .unbox();
+        let [message_word_11_id_col226]: [QM31; 1] = (*message_word_11_id_col226
             .try_into()
             .unwrap())
             .unbox();
@@ -1059,21 +1049,21 @@ pub impl CairoComponentImpl of CairoComponent<Component> {
             .unbox();
         let [high_16_bits_high_col230]: [QM31; 1] = (*high_16_bits_high_col230.try_into().unwrap())
             .unbox();
-        let [low_7_ms_bits_col231]: [QM31; 1] = (*low_7_ms_bits_col231.try_into().unwrap()).unbox();
-        let [high_14_ms_bits_col232]: [QM31; 1] = (*high_14_ms_bits_col232.try_into().unwrap())
+        let [u16_0_7_ms_bits_col231]: [QM31; 1] = (*u16_0_7_ms_bits_col231.try_into().unwrap())
             .unbox();
-        let [high_5_ms_bits_col233]: [QM31; 1] = (*high_5_ms_bits_col233.try_into().unwrap())
+        let [u16_1_shifted_2_col232]: [QM31; 1] = (*u16_1_shifted_2_col232.try_into().unwrap())
             .unbox();
-        let [message_word_12_id_col234]: [QM31; 1] = (*message_word_12_id_col234
-            .try_into()
-            .unwrap())
+        let [u16_1_5_ms_bits_col233]: [QM31; 1] = (*u16_1_5_ms_bits_col233.try_into().unwrap())
             .unbox();
-        let [low_7_ms_bits_col235]: [QM31; 1] = (*low_7_ms_bits_col235.try_into().unwrap()).unbox();
-        let [high_14_ms_bits_col236]: [QM31; 1] = (*high_14_ms_bits_col236.try_into().unwrap())
+        let [u16_2_shifted_4_col234]: [QM31; 1] = (*u16_2_shifted_4_col234.try_into().unwrap())
             .unbox();
-        let [high_5_ms_bits_col237]: [QM31; 1] = (*high_5_ms_bits_col237.try_into().unwrap())
+        let [u16_2_3_ms_bits_col235]: [QM31; 1] = (*u16_2_3_ms_bits_col235.try_into().unwrap())
             .unbox();
-        let [blake2b_word_high_id_col238]: [QM31; 1] = (*blake2b_word_high_id_col238
+        let [u16_3_shifted_6_col236]: [QM31; 1] = (*u16_3_shifted_6_col236.try_into().unwrap())
+            .unbox();
+        let [u16_3_1_ms_bit_col237]: [QM31; 1] = (*u16_3_1_ms_bit_col237.try_into().unwrap())
+            .unbox();
+        let [message_word_12_id_col238]: [QM31; 1] = (*message_word_12_id_col238
             .try_into()
             .unwrap())
             .unbox();
@@ -1085,21 +1075,21 @@ pub impl CairoComponentImpl of CairoComponent<Component> {
             .unbox();
         let [high_16_bits_high_col242]: [QM31; 1] = (*high_16_bits_high_col242.try_into().unwrap())
             .unbox();
-        let [low_7_ms_bits_col243]: [QM31; 1] = (*low_7_ms_bits_col243.try_into().unwrap()).unbox();
-        let [high_14_ms_bits_col244]: [QM31; 1] = (*high_14_ms_bits_col244.try_into().unwrap())
+        let [u16_0_7_ms_bits_col243]: [QM31; 1] = (*u16_0_7_ms_bits_col243.try_into().unwrap())
             .unbox();
-        let [high_5_ms_bits_col245]: [QM31; 1] = (*high_5_ms_bits_col245.try_into().unwrap())
+        let [u16_1_shifted_2_col244]: [QM31; 1] = (*u16_1_shifted_2_col244.try_into().unwrap())
             .unbox();
-        let [message_word_13_id_col246]: [QM31; 1] = (*message_word_13_id_col246
-            .try_into()
-            .unwrap())
+        let [u16_1_5_ms_bits_col245]: [QM31; 1] = (*u16_1_5_ms_bits_col245.try_into().unwrap())
             .unbox();
-        let [low_7_ms_bits_col247]: [QM31; 1] = (*low_7_ms_bits_col247.try_into().unwrap()).unbox();
-        let [high_14_ms_bits_col248]: [QM31; 1] = (*high_14_ms_bits_col248.try_into().unwrap())
+        let [u16_2_shifted_4_col246]: [QM31; 1] = (*u16_2_shifted_4_col246.try_into().unwrap())
             .unbox();
-        let [high_5_ms_bits_col249]: [QM31; 1] = (*high_5_ms_bits_col249.try_into().unwrap())
+        let [u16_2_3_ms_bits_col247]: [QM31; 1] = (*u16_2_3_ms_bits_col247.try_into().unwrap())
             .unbox();
-        let [blake2b_word_high_id_col250]: [QM31; 1] = (*blake2b_word_high_id_col250
+        let [u16_3_shifted_6_col248]: [QM31; 1] = (*u16_3_shifted_6_col248.try_into().unwrap())
+            .unbox();
+        let [u16_3_1_ms_bit_col249]: [QM31; 1] = (*u16_3_1_ms_bit_col249.try_into().unwrap())
+            .unbox();
+        let [message_word_13_id_col250]: [QM31; 1] = (*message_word_13_id_col250
             .try_into()
             .unwrap())
             .unbox();
@@ -1111,21 +1101,21 @@ pub impl CairoComponentImpl of CairoComponent<Component> {
             .unbox();
         let [high_16_bits_high_col254]: [QM31; 1] = (*high_16_bits_high_col254.try_into().unwrap())
             .unbox();
-        let [low_7_ms_bits_col255]: [QM31; 1] = (*low_7_ms_bits_col255.try_into().unwrap()).unbox();
-        let [high_14_ms_bits_col256]: [QM31; 1] = (*high_14_ms_bits_col256.try_into().unwrap())
+        let [u16_0_7_ms_bits_col255]: [QM31; 1] = (*u16_0_7_ms_bits_col255.try_into().unwrap())
             .unbox();
-        let [high_5_ms_bits_col257]: [QM31; 1] = (*high_5_ms_bits_col257.try_into().unwrap())
+        let [u16_1_shifted_2_col256]: [QM31; 1] = (*u16_1_shifted_2_col256.try_into().unwrap())
             .unbox();
-        let [message_word_14_id_col258]: [QM31; 1] = (*message_word_14_id_col258
-            .try_into()
-            .unwrap())
+        let [u16_1_5_ms_bits_col257]: [QM31; 1] = (*u16_1_5_ms_bits_col257.try_into().unwrap())
             .unbox();
-        let [low_7_ms_bits_col259]: [QM31; 1] = (*low_7_ms_bits_col259.try_into().unwrap()).unbox();
-        let [high_14_ms_bits_col260]: [QM31; 1] = (*high_14_ms_bits_col260.try_into().unwrap())
+        let [u16_2_shifted_4_col258]: [QM31; 1] = (*u16_2_shifted_4_col258.try_into().unwrap())
             .unbox();
-        let [high_5_ms_bits_col261]: [QM31; 1] = (*high_5_ms_bits_col261.try_into().unwrap())
+        let [u16_2_3_ms_bits_col259]: [QM31; 1] = (*u16_2_3_ms_bits_col259.try_into().unwrap())
             .unbox();
-        let [blake2b_word_high_id_col262]: [QM31; 1] = (*blake2b_word_high_id_col262
+        let [u16_3_shifted_6_col260]: [QM31; 1] = (*u16_3_shifted_6_col260.try_into().unwrap())
+            .unbox();
+        let [u16_3_1_ms_bit_col261]: [QM31; 1] = (*u16_3_1_ms_bit_col261.try_into().unwrap())
+            .unbox();
+        let [message_word_14_id_col262]: [QM31; 1] = (*message_word_14_id_col262
             .try_into()
             .unwrap())
             .unbox();
@@ -1137,21 +1127,21 @@ pub impl CairoComponentImpl of CairoComponent<Component> {
             .unbox();
         let [high_16_bits_high_col266]: [QM31; 1] = (*high_16_bits_high_col266.try_into().unwrap())
             .unbox();
-        let [low_7_ms_bits_col267]: [QM31; 1] = (*low_7_ms_bits_col267.try_into().unwrap()).unbox();
-        let [high_14_ms_bits_col268]: [QM31; 1] = (*high_14_ms_bits_col268.try_into().unwrap())
+        let [u16_0_7_ms_bits_col267]: [QM31; 1] = (*u16_0_7_ms_bits_col267.try_into().unwrap())
             .unbox();
-        let [high_5_ms_bits_col269]: [QM31; 1] = (*high_5_ms_bits_col269.try_into().unwrap())
+        let [u16_1_shifted_2_col268]: [QM31; 1] = (*u16_1_shifted_2_col268.try_into().unwrap())
             .unbox();
-        let [message_word_15_id_col270]: [QM31; 1] = (*message_word_15_id_col270
-            .try_into()
-            .unwrap())
+        let [u16_1_5_ms_bits_col269]: [QM31; 1] = (*u16_1_5_ms_bits_col269.try_into().unwrap())
             .unbox();
-        let [low_7_ms_bits_col271]: [QM31; 1] = (*low_7_ms_bits_col271.try_into().unwrap()).unbox();
-        let [high_14_ms_bits_col272]: [QM31; 1] = (*high_14_ms_bits_col272.try_into().unwrap())
+        let [u16_2_shifted_4_col270]: [QM31; 1] = (*u16_2_shifted_4_col270.try_into().unwrap())
             .unbox();
-        let [high_5_ms_bits_col273]: [QM31; 1] = (*high_5_ms_bits_col273.try_into().unwrap())
+        let [u16_2_3_ms_bits_col271]: [QM31; 1] = (*u16_2_3_ms_bits_col271.try_into().unwrap())
             .unbox();
-        let [blake2b_word_high_id_col274]: [QM31; 1] = (*blake2b_word_high_id_col274
+        let [u16_3_shifted_6_col272]: [QM31; 1] = (*u16_3_shifted_6_col272.try_into().unwrap())
+            .unbox();
+        let [u16_3_1_ms_bit_col273]: [QM31; 1] = (*u16_3_1_ms_bit_col273.try_into().unwrap())
+            .unbox();
+        let [message_word_15_id_col274]: [QM31; 1] = (*message_word_15_id_col274
             .try_into()
             .unwrap())
             .unbox();
@@ -1697,139 +1687,167 @@ pub impl CairoComponentImpl of CairoComponent<Component> {
                 ],
             );
         read_blake_2_b_word_evaluate(
-            (input_limb_66_col66
-                + (blake_twob_round_sigma_output_limb_0_col67 * qm31_const::<2, 0, 0, 0>())),
+            (input_limb_66_col66 + blake_twob_round_sigma_output_limb_0_col67),
             low_16_bits_low_col83,
             low_16_bits_high_col84,
             high_16_bits_low_col85,
             high_16_bits_high_col86,
-            low_7_ms_bits_col87,
-            high_14_ms_bits_col88,
-            high_5_ms_bits_col89,
-            message_word_0_id_col90,
-            low_7_ms_bits_col91,
-            high_14_ms_bits_col92,
-            high_5_ms_bits_col93,
-            blake2b_word_high_id_col94,
+            u16_0_7_ms_bits_col87,
+            u16_1_shifted_2_col88,
+            u16_1_5_ms_bits_col89,
+            u16_2_shifted_4_col90,
+            u16_2_3_ms_bits_col91,
+            u16_3_shifted_6_col92,
+            u16_3_1_ms_bit_col93,
+            message_word_0_id_col94,
             self.range_check_7_2_5_lookup_elements,
+            self.range_check_4_3_6_lookup_elements,
+            self.range_check_1_lookup_elements,
             self.memory_address_to_id_lookup_elements,
             self.memory_id_to_big_lookup_elements,
             ref range_check_7_2_5_sum_1,
-            ref memory_address_to_id_sum_2,
-            ref memory_id_to_big_sum_3,
-            ref range_check_7_2_5_sum_4,
-            ref memory_address_to_id_sum_5,
-            ref memory_id_to_big_sum_6,
+            ref range_check_4_3_6_sum_2,
+            ref range_check_1_sum_3,
+            ref memory_address_to_id_sum_4,
+            ref memory_id_to_big_sum_5,
             ref sum,
             domain_vanishing_eval_inv,
             random_coeff,
         );
         read_blake_2_b_word_evaluate(
-            (input_limb_66_col66
-                + (blake_twob_round_sigma_output_limb_1_col68 * qm31_const::<2, 0, 0, 0>())),
+            (input_limb_66_col66 + blake_twob_round_sigma_output_limb_1_col68),
             low_16_bits_low_col95,
             low_16_bits_high_col96,
             high_16_bits_low_col97,
             high_16_bits_high_col98,
-            low_7_ms_bits_col99,
-            high_14_ms_bits_col100,
-            high_5_ms_bits_col101,
-            message_word_1_id_col102,
-            low_7_ms_bits_col103,
-            high_14_ms_bits_col104,
-            high_5_ms_bits_col105,
-            blake2b_word_high_id_col106,
+            u16_0_7_ms_bits_col99,
+            u16_1_shifted_2_col100,
+            u16_1_5_ms_bits_col101,
+            u16_2_shifted_4_col102,
+            u16_2_3_ms_bits_col103,
+            u16_3_shifted_6_col104,
+            u16_3_1_ms_bit_col105,
+            message_word_1_id_col106,
             self.range_check_7_2_5_lookup_elements,
+            self.range_check_4_3_6_lookup_elements,
+            self.range_check_1_lookup_elements,
             self.memory_address_to_id_lookup_elements,
             self.memory_id_to_big_lookup_elements,
-            ref range_check_7_2_5_sum_7,
-            ref memory_address_to_id_sum_8,
-            ref memory_id_to_big_sum_9,
-            ref range_check_7_2_5_sum_10,
-            ref memory_address_to_id_sum_11,
-            ref memory_id_to_big_sum_12,
+            ref range_check_7_2_5_sum_6,
+            ref range_check_4_3_6_sum_7,
+            ref range_check_1_sum_8,
+            ref memory_address_to_id_sum_9,
+            ref memory_id_to_big_sum_10,
             ref sum,
             domain_vanishing_eval_inv,
             random_coeff,
         );
         read_blake_2_b_word_evaluate(
-            (input_limb_66_col66
-                + (blake_twob_round_sigma_output_limb_2_col69 * qm31_const::<2, 0, 0, 0>())),
+            (input_limb_66_col66 + blake_twob_round_sigma_output_limb_2_col69),
             low_16_bits_low_col107,
             low_16_bits_high_col108,
             high_16_bits_low_col109,
             high_16_bits_high_col110,
-            low_7_ms_bits_col111,
-            high_14_ms_bits_col112,
-            high_5_ms_bits_col113,
-            message_word_2_id_col114,
-            low_7_ms_bits_col115,
-            high_14_ms_bits_col116,
-            high_5_ms_bits_col117,
-            blake2b_word_high_id_col118,
+            u16_0_7_ms_bits_col111,
+            u16_1_shifted_2_col112,
+            u16_1_5_ms_bits_col113,
+            u16_2_shifted_4_col114,
+            u16_2_3_ms_bits_col115,
+            u16_3_shifted_6_col116,
+            u16_3_1_ms_bit_col117,
+            message_word_2_id_col118,
             self.range_check_7_2_5_lookup_elements,
+            self.range_check_4_3_6_lookup_elements,
+            self.range_check_1_lookup_elements,
             self.memory_address_to_id_lookup_elements,
             self.memory_id_to_big_lookup_elements,
-            ref range_check_7_2_5_sum_13,
+            ref range_check_7_2_5_sum_11,
+            ref range_check_4_3_6_sum_12,
+            ref range_check_1_sum_13,
             ref memory_address_to_id_sum_14,
             ref memory_id_to_big_sum_15,
-            ref range_check_7_2_5_sum_16,
-            ref memory_address_to_id_sum_17,
-            ref memory_id_to_big_sum_18,
             ref sum,
             domain_vanishing_eval_inv,
             random_coeff,
         );
         read_blake_2_b_word_evaluate(
-            (input_limb_66_col66
-                + (blake_twob_round_sigma_output_limb_3_col70 * qm31_const::<2, 0, 0, 0>())),
+            (input_limb_66_col66 + blake_twob_round_sigma_output_limb_3_col70),
             low_16_bits_low_col119,
             low_16_bits_high_col120,
             high_16_bits_low_col121,
             high_16_bits_high_col122,
-            low_7_ms_bits_col123,
-            high_14_ms_bits_col124,
-            high_5_ms_bits_col125,
-            message_word_3_id_col126,
-            low_7_ms_bits_col127,
-            high_14_ms_bits_col128,
-            high_5_ms_bits_col129,
-            blake2b_word_high_id_col130,
+            u16_0_7_ms_bits_col123,
+            u16_1_shifted_2_col124,
+            u16_1_5_ms_bits_col125,
+            u16_2_shifted_4_col126,
+            u16_2_3_ms_bits_col127,
+            u16_3_shifted_6_col128,
+            u16_3_1_ms_bit_col129,
+            message_word_3_id_col130,
             self.range_check_7_2_5_lookup_elements,
+            self.range_check_4_3_6_lookup_elements,
+            self.range_check_1_lookup_elements,
             self.memory_address_to_id_lookup_elements,
             self.memory_id_to_big_lookup_elements,
-            ref range_check_7_2_5_sum_19,
-            ref memory_address_to_id_sum_20,
-            ref memory_id_to_big_sum_21,
-            ref range_check_7_2_5_sum_22,
-            ref memory_address_to_id_sum_23,
-            ref memory_id_to_big_sum_24,
+            ref range_check_7_2_5_sum_16,
+            ref range_check_4_3_6_sum_17,
+            ref range_check_1_sum_18,
+            ref memory_address_to_id_sum_19,
+            ref memory_id_to_big_sum_20,
             ref sum,
             domain_vanishing_eval_inv,
             random_coeff,
         );
         read_blake_2_b_word_evaluate(
-            (input_limb_66_col66
-                + (blake_twob_round_sigma_output_limb_4_col71 * qm31_const::<2, 0, 0, 0>())),
+            (input_limb_66_col66 + blake_twob_round_sigma_output_limb_4_col71),
             low_16_bits_low_col131,
             low_16_bits_high_col132,
             high_16_bits_low_col133,
             high_16_bits_high_col134,
-            low_7_ms_bits_col135,
-            high_14_ms_bits_col136,
-            high_5_ms_bits_col137,
-            message_word_4_id_col138,
-            low_7_ms_bits_col139,
-            high_14_ms_bits_col140,
-            high_5_ms_bits_col141,
-            blake2b_word_high_id_col142,
+            u16_0_7_ms_bits_col135,
+            u16_1_shifted_2_col136,
+            u16_1_5_ms_bits_col137,
+            u16_2_shifted_4_col138,
+            u16_2_3_ms_bits_col139,
+            u16_3_shifted_6_col140,
+            u16_3_1_ms_bit_col141,
+            message_word_4_id_col142,
             self.range_check_7_2_5_lookup_elements,
+            self.range_check_4_3_6_lookup_elements,
+            self.range_check_1_lookup_elements,
             self.memory_address_to_id_lookup_elements,
             self.memory_id_to_big_lookup_elements,
-            ref range_check_7_2_5_sum_25,
-            ref memory_address_to_id_sum_26,
-            ref memory_id_to_big_sum_27,
-            ref range_check_7_2_5_sum_28,
+            ref range_check_7_2_5_sum_21,
+            ref range_check_4_3_6_sum_22,
+            ref range_check_1_sum_23,
+            ref memory_address_to_id_sum_24,
+            ref memory_id_to_big_sum_25,
+            ref sum,
+            domain_vanishing_eval_inv,
+            random_coeff,
+        );
+        read_blake_2_b_word_evaluate(
+            (input_limb_66_col66 + blake_twob_round_sigma_output_limb_5_col72),
+            low_16_bits_low_col143,
+            low_16_bits_high_col144,
+            high_16_bits_low_col145,
+            high_16_bits_high_col146,
+            u16_0_7_ms_bits_col147,
+            u16_1_shifted_2_col148,
+            u16_1_5_ms_bits_col149,
+            u16_2_shifted_4_col150,
+            u16_2_3_ms_bits_col151,
+            u16_3_shifted_6_col152,
+            u16_3_1_ms_bit_col153,
+            message_word_5_id_col154,
+            self.range_check_7_2_5_lookup_elements,
+            self.range_check_4_3_6_lookup_elements,
+            self.range_check_1_lookup_elements,
+            self.memory_address_to_id_lookup_elements,
+            self.memory_id_to_big_lookup_elements,
+            ref range_check_7_2_5_sum_26,
+            ref range_check_4_3_6_sum_27,
+            ref range_check_1_sum_28,
             ref memory_address_to_id_sum_29,
             ref memory_id_to_big_sum_30,
             ref sum,
@@ -1837,139 +1855,167 @@ pub impl CairoComponentImpl of CairoComponent<Component> {
             random_coeff,
         );
         read_blake_2_b_word_evaluate(
-            (input_limb_66_col66
-                + (blake_twob_round_sigma_output_limb_5_col72 * qm31_const::<2, 0, 0, 0>())),
-            low_16_bits_low_col143,
-            low_16_bits_high_col144,
-            high_16_bits_low_col145,
-            high_16_bits_high_col146,
-            low_7_ms_bits_col147,
-            high_14_ms_bits_col148,
-            high_5_ms_bits_col149,
-            message_word_5_id_col150,
-            low_7_ms_bits_col151,
-            high_14_ms_bits_col152,
-            high_5_ms_bits_col153,
-            blake2b_word_high_id_col154,
-            self.range_check_7_2_5_lookup_elements,
-            self.memory_address_to_id_lookup_elements,
-            self.memory_id_to_big_lookup_elements,
-            ref range_check_7_2_5_sum_31,
-            ref memory_address_to_id_sum_32,
-            ref memory_id_to_big_sum_33,
-            ref range_check_7_2_5_sum_34,
-            ref memory_address_to_id_sum_35,
-            ref memory_id_to_big_sum_36,
-            ref sum,
-            domain_vanishing_eval_inv,
-            random_coeff,
-        );
-        read_blake_2_b_word_evaluate(
-            (input_limb_66_col66
-                + (blake_twob_round_sigma_output_limb_6_col73 * qm31_const::<2, 0, 0, 0>())),
+            (input_limb_66_col66 + blake_twob_round_sigma_output_limb_6_col73),
             low_16_bits_low_col155,
             low_16_bits_high_col156,
             high_16_bits_low_col157,
             high_16_bits_high_col158,
-            low_7_ms_bits_col159,
-            high_14_ms_bits_col160,
-            high_5_ms_bits_col161,
-            message_word_6_id_col162,
-            low_7_ms_bits_col163,
-            high_14_ms_bits_col164,
-            high_5_ms_bits_col165,
-            blake2b_word_high_id_col166,
+            u16_0_7_ms_bits_col159,
+            u16_1_shifted_2_col160,
+            u16_1_5_ms_bits_col161,
+            u16_2_shifted_4_col162,
+            u16_2_3_ms_bits_col163,
+            u16_3_shifted_6_col164,
+            u16_3_1_ms_bit_col165,
+            message_word_6_id_col166,
             self.range_check_7_2_5_lookup_elements,
+            self.range_check_4_3_6_lookup_elements,
+            self.range_check_1_lookup_elements,
             self.memory_address_to_id_lookup_elements,
             self.memory_id_to_big_lookup_elements,
-            ref range_check_7_2_5_sum_37,
-            ref memory_address_to_id_sum_38,
-            ref memory_id_to_big_sum_39,
-            ref range_check_7_2_5_sum_40,
-            ref memory_address_to_id_sum_41,
-            ref memory_id_to_big_sum_42,
+            ref range_check_7_2_5_sum_31,
+            ref range_check_4_3_6_sum_32,
+            ref range_check_1_sum_33,
+            ref memory_address_to_id_sum_34,
+            ref memory_id_to_big_sum_35,
             ref sum,
             domain_vanishing_eval_inv,
             random_coeff,
         );
         read_blake_2_b_word_evaluate(
-            (input_limb_66_col66
-                + (blake_twob_round_sigma_output_limb_7_col74 * qm31_const::<2, 0, 0, 0>())),
+            (input_limb_66_col66 + blake_twob_round_sigma_output_limb_7_col74),
             low_16_bits_low_col167,
             low_16_bits_high_col168,
             high_16_bits_low_col169,
             high_16_bits_high_col170,
-            low_7_ms_bits_col171,
-            high_14_ms_bits_col172,
-            high_5_ms_bits_col173,
-            message_word_7_id_col174,
-            low_7_ms_bits_col175,
-            high_14_ms_bits_col176,
-            high_5_ms_bits_col177,
-            blake2b_word_high_id_col178,
+            u16_0_7_ms_bits_col171,
+            u16_1_shifted_2_col172,
+            u16_1_5_ms_bits_col173,
+            u16_2_shifted_4_col174,
+            u16_2_3_ms_bits_col175,
+            u16_3_shifted_6_col176,
+            u16_3_1_ms_bit_col177,
+            message_word_7_id_col178,
             self.range_check_7_2_5_lookup_elements,
+            self.range_check_4_3_6_lookup_elements,
+            self.range_check_1_lookup_elements,
             self.memory_address_to_id_lookup_elements,
             self.memory_id_to_big_lookup_elements,
-            ref range_check_7_2_5_sum_43,
-            ref memory_address_to_id_sum_44,
-            ref memory_id_to_big_sum_45,
-            ref range_check_7_2_5_sum_46,
-            ref memory_address_to_id_sum_47,
-            ref memory_id_to_big_sum_48,
+            ref range_check_7_2_5_sum_36,
+            ref range_check_4_3_6_sum_37,
+            ref range_check_1_sum_38,
+            ref memory_address_to_id_sum_39,
+            ref memory_id_to_big_sum_40,
             ref sum,
             domain_vanishing_eval_inv,
             random_coeff,
         );
         read_blake_2_b_word_evaluate(
-            (input_limb_66_col66
-                + (blake_twob_round_sigma_output_limb_8_col75 * qm31_const::<2, 0, 0, 0>())),
+            (input_limb_66_col66 + blake_twob_round_sigma_output_limb_8_col75),
             low_16_bits_low_col179,
             low_16_bits_high_col180,
             high_16_bits_low_col181,
             high_16_bits_high_col182,
-            low_7_ms_bits_col183,
-            high_14_ms_bits_col184,
-            high_5_ms_bits_col185,
-            message_word_8_id_col186,
-            low_7_ms_bits_col187,
-            high_14_ms_bits_col188,
-            high_5_ms_bits_col189,
-            blake2b_word_high_id_col190,
+            u16_0_7_ms_bits_col183,
+            u16_1_shifted_2_col184,
+            u16_1_5_ms_bits_col185,
+            u16_2_shifted_4_col186,
+            u16_2_3_ms_bits_col187,
+            u16_3_shifted_6_col188,
+            u16_3_1_ms_bit_col189,
+            message_word_8_id_col190,
             self.range_check_7_2_5_lookup_elements,
+            self.range_check_4_3_6_lookup_elements,
+            self.range_check_1_lookup_elements,
             self.memory_address_to_id_lookup_elements,
             self.memory_id_to_big_lookup_elements,
-            ref range_check_7_2_5_sum_49,
-            ref memory_address_to_id_sum_50,
-            ref memory_id_to_big_sum_51,
-            ref range_check_7_2_5_sum_52,
-            ref memory_address_to_id_sum_53,
-            ref memory_id_to_big_sum_54,
+            ref range_check_7_2_5_sum_41,
+            ref range_check_4_3_6_sum_42,
+            ref range_check_1_sum_43,
+            ref memory_address_to_id_sum_44,
+            ref memory_id_to_big_sum_45,
             ref sum,
             domain_vanishing_eval_inv,
             random_coeff,
         );
         read_blake_2_b_word_evaluate(
-            (input_limb_66_col66
-                + (blake_twob_round_sigma_output_limb_9_col76 * qm31_const::<2, 0, 0, 0>())),
+            (input_limb_66_col66 + blake_twob_round_sigma_output_limb_9_col76),
             low_16_bits_low_col191,
             low_16_bits_high_col192,
             high_16_bits_low_col193,
             high_16_bits_high_col194,
-            low_7_ms_bits_col195,
-            high_14_ms_bits_col196,
-            high_5_ms_bits_col197,
-            message_word_9_id_col198,
-            low_7_ms_bits_col199,
-            high_14_ms_bits_col200,
-            high_5_ms_bits_col201,
-            blake2b_word_high_id_col202,
+            u16_0_7_ms_bits_col195,
+            u16_1_shifted_2_col196,
+            u16_1_5_ms_bits_col197,
+            u16_2_shifted_4_col198,
+            u16_2_3_ms_bits_col199,
+            u16_3_shifted_6_col200,
+            u16_3_1_ms_bit_col201,
+            message_word_9_id_col202,
             self.range_check_7_2_5_lookup_elements,
+            self.range_check_4_3_6_lookup_elements,
+            self.range_check_1_lookup_elements,
             self.memory_address_to_id_lookup_elements,
             self.memory_id_to_big_lookup_elements,
-            ref range_check_7_2_5_sum_55,
-            ref memory_address_to_id_sum_56,
-            ref memory_id_to_big_sum_57,
-            ref range_check_7_2_5_sum_58,
+            ref range_check_7_2_5_sum_46,
+            ref range_check_4_3_6_sum_47,
+            ref range_check_1_sum_48,
+            ref memory_address_to_id_sum_49,
+            ref memory_id_to_big_sum_50,
+            ref sum,
+            domain_vanishing_eval_inv,
+            random_coeff,
+        );
+        read_blake_2_b_word_evaluate(
+            (input_limb_66_col66 + blake_twob_round_sigma_output_limb_10_col77),
+            low_16_bits_low_col203,
+            low_16_bits_high_col204,
+            high_16_bits_low_col205,
+            high_16_bits_high_col206,
+            u16_0_7_ms_bits_col207,
+            u16_1_shifted_2_col208,
+            u16_1_5_ms_bits_col209,
+            u16_2_shifted_4_col210,
+            u16_2_3_ms_bits_col211,
+            u16_3_shifted_6_col212,
+            u16_3_1_ms_bit_col213,
+            message_word_10_id_col214,
+            self.range_check_7_2_5_lookup_elements,
+            self.range_check_4_3_6_lookup_elements,
+            self.range_check_1_lookup_elements,
+            self.memory_address_to_id_lookup_elements,
+            self.memory_id_to_big_lookup_elements,
+            ref range_check_7_2_5_sum_51,
+            ref range_check_4_3_6_sum_52,
+            ref range_check_1_sum_53,
+            ref memory_address_to_id_sum_54,
+            ref memory_id_to_big_sum_55,
+            ref sum,
+            domain_vanishing_eval_inv,
+            random_coeff,
+        );
+        read_blake_2_b_word_evaluate(
+            (input_limb_66_col66 + blake_twob_round_sigma_output_limb_11_col78),
+            low_16_bits_low_col215,
+            low_16_bits_high_col216,
+            high_16_bits_low_col217,
+            high_16_bits_high_col218,
+            u16_0_7_ms_bits_col219,
+            u16_1_shifted_2_col220,
+            u16_1_5_ms_bits_col221,
+            u16_2_shifted_4_col222,
+            u16_2_3_ms_bits_col223,
+            u16_3_shifted_6_col224,
+            u16_3_1_ms_bit_col225,
+            message_word_11_id_col226,
+            self.range_check_7_2_5_lookup_elements,
+            self.range_check_4_3_6_lookup_elements,
+            self.range_check_1_lookup_elements,
+            self.memory_address_to_id_lookup_elements,
+            self.memory_id_to_big_lookup_elements,
+            ref range_check_7_2_5_sum_56,
+            ref range_check_4_3_6_sum_57,
+            ref range_check_1_sum_58,
             ref memory_address_to_id_sum_59,
             ref memory_id_to_big_sum_60,
             ref sum,
@@ -1977,175 +2023,119 @@ pub impl CairoComponentImpl of CairoComponent<Component> {
             random_coeff,
         );
         read_blake_2_b_word_evaluate(
-            (input_limb_66_col66
-                + (blake_twob_round_sigma_output_limb_10_col77 * qm31_const::<2, 0, 0, 0>())),
-            low_16_bits_low_col203,
-            low_16_bits_high_col204,
-            high_16_bits_low_col205,
-            high_16_bits_high_col206,
-            low_7_ms_bits_col207,
-            high_14_ms_bits_col208,
-            high_5_ms_bits_col209,
-            message_word_10_id_col210,
-            low_7_ms_bits_col211,
-            high_14_ms_bits_col212,
-            high_5_ms_bits_col213,
-            blake2b_word_high_id_col214,
-            self.range_check_7_2_5_lookup_elements,
-            self.memory_address_to_id_lookup_elements,
-            self.memory_id_to_big_lookup_elements,
-            ref range_check_7_2_5_sum_61,
-            ref memory_address_to_id_sum_62,
-            ref memory_id_to_big_sum_63,
-            ref range_check_7_2_5_sum_64,
-            ref memory_address_to_id_sum_65,
-            ref memory_id_to_big_sum_66,
-            ref sum,
-            domain_vanishing_eval_inv,
-            random_coeff,
-        );
-        read_blake_2_b_word_evaluate(
-            (input_limb_66_col66
-                + (blake_twob_round_sigma_output_limb_11_col78 * qm31_const::<2, 0, 0, 0>())),
-            low_16_bits_low_col215,
-            low_16_bits_high_col216,
-            high_16_bits_low_col217,
-            high_16_bits_high_col218,
-            low_7_ms_bits_col219,
-            high_14_ms_bits_col220,
-            high_5_ms_bits_col221,
-            message_word_11_id_col222,
-            low_7_ms_bits_col223,
-            high_14_ms_bits_col224,
-            high_5_ms_bits_col225,
-            blake2b_word_high_id_col226,
-            self.range_check_7_2_5_lookup_elements,
-            self.memory_address_to_id_lookup_elements,
-            self.memory_id_to_big_lookup_elements,
-            ref range_check_7_2_5_sum_67,
-            ref memory_address_to_id_sum_68,
-            ref memory_id_to_big_sum_69,
-            ref range_check_7_2_5_sum_70,
-            ref memory_address_to_id_sum_71,
-            ref memory_id_to_big_sum_72,
-            ref sum,
-            domain_vanishing_eval_inv,
-            random_coeff,
-        );
-        read_blake_2_b_word_evaluate(
-            (input_limb_66_col66
-                + (blake_twob_round_sigma_output_limb_12_col79 * qm31_const::<2, 0, 0, 0>())),
+            (input_limb_66_col66 + blake_twob_round_sigma_output_limb_12_col79),
             low_16_bits_low_col227,
             low_16_bits_high_col228,
             high_16_bits_low_col229,
             high_16_bits_high_col230,
-            low_7_ms_bits_col231,
-            high_14_ms_bits_col232,
-            high_5_ms_bits_col233,
-            message_word_12_id_col234,
-            low_7_ms_bits_col235,
-            high_14_ms_bits_col236,
-            high_5_ms_bits_col237,
-            blake2b_word_high_id_col238,
+            u16_0_7_ms_bits_col231,
+            u16_1_shifted_2_col232,
+            u16_1_5_ms_bits_col233,
+            u16_2_shifted_4_col234,
+            u16_2_3_ms_bits_col235,
+            u16_3_shifted_6_col236,
+            u16_3_1_ms_bit_col237,
+            message_word_12_id_col238,
             self.range_check_7_2_5_lookup_elements,
+            self.range_check_4_3_6_lookup_elements,
+            self.range_check_1_lookup_elements,
             self.memory_address_to_id_lookup_elements,
             self.memory_id_to_big_lookup_elements,
-            ref range_check_7_2_5_sum_73,
-            ref memory_address_to_id_sum_74,
-            ref memory_id_to_big_sum_75,
-            ref range_check_7_2_5_sum_76,
-            ref memory_address_to_id_sum_77,
-            ref memory_id_to_big_sum_78,
+            ref range_check_7_2_5_sum_61,
+            ref range_check_4_3_6_sum_62,
+            ref range_check_1_sum_63,
+            ref memory_address_to_id_sum_64,
+            ref memory_id_to_big_sum_65,
             ref sum,
             domain_vanishing_eval_inv,
             random_coeff,
         );
         read_blake_2_b_word_evaluate(
-            (input_limb_66_col66
-                + (blake_twob_round_sigma_output_limb_13_col80 * qm31_const::<2, 0, 0, 0>())),
+            (input_limb_66_col66 + blake_twob_round_sigma_output_limb_13_col80),
             low_16_bits_low_col239,
             low_16_bits_high_col240,
             high_16_bits_low_col241,
             high_16_bits_high_col242,
-            low_7_ms_bits_col243,
-            high_14_ms_bits_col244,
-            high_5_ms_bits_col245,
-            message_word_13_id_col246,
-            low_7_ms_bits_col247,
-            high_14_ms_bits_col248,
-            high_5_ms_bits_col249,
-            blake2b_word_high_id_col250,
+            u16_0_7_ms_bits_col243,
+            u16_1_shifted_2_col244,
+            u16_1_5_ms_bits_col245,
+            u16_2_shifted_4_col246,
+            u16_2_3_ms_bits_col247,
+            u16_3_shifted_6_col248,
+            u16_3_1_ms_bit_col249,
+            message_word_13_id_col250,
             self.range_check_7_2_5_lookup_elements,
+            self.range_check_4_3_6_lookup_elements,
+            self.range_check_1_lookup_elements,
             self.memory_address_to_id_lookup_elements,
             self.memory_id_to_big_lookup_elements,
-            ref range_check_7_2_5_sum_79,
-            ref memory_address_to_id_sum_80,
-            ref memory_id_to_big_sum_81,
-            ref range_check_7_2_5_sum_82,
-            ref memory_address_to_id_sum_83,
-            ref memory_id_to_big_sum_84,
+            ref range_check_7_2_5_sum_66,
+            ref range_check_4_3_6_sum_67,
+            ref range_check_1_sum_68,
+            ref memory_address_to_id_sum_69,
+            ref memory_id_to_big_sum_70,
             ref sum,
             domain_vanishing_eval_inv,
             random_coeff,
         );
         read_blake_2_b_word_evaluate(
-            (input_limb_66_col66
-                + (blake_twob_round_sigma_output_limb_14_col81 * qm31_const::<2, 0, 0, 0>())),
+            (input_limb_66_col66 + blake_twob_round_sigma_output_limb_14_col81),
             low_16_bits_low_col251,
             low_16_bits_high_col252,
             high_16_bits_low_col253,
             high_16_bits_high_col254,
-            low_7_ms_bits_col255,
-            high_14_ms_bits_col256,
-            high_5_ms_bits_col257,
-            message_word_14_id_col258,
-            low_7_ms_bits_col259,
-            high_14_ms_bits_col260,
-            high_5_ms_bits_col261,
-            blake2b_word_high_id_col262,
+            u16_0_7_ms_bits_col255,
+            u16_1_shifted_2_col256,
+            u16_1_5_ms_bits_col257,
+            u16_2_shifted_4_col258,
+            u16_2_3_ms_bits_col259,
+            u16_3_shifted_6_col260,
+            u16_3_1_ms_bit_col261,
+            message_word_14_id_col262,
             self.range_check_7_2_5_lookup_elements,
+            self.range_check_4_3_6_lookup_elements,
+            self.range_check_1_lookup_elements,
             self.memory_address_to_id_lookup_elements,
             self.memory_id_to_big_lookup_elements,
-            ref range_check_7_2_5_sum_85,
-            ref memory_address_to_id_sum_86,
-            ref memory_id_to_big_sum_87,
-            ref range_check_7_2_5_sum_88,
-            ref memory_address_to_id_sum_89,
-            ref memory_id_to_big_sum_90,
+            ref range_check_7_2_5_sum_71,
+            ref range_check_4_3_6_sum_72,
+            ref range_check_1_sum_73,
+            ref memory_address_to_id_sum_74,
+            ref memory_id_to_big_sum_75,
             ref sum,
             domain_vanishing_eval_inv,
             random_coeff,
         );
         read_blake_2_b_word_evaluate(
-            (input_limb_66_col66
-                + (blake_twob_round_sigma_output_limb_15_col82 * qm31_const::<2, 0, 0, 0>())),
+            (input_limb_66_col66 + blake_twob_round_sigma_output_limb_15_col82),
             low_16_bits_low_col263,
             low_16_bits_high_col264,
             high_16_bits_low_col265,
             high_16_bits_high_col266,
-            low_7_ms_bits_col267,
-            high_14_ms_bits_col268,
-            high_5_ms_bits_col269,
-            message_word_15_id_col270,
-            low_7_ms_bits_col271,
-            high_14_ms_bits_col272,
-            high_5_ms_bits_col273,
-            blake2b_word_high_id_col274,
+            u16_0_7_ms_bits_col267,
+            u16_1_shifted_2_col268,
+            u16_1_5_ms_bits_col269,
+            u16_2_shifted_4_col270,
+            u16_2_3_ms_bits_col271,
+            u16_3_shifted_6_col272,
+            u16_3_1_ms_bit_col273,
+            message_word_15_id_col274,
             self.range_check_7_2_5_lookup_elements,
+            self.range_check_4_3_6_lookup_elements,
+            self.range_check_1_lookup_elements,
             self.memory_address_to_id_lookup_elements,
             self.memory_id_to_big_lookup_elements,
-            ref range_check_7_2_5_sum_91,
-            ref memory_address_to_id_sum_92,
-            ref memory_id_to_big_sum_93,
-            ref range_check_7_2_5_sum_94,
-            ref memory_address_to_id_sum_95,
-            ref memory_id_to_big_sum_96,
+            ref range_check_7_2_5_sum_76,
+            ref range_check_4_3_6_sum_77,
+            ref range_check_1_sum_78,
+            ref memory_address_to_id_sum_79,
+            ref memory_id_to_big_sum_80,
             ref sum,
             domain_vanishing_eval_inv,
             random_coeff,
         );
 
-        blake_twob_g_sum_97 = self
+        blake_twob_g_sum_81 = self
             .blake_twob_g_lookup_elements
             .combine_qm31(
                 [
@@ -2168,7 +2158,7 @@ pub impl CairoComponentImpl of CairoComponent<Component> {
                 ],
             );
 
-        blake_twob_g_sum_98 = self
+        blake_twob_g_sum_82 = self
             .blake_twob_g_lookup_elements
             .combine_qm31(
                 [
@@ -2191,7 +2181,7 @@ pub impl CairoComponentImpl of CairoComponent<Component> {
                 ],
             );
 
-        blake_twob_g_sum_99 = self
+        blake_twob_g_sum_83 = self
             .blake_twob_g_lookup_elements
             .combine_qm31(
                 [
@@ -2214,7 +2204,7 @@ pub impl CairoComponentImpl of CairoComponent<Component> {
                 ],
             );
 
-        blake_twob_g_sum_100 = self
+        blake_twob_g_sum_84 = self
             .blake_twob_g_lookup_elements
             .combine_qm31(
                 [
@@ -2237,7 +2227,7 @@ pub impl CairoComponentImpl of CairoComponent<Component> {
                 ],
             );
 
-        blake_twob_g_sum_101 = self
+        blake_twob_g_sum_85 = self
             .blake_twob_g_lookup_elements
             .combine_qm31(
                 [
@@ -2263,7 +2253,7 @@ pub impl CairoComponentImpl of CairoComponent<Component> {
                 ],
             );
 
-        blake_twob_g_sum_102 = self
+        blake_twob_g_sum_86 = self
             .blake_twob_g_lookup_elements
             .combine_qm31(
                 [
@@ -2289,7 +2279,7 @@ pub impl CairoComponentImpl of CairoComponent<Component> {
                 ],
             );
 
-        blake_twob_g_sum_103 = self
+        blake_twob_g_sum_87 = self
             .blake_twob_g_lookup_elements
             .combine_qm31(
                 [
@@ -2315,7 +2305,7 @@ pub impl CairoComponentImpl of CairoComponent<Component> {
                 ],
             );
 
-        blake_twob_g_sum_104 = self
+        blake_twob_g_sum_88 = self
             .blake_twob_g_lookup_elements
             .combine_qm31(
                 [
@@ -2341,7 +2331,7 @@ pub impl CairoComponentImpl of CairoComponent<Component> {
                 ],
             );
 
-        blake_twob_round_sum_105 = self
+        blake_twob_round_sum_89 = self
             .blake_twob_round_lookup_elements
             .combine_qm31(
                 [
@@ -2370,7 +2360,7 @@ pub impl CairoComponentImpl of CairoComponent<Component> {
                 ],
             );
 
-        blake_twob_round_sum_106 = self
+        blake_twob_round_sum_90 = self
             .blake_twob_round_lookup_elements
             .combine_qm31(
                 [
@@ -2421,111 +2411,95 @@ pub impl CairoComponentImpl of CairoComponent<Component> {
             ref interaction_trace_mask_values,
             blake_twob_round_sigma_sum_0,
             range_check_7_2_5_sum_1,
-            memory_address_to_id_sum_2,
-            memory_id_to_big_sum_3,
-            range_check_7_2_5_sum_4,
-            memory_address_to_id_sum_5,
-            memory_id_to_big_sum_6,
-            range_check_7_2_5_sum_7,
-            memory_address_to_id_sum_8,
-            memory_id_to_big_sum_9,
-            range_check_7_2_5_sum_10,
-            memory_address_to_id_sum_11,
-            memory_id_to_big_sum_12,
-            range_check_7_2_5_sum_13,
+            range_check_4_3_6_sum_2,
+            range_check_1_sum_3,
+            memory_address_to_id_sum_4,
+            memory_id_to_big_sum_5,
+            range_check_7_2_5_sum_6,
+            range_check_4_3_6_sum_7,
+            range_check_1_sum_8,
+            memory_address_to_id_sum_9,
+            memory_id_to_big_sum_10,
+            range_check_7_2_5_sum_11,
+            range_check_4_3_6_sum_12,
+            range_check_1_sum_13,
             memory_address_to_id_sum_14,
             memory_id_to_big_sum_15,
             range_check_7_2_5_sum_16,
-            memory_address_to_id_sum_17,
-            memory_id_to_big_sum_18,
-            range_check_7_2_5_sum_19,
-            memory_address_to_id_sum_20,
-            memory_id_to_big_sum_21,
-            range_check_7_2_5_sum_22,
-            memory_address_to_id_sum_23,
-            memory_id_to_big_sum_24,
-            range_check_7_2_5_sum_25,
-            memory_address_to_id_sum_26,
-            memory_id_to_big_sum_27,
-            range_check_7_2_5_sum_28,
+            range_check_4_3_6_sum_17,
+            range_check_1_sum_18,
+            memory_address_to_id_sum_19,
+            memory_id_to_big_sum_20,
+            range_check_7_2_5_sum_21,
+            range_check_4_3_6_sum_22,
+            range_check_1_sum_23,
+            memory_address_to_id_sum_24,
+            memory_id_to_big_sum_25,
+            range_check_7_2_5_sum_26,
+            range_check_4_3_6_sum_27,
+            range_check_1_sum_28,
             memory_address_to_id_sum_29,
             memory_id_to_big_sum_30,
             range_check_7_2_5_sum_31,
-            memory_address_to_id_sum_32,
-            memory_id_to_big_sum_33,
-            range_check_7_2_5_sum_34,
-            memory_address_to_id_sum_35,
-            memory_id_to_big_sum_36,
-            range_check_7_2_5_sum_37,
-            memory_address_to_id_sum_38,
-            memory_id_to_big_sum_39,
-            range_check_7_2_5_sum_40,
-            memory_address_to_id_sum_41,
-            memory_id_to_big_sum_42,
-            range_check_7_2_5_sum_43,
+            range_check_4_3_6_sum_32,
+            range_check_1_sum_33,
+            memory_address_to_id_sum_34,
+            memory_id_to_big_sum_35,
+            range_check_7_2_5_sum_36,
+            range_check_4_3_6_sum_37,
+            range_check_1_sum_38,
+            memory_address_to_id_sum_39,
+            memory_id_to_big_sum_40,
+            range_check_7_2_5_sum_41,
+            range_check_4_3_6_sum_42,
+            range_check_1_sum_43,
             memory_address_to_id_sum_44,
             memory_id_to_big_sum_45,
             range_check_7_2_5_sum_46,
-            memory_address_to_id_sum_47,
-            memory_id_to_big_sum_48,
-            range_check_7_2_5_sum_49,
-            memory_address_to_id_sum_50,
-            memory_id_to_big_sum_51,
-            range_check_7_2_5_sum_52,
-            memory_address_to_id_sum_53,
-            memory_id_to_big_sum_54,
-            range_check_7_2_5_sum_55,
-            memory_address_to_id_sum_56,
-            memory_id_to_big_sum_57,
-            range_check_7_2_5_sum_58,
+            range_check_4_3_6_sum_47,
+            range_check_1_sum_48,
+            memory_address_to_id_sum_49,
+            memory_id_to_big_sum_50,
+            range_check_7_2_5_sum_51,
+            range_check_4_3_6_sum_52,
+            range_check_1_sum_53,
+            memory_address_to_id_sum_54,
+            memory_id_to_big_sum_55,
+            range_check_7_2_5_sum_56,
+            range_check_4_3_6_sum_57,
+            range_check_1_sum_58,
             memory_address_to_id_sum_59,
             memory_id_to_big_sum_60,
             range_check_7_2_5_sum_61,
-            memory_address_to_id_sum_62,
-            memory_id_to_big_sum_63,
-            range_check_7_2_5_sum_64,
-            memory_address_to_id_sum_65,
-            memory_id_to_big_sum_66,
-            range_check_7_2_5_sum_67,
-            memory_address_to_id_sum_68,
-            memory_id_to_big_sum_69,
-            range_check_7_2_5_sum_70,
-            memory_address_to_id_sum_71,
-            memory_id_to_big_sum_72,
-            range_check_7_2_5_sum_73,
+            range_check_4_3_6_sum_62,
+            range_check_1_sum_63,
+            memory_address_to_id_sum_64,
+            memory_id_to_big_sum_65,
+            range_check_7_2_5_sum_66,
+            range_check_4_3_6_sum_67,
+            range_check_1_sum_68,
+            memory_address_to_id_sum_69,
+            memory_id_to_big_sum_70,
+            range_check_7_2_5_sum_71,
+            range_check_4_3_6_sum_72,
+            range_check_1_sum_73,
             memory_address_to_id_sum_74,
             memory_id_to_big_sum_75,
             range_check_7_2_5_sum_76,
-            memory_address_to_id_sum_77,
-            memory_id_to_big_sum_78,
-            range_check_7_2_5_sum_79,
-            memory_address_to_id_sum_80,
-            memory_id_to_big_sum_81,
-            range_check_7_2_5_sum_82,
-            memory_address_to_id_sum_83,
-            memory_id_to_big_sum_84,
-            range_check_7_2_5_sum_85,
-            memory_address_to_id_sum_86,
-            memory_id_to_big_sum_87,
-            range_check_7_2_5_sum_88,
-            memory_address_to_id_sum_89,
-            memory_id_to_big_sum_90,
-            range_check_7_2_5_sum_91,
-            memory_address_to_id_sum_92,
-            memory_id_to_big_sum_93,
-            range_check_7_2_5_sum_94,
-            memory_address_to_id_sum_95,
-            memory_id_to_big_sum_96,
-            blake_twob_g_sum_97,
-            blake_twob_g_sum_98,
-            blake_twob_g_sum_99,
-            blake_twob_g_sum_100,
-            blake_twob_g_sum_101,
-            blake_twob_g_sum_102,
-            blake_twob_g_sum_103,
-            blake_twob_g_sum_104,
-            blake_twob_round_sum_105,
-            blake_twob_round_sum_106,
+            range_check_4_3_6_sum_77,
+            range_check_1_sum_78,
+            memory_address_to_id_sum_79,
+            memory_id_to_big_sum_80,
+            blake_twob_g_sum_81,
+            blake_twob_g_sum_82,
+            blake_twob_g_sum_83,
+            blake_twob_g_sum_84,
+            blake_twob_g_sum_85,
+            blake_twob_g_sum_86,
+            blake_twob_g_sum_87,
+            blake_twob_g_sum_88,
+            blake_twob_round_sum_89,
+            blake_twob_round_sum_90,
         );
     }
 }
@@ -2541,111 +2515,95 @@ fn lookup_constraints(
     ref interaction_trace_mask_values: ColumnSpan<Span<QM31>>,
     blake_twob_round_sigma_sum_0: QM31,
     range_check_7_2_5_sum_1: QM31,
-    memory_address_to_id_sum_2: QM31,
-    memory_id_to_big_sum_3: QM31,
-    range_check_7_2_5_sum_4: QM31,
-    memory_address_to_id_sum_5: QM31,
-    memory_id_to_big_sum_6: QM31,
-    range_check_7_2_5_sum_7: QM31,
-    memory_address_to_id_sum_8: QM31,
-    memory_id_to_big_sum_9: QM31,
-    range_check_7_2_5_sum_10: QM31,
-    memory_address_to_id_sum_11: QM31,
-    memory_id_to_big_sum_12: QM31,
-    range_check_7_2_5_sum_13: QM31,
+    range_check_4_3_6_sum_2: QM31,
+    range_check_1_sum_3: QM31,
+    memory_address_to_id_sum_4: QM31,
+    memory_id_to_big_sum_5: QM31,
+    range_check_7_2_5_sum_6: QM31,
+    range_check_4_3_6_sum_7: QM31,
+    range_check_1_sum_8: QM31,
+    memory_address_to_id_sum_9: QM31,
+    memory_id_to_big_sum_10: QM31,
+    range_check_7_2_5_sum_11: QM31,
+    range_check_4_3_6_sum_12: QM31,
+    range_check_1_sum_13: QM31,
     memory_address_to_id_sum_14: QM31,
     memory_id_to_big_sum_15: QM31,
     range_check_7_2_5_sum_16: QM31,
-    memory_address_to_id_sum_17: QM31,
-    memory_id_to_big_sum_18: QM31,
-    range_check_7_2_5_sum_19: QM31,
-    memory_address_to_id_sum_20: QM31,
-    memory_id_to_big_sum_21: QM31,
-    range_check_7_2_5_sum_22: QM31,
-    memory_address_to_id_sum_23: QM31,
-    memory_id_to_big_sum_24: QM31,
-    range_check_7_2_5_sum_25: QM31,
-    memory_address_to_id_sum_26: QM31,
-    memory_id_to_big_sum_27: QM31,
-    range_check_7_2_5_sum_28: QM31,
+    range_check_4_3_6_sum_17: QM31,
+    range_check_1_sum_18: QM31,
+    memory_address_to_id_sum_19: QM31,
+    memory_id_to_big_sum_20: QM31,
+    range_check_7_2_5_sum_21: QM31,
+    range_check_4_3_6_sum_22: QM31,
+    range_check_1_sum_23: QM31,
+    memory_address_to_id_sum_24: QM31,
+    memory_id_to_big_sum_25: QM31,
+    range_check_7_2_5_sum_26: QM31,
+    range_check_4_3_6_sum_27: QM31,
+    range_check_1_sum_28: QM31,
     memory_address_to_id_sum_29: QM31,
     memory_id_to_big_sum_30: QM31,
     range_check_7_2_5_sum_31: QM31,
-    memory_address_to_id_sum_32: QM31,
-    memory_id_to_big_sum_33: QM31,
-    range_check_7_2_5_sum_34: QM31,
-    memory_address_to_id_sum_35: QM31,
-    memory_id_to_big_sum_36: QM31,
-    range_check_7_2_5_sum_37: QM31,
-    memory_address_to_id_sum_38: QM31,
-    memory_id_to_big_sum_39: QM31,
-    range_check_7_2_5_sum_40: QM31,
-    memory_address_to_id_sum_41: QM31,
-    memory_id_to_big_sum_42: QM31,
-    range_check_7_2_5_sum_43: QM31,
+    range_check_4_3_6_sum_32: QM31,
+    range_check_1_sum_33: QM31,
+    memory_address_to_id_sum_34: QM31,
+    memory_id_to_big_sum_35: QM31,
+    range_check_7_2_5_sum_36: QM31,
+    range_check_4_3_6_sum_37: QM31,
+    range_check_1_sum_38: QM31,
+    memory_address_to_id_sum_39: QM31,
+    memory_id_to_big_sum_40: QM31,
+    range_check_7_2_5_sum_41: QM31,
+    range_check_4_3_6_sum_42: QM31,
+    range_check_1_sum_43: QM31,
     memory_address_to_id_sum_44: QM31,
     memory_id_to_big_sum_45: QM31,
     range_check_7_2_5_sum_46: QM31,
-    memory_address_to_id_sum_47: QM31,
-    memory_id_to_big_sum_48: QM31,
-    range_check_7_2_5_sum_49: QM31,
-    memory_address_to_id_sum_50: QM31,
-    memory_id_to_big_sum_51: QM31,
-    range_check_7_2_5_sum_52: QM31,
-    memory_address_to_id_sum_53: QM31,
-    memory_id_to_big_sum_54: QM31,
-    range_check_7_2_5_sum_55: QM31,
-    memory_address_to_id_sum_56: QM31,
-    memory_id_to_big_sum_57: QM31,
-    range_check_7_2_5_sum_58: QM31,
+    range_check_4_3_6_sum_47: QM31,
+    range_check_1_sum_48: QM31,
+    memory_address_to_id_sum_49: QM31,
+    memory_id_to_big_sum_50: QM31,
+    range_check_7_2_5_sum_51: QM31,
+    range_check_4_3_6_sum_52: QM31,
+    range_check_1_sum_53: QM31,
+    memory_address_to_id_sum_54: QM31,
+    memory_id_to_big_sum_55: QM31,
+    range_check_7_2_5_sum_56: QM31,
+    range_check_4_3_6_sum_57: QM31,
+    range_check_1_sum_58: QM31,
     memory_address_to_id_sum_59: QM31,
     memory_id_to_big_sum_60: QM31,
     range_check_7_2_5_sum_61: QM31,
-    memory_address_to_id_sum_62: QM31,
-    memory_id_to_big_sum_63: QM31,
-    range_check_7_2_5_sum_64: QM31,
-    memory_address_to_id_sum_65: QM31,
-    memory_id_to_big_sum_66: QM31,
-    range_check_7_2_5_sum_67: QM31,
-    memory_address_to_id_sum_68: QM31,
-    memory_id_to_big_sum_69: QM31,
-    range_check_7_2_5_sum_70: QM31,
-    memory_address_to_id_sum_71: QM31,
-    memory_id_to_big_sum_72: QM31,
-    range_check_7_2_5_sum_73: QM31,
+    range_check_4_3_6_sum_62: QM31,
+    range_check_1_sum_63: QM31,
+    memory_address_to_id_sum_64: QM31,
+    memory_id_to_big_sum_65: QM31,
+    range_check_7_2_5_sum_66: QM31,
+    range_check_4_3_6_sum_67: QM31,
+    range_check_1_sum_68: QM31,
+    memory_address_to_id_sum_69: QM31,
+    memory_id_to_big_sum_70: QM31,
+    range_check_7_2_5_sum_71: QM31,
+    range_check_4_3_6_sum_72: QM31,
+    range_check_1_sum_73: QM31,
     memory_address_to_id_sum_74: QM31,
     memory_id_to_big_sum_75: QM31,
     range_check_7_2_5_sum_76: QM31,
-    memory_address_to_id_sum_77: QM31,
-    memory_id_to_big_sum_78: QM31,
-    range_check_7_2_5_sum_79: QM31,
-    memory_address_to_id_sum_80: QM31,
-    memory_id_to_big_sum_81: QM31,
-    range_check_7_2_5_sum_82: QM31,
-    memory_address_to_id_sum_83: QM31,
-    memory_id_to_big_sum_84: QM31,
-    range_check_7_2_5_sum_85: QM31,
-    memory_address_to_id_sum_86: QM31,
-    memory_id_to_big_sum_87: QM31,
-    range_check_7_2_5_sum_88: QM31,
-    memory_address_to_id_sum_89: QM31,
-    memory_id_to_big_sum_90: QM31,
-    range_check_7_2_5_sum_91: QM31,
-    memory_address_to_id_sum_92: QM31,
-    memory_id_to_big_sum_93: QM31,
-    range_check_7_2_5_sum_94: QM31,
-    memory_address_to_id_sum_95: QM31,
-    memory_id_to_big_sum_96: QM31,
-    blake_twob_g_sum_97: QM31,
-    blake_twob_g_sum_98: QM31,
-    blake_twob_g_sum_99: QM31,
-    blake_twob_g_sum_100: QM31,
-    blake_twob_g_sum_101: QM31,
-    blake_twob_g_sum_102: QM31,
-    blake_twob_g_sum_103: QM31,
-    blake_twob_g_sum_104: QM31,
-    blake_twob_round_sum_105: QM31,
-    blake_twob_round_sum_106: QM31,
+    range_check_4_3_6_sum_77: QM31,
+    range_check_1_sum_78: QM31,
+    memory_address_to_id_sum_79: QM31,
+    memory_id_to_big_sum_80: QM31,
+    blake_twob_g_sum_81: QM31,
+    blake_twob_g_sum_82: QM31,
+    blake_twob_g_sum_83: QM31,
+    blake_twob_g_sum_84: QM31,
+    blake_twob_g_sum_85: QM31,
+    blake_twob_g_sum_86: QM31,
+    blake_twob_g_sum_87: QM31,
+    blake_twob_g_sum_88: QM31,
+    blake_twob_round_sum_89: QM31,
+    blake_twob_round_sum_90: QM31,
 ) {
     let [
         trace_2_col0,
@@ -2832,39 +2790,7 @@ fn lookup_constraints(
         trace_2_col181,
         trace_2_col182,
         trace_2_col183,
-        trace_2_col184,
-        trace_2_col185,
-        trace_2_col186,
-        trace_2_col187,
-        trace_2_col188,
-        trace_2_col189,
-        trace_2_col190,
-        trace_2_col191,
-        trace_2_col192,
-        trace_2_col193,
-        trace_2_col194,
-        trace_2_col195,
-        trace_2_col196,
-        trace_2_col197,
-        trace_2_col198,
-        trace_2_col199,
-        trace_2_col200,
-        trace_2_col201,
-        trace_2_col202,
-        trace_2_col203,
-        trace_2_col204,
-        trace_2_col205,
-        trace_2_col206,
-        trace_2_col207,
-        trace_2_col208,
-        trace_2_col209,
-        trace_2_col210,
-        trace_2_col211,
-        trace_2_col212,
-        trace_2_col213,
-        trace_2_col214,
-        trace_2_col215,
-    ]: [Span<QM31>; 216] =
+    ]: [Span<QM31>; 184] =
         (*interaction_trace_mask_values
         .multi_pop_front()
         .unwrap())
@@ -3050,45 +2976,13 @@ fn lookup_constraints(
     let [trace_2_col177]: [QM31; 1] = (*trace_2_col177.try_into().unwrap()).unbox();
     let [trace_2_col178]: [QM31; 1] = (*trace_2_col178.try_into().unwrap()).unbox();
     let [trace_2_col179]: [QM31; 1] = (*trace_2_col179.try_into().unwrap()).unbox();
-    let [trace_2_col180]: [QM31; 1] = (*trace_2_col180.try_into().unwrap()).unbox();
-    let [trace_2_col181]: [QM31; 1] = (*trace_2_col181.try_into().unwrap()).unbox();
-    let [trace_2_col182]: [QM31; 1] = (*trace_2_col182.try_into().unwrap()).unbox();
-    let [trace_2_col183]: [QM31; 1] = (*trace_2_col183.try_into().unwrap()).unbox();
-    let [trace_2_col184]: [QM31; 1] = (*trace_2_col184.try_into().unwrap()).unbox();
-    let [trace_2_col185]: [QM31; 1] = (*trace_2_col185.try_into().unwrap()).unbox();
-    let [trace_2_col186]: [QM31; 1] = (*trace_2_col186.try_into().unwrap()).unbox();
-    let [trace_2_col187]: [QM31; 1] = (*trace_2_col187.try_into().unwrap()).unbox();
-    let [trace_2_col188]: [QM31; 1] = (*trace_2_col188.try_into().unwrap()).unbox();
-    let [trace_2_col189]: [QM31; 1] = (*trace_2_col189.try_into().unwrap()).unbox();
-    let [trace_2_col190]: [QM31; 1] = (*trace_2_col190.try_into().unwrap()).unbox();
-    let [trace_2_col191]: [QM31; 1] = (*trace_2_col191.try_into().unwrap()).unbox();
-    let [trace_2_col192]: [QM31; 1] = (*trace_2_col192.try_into().unwrap()).unbox();
-    let [trace_2_col193]: [QM31; 1] = (*trace_2_col193.try_into().unwrap()).unbox();
-    let [trace_2_col194]: [QM31; 1] = (*trace_2_col194.try_into().unwrap()).unbox();
-    let [trace_2_col195]: [QM31; 1] = (*trace_2_col195.try_into().unwrap()).unbox();
-    let [trace_2_col196]: [QM31; 1] = (*trace_2_col196.try_into().unwrap()).unbox();
-    let [trace_2_col197]: [QM31; 1] = (*trace_2_col197.try_into().unwrap()).unbox();
-    let [trace_2_col198]: [QM31; 1] = (*trace_2_col198.try_into().unwrap()).unbox();
-    let [trace_2_col199]: [QM31; 1] = (*trace_2_col199.try_into().unwrap()).unbox();
-    let [trace_2_col200]: [QM31; 1] = (*trace_2_col200.try_into().unwrap()).unbox();
-    let [trace_2_col201]: [QM31; 1] = (*trace_2_col201.try_into().unwrap()).unbox();
-    let [trace_2_col202]: [QM31; 1] = (*trace_2_col202.try_into().unwrap()).unbox();
-    let [trace_2_col203]: [QM31; 1] = (*trace_2_col203.try_into().unwrap()).unbox();
-    let [trace_2_col204]: [QM31; 1] = (*trace_2_col204.try_into().unwrap()).unbox();
-    let [trace_2_col205]: [QM31; 1] = (*trace_2_col205.try_into().unwrap()).unbox();
-    let [trace_2_col206]: [QM31; 1] = (*trace_2_col206.try_into().unwrap()).unbox();
-    let [trace_2_col207]: [QM31; 1] = (*trace_2_col207.try_into().unwrap()).unbox();
-    let [trace_2_col208]: [QM31; 1] = (*trace_2_col208.try_into().unwrap()).unbox();
-    let [trace_2_col209]: [QM31; 1] = (*trace_2_col209.try_into().unwrap()).unbox();
-    let [trace_2_col210]: [QM31; 1] = (*trace_2_col210.try_into().unwrap()).unbox();
-    let [trace_2_col211]: [QM31; 1] = (*trace_2_col211.try_into().unwrap()).unbox();
-    let [trace_2_col212_neg1, trace_2_col212]: [QM31; 2] = (*trace_2_col212.try_into().unwrap())
+    let [trace_2_col180_neg1, trace_2_col180]: [QM31; 2] = (*trace_2_col180.try_into().unwrap())
         .unbox();
-    let [trace_2_col213_neg1, trace_2_col213]: [QM31; 2] = (*trace_2_col213.try_into().unwrap())
+    let [trace_2_col181_neg1, trace_2_col181]: [QM31; 2] = (*trace_2_col181.try_into().unwrap())
         .unbox();
-    let [trace_2_col214_neg1, trace_2_col214]: [QM31; 2] = (*trace_2_col214.try_into().unwrap())
+    let [trace_2_col182_neg1, trace_2_col182]: [QM31; 2] = (*trace_2_col182.try_into().unwrap())
         .unbox();
-    let [trace_2_col215_neg1, trace_2_col215]: [QM31; 2] = (*trace_2_col215.try_into().unwrap())
+    let [trace_2_col183_neg1, trace_2_col183]: [QM31; 2] = (*trace_2_col183.try_into().unwrap())
         .unbox();
 
     core::internal::revoke_ap_tracking();
@@ -3107,10 +3001,10 @@ fn lookup_constraints(
         [trace_2_col4, trace_2_col5, trace_2_col6, trace_2_col7],
     )
         - QM31Impl::from_partial_evals([trace_2_col0, trace_2_col1, trace_2_col2, trace_2_col3]))
-        * memory_address_to_id_sum_2
-        * memory_id_to_big_sum_3)
-        - memory_address_to_id_sum_2
-        - memory_id_to_big_sum_3)
+        * range_check_4_3_6_sum_2
+        * range_check_1_sum_3)
+        - range_check_4_3_6_sum_2
+        - range_check_1_sum_3)
         * domain_vanishing_eval_inv;
     sum = sum * random_coeff + constraint_quotient;
 
@@ -3118,10 +3012,10 @@ fn lookup_constraints(
         [trace_2_col8, trace_2_col9, trace_2_col10, trace_2_col11],
     )
         - QM31Impl::from_partial_evals([trace_2_col4, trace_2_col5, trace_2_col6, trace_2_col7]))
-        * range_check_7_2_5_sum_4
-        * memory_address_to_id_sum_5)
-        - range_check_7_2_5_sum_4
-        - memory_address_to_id_sum_5)
+        * memory_address_to_id_sum_4
+        * memory_id_to_big_sum_5)
+        - memory_address_to_id_sum_4
+        - memory_id_to_big_sum_5)
         * domain_vanishing_eval_inv;
     sum = sum * random_coeff + constraint_quotient;
 
@@ -3129,10 +3023,10 @@ fn lookup_constraints(
         [trace_2_col12, trace_2_col13, trace_2_col14, trace_2_col15],
     )
         - QM31Impl::from_partial_evals([trace_2_col8, trace_2_col9, trace_2_col10, trace_2_col11]))
-        * memory_id_to_big_sum_6
-        * range_check_7_2_5_sum_7)
-        - memory_id_to_big_sum_6
-        - range_check_7_2_5_sum_7)
+        * range_check_7_2_5_sum_6
+        * range_check_4_3_6_sum_7)
+        - range_check_7_2_5_sum_6
+        - range_check_4_3_6_sum_7)
         * domain_vanishing_eval_inv;
     sum = sum * random_coeff + constraint_quotient;
 
@@ -3142,10 +3036,10 @@ fn lookup_constraints(
         - QM31Impl::from_partial_evals(
             [trace_2_col12, trace_2_col13, trace_2_col14, trace_2_col15],
         ))
-        * memory_address_to_id_sum_8
-        * memory_id_to_big_sum_9)
-        - memory_address_to_id_sum_8
-        - memory_id_to_big_sum_9)
+        * range_check_1_sum_8
+        * memory_address_to_id_sum_9)
+        - range_check_1_sum_8
+        - memory_address_to_id_sum_9)
         * domain_vanishing_eval_inv;
     sum = sum * random_coeff + constraint_quotient;
 
@@ -3155,10 +3049,10 @@ fn lookup_constraints(
         - QM31Impl::from_partial_evals(
             [trace_2_col16, trace_2_col17, trace_2_col18, trace_2_col19],
         ))
-        * range_check_7_2_5_sum_10
-        * memory_address_to_id_sum_11)
-        - range_check_7_2_5_sum_10
-        - memory_address_to_id_sum_11)
+        * memory_id_to_big_sum_10
+        * range_check_7_2_5_sum_11)
+        - memory_id_to_big_sum_10
+        - range_check_7_2_5_sum_11)
         * domain_vanishing_eval_inv;
     sum = sum * random_coeff + constraint_quotient;
 
@@ -3168,10 +3062,10 @@ fn lookup_constraints(
         - QM31Impl::from_partial_evals(
             [trace_2_col20, trace_2_col21, trace_2_col22, trace_2_col23],
         ))
-        * memory_id_to_big_sum_12
-        * range_check_7_2_5_sum_13)
-        - memory_id_to_big_sum_12
-        - range_check_7_2_5_sum_13)
+        * range_check_4_3_6_sum_12
+        * range_check_1_sum_13)
+        - range_check_4_3_6_sum_12
+        - range_check_1_sum_13)
         * domain_vanishing_eval_inv;
     sum = sum * random_coeff + constraint_quotient;
 
@@ -3195,9 +3089,9 @@ fn lookup_constraints(
             [trace_2_col28, trace_2_col29, trace_2_col30, trace_2_col31],
         ))
         * range_check_7_2_5_sum_16
-        * memory_address_to_id_sum_17)
+        * range_check_4_3_6_sum_17)
         - range_check_7_2_5_sum_16
-        - memory_address_to_id_sum_17)
+        - range_check_4_3_6_sum_17)
         * domain_vanishing_eval_inv;
     sum = sum * random_coeff + constraint_quotient;
 
@@ -3207,10 +3101,10 @@ fn lookup_constraints(
         - QM31Impl::from_partial_evals(
             [trace_2_col32, trace_2_col33, trace_2_col34, trace_2_col35],
         ))
-        * memory_id_to_big_sum_18
-        * range_check_7_2_5_sum_19)
-        - memory_id_to_big_sum_18
-        - range_check_7_2_5_sum_19)
+        * range_check_1_sum_18
+        * memory_address_to_id_sum_19)
+        - range_check_1_sum_18
+        - memory_address_to_id_sum_19)
         * domain_vanishing_eval_inv;
     sum = sum * random_coeff + constraint_quotient;
 
@@ -3220,10 +3114,10 @@ fn lookup_constraints(
         - QM31Impl::from_partial_evals(
             [trace_2_col36, trace_2_col37, trace_2_col38, trace_2_col39],
         ))
-        * memory_address_to_id_sum_20
-        * memory_id_to_big_sum_21)
-        - memory_address_to_id_sum_20
-        - memory_id_to_big_sum_21)
+        * memory_id_to_big_sum_20
+        * range_check_7_2_5_sum_21)
+        - memory_id_to_big_sum_20
+        - range_check_7_2_5_sum_21)
         * domain_vanishing_eval_inv;
     sum = sum * random_coeff + constraint_quotient;
 
@@ -3233,10 +3127,10 @@ fn lookup_constraints(
         - QM31Impl::from_partial_evals(
             [trace_2_col40, trace_2_col41, trace_2_col42, trace_2_col43],
         ))
-        * range_check_7_2_5_sum_22
-        * memory_address_to_id_sum_23)
-        - range_check_7_2_5_sum_22
-        - memory_address_to_id_sum_23)
+        * range_check_4_3_6_sum_22
+        * range_check_1_sum_23)
+        - range_check_4_3_6_sum_22
+        - range_check_1_sum_23)
         * domain_vanishing_eval_inv;
     sum = sum * random_coeff + constraint_quotient;
 
@@ -3246,10 +3140,10 @@ fn lookup_constraints(
         - QM31Impl::from_partial_evals(
             [trace_2_col44, trace_2_col45, trace_2_col46, trace_2_col47],
         ))
-        * memory_id_to_big_sum_24
-        * range_check_7_2_5_sum_25)
-        - memory_id_to_big_sum_24
-        - range_check_7_2_5_sum_25)
+        * memory_address_to_id_sum_24
+        * memory_id_to_big_sum_25)
+        - memory_address_to_id_sum_24
+        - memory_id_to_big_sum_25)
         * domain_vanishing_eval_inv;
     sum = sum * random_coeff + constraint_quotient;
 
@@ -3259,10 +3153,10 @@ fn lookup_constraints(
         - QM31Impl::from_partial_evals(
             [trace_2_col48, trace_2_col49, trace_2_col50, trace_2_col51],
         ))
-        * memory_address_to_id_sum_26
-        * memory_id_to_big_sum_27)
-        - memory_address_to_id_sum_26
-        - memory_id_to_big_sum_27)
+        * range_check_7_2_5_sum_26
+        * range_check_4_3_6_sum_27)
+        - range_check_7_2_5_sum_26
+        - range_check_4_3_6_sum_27)
         * domain_vanishing_eval_inv;
     sum = sum * random_coeff + constraint_quotient;
 
@@ -3272,9 +3166,9 @@ fn lookup_constraints(
         - QM31Impl::from_partial_evals(
             [trace_2_col52, trace_2_col53, trace_2_col54, trace_2_col55],
         ))
-        * range_check_7_2_5_sum_28
+        * range_check_1_sum_28
         * memory_address_to_id_sum_29)
-        - range_check_7_2_5_sum_28
+        - range_check_1_sum_28
         - memory_address_to_id_sum_29)
         * domain_vanishing_eval_inv;
     sum = sum * random_coeff + constraint_quotient;
@@ -3298,10 +3192,10 @@ fn lookup_constraints(
         - QM31Impl::from_partial_evals(
             [trace_2_col60, trace_2_col61, trace_2_col62, trace_2_col63],
         ))
-        * memory_address_to_id_sum_32
-        * memory_id_to_big_sum_33)
-        - memory_address_to_id_sum_32
-        - memory_id_to_big_sum_33)
+        * range_check_4_3_6_sum_32
+        * range_check_1_sum_33)
+        - range_check_4_3_6_sum_32
+        - range_check_1_sum_33)
         * domain_vanishing_eval_inv;
     sum = sum * random_coeff + constraint_quotient;
 
@@ -3311,10 +3205,10 @@ fn lookup_constraints(
         - QM31Impl::from_partial_evals(
             [trace_2_col64, trace_2_col65, trace_2_col66, trace_2_col67],
         ))
-        * range_check_7_2_5_sum_34
-        * memory_address_to_id_sum_35)
-        - range_check_7_2_5_sum_34
-        - memory_address_to_id_sum_35)
+        * memory_address_to_id_sum_34
+        * memory_id_to_big_sum_35)
+        - memory_address_to_id_sum_34
+        - memory_id_to_big_sum_35)
         * domain_vanishing_eval_inv;
     sum = sum * random_coeff + constraint_quotient;
 
@@ -3324,10 +3218,10 @@ fn lookup_constraints(
         - QM31Impl::from_partial_evals(
             [trace_2_col68, trace_2_col69, trace_2_col70, trace_2_col71],
         ))
-        * memory_id_to_big_sum_36
-        * range_check_7_2_5_sum_37)
-        - memory_id_to_big_sum_36
-        - range_check_7_2_5_sum_37)
+        * range_check_7_2_5_sum_36
+        * range_check_4_3_6_sum_37)
+        - range_check_7_2_5_sum_36
+        - range_check_4_3_6_sum_37)
         * domain_vanishing_eval_inv;
     sum = sum * random_coeff + constraint_quotient;
 
@@ -3337,10 +3231,10 @@ fn lookup_constraints(
         - QM31Impl::from_partial_evals(
             [trace_2_col72, trace_2_col73, trace_2_col74, trace_2_col75],
         ))
-        * memory_address_to_id_sum_38
-        * memory_id_to_big_sum_39)
-        - memory_address_to_id_sum_38
-        - memory_id_to_big_sum_39)
+        * range_check_1_sum_38
+        * memory_address_to_id_sum_39)
+        - range_check_1_sum_38
+        - memory_address_to_id_sum_39)
         * domain_vanishing_eval_inv;
     sum = sum * random_coeff + constraint_quotient;
 
@@ -3350,10 +3244,10 @@ fn lookup_constraints(
         - QM31Impl::from_partial_evals(
             [trace_2_col76, trace_2_col77, trace_2_col78, trace_2_col79],
         ))
-        * range_check_7_2_5_sum_40
-        * memory_address_to_id_sum_41)
-        - range_check_7_2_5_sum_40
-        - memory_address_to_id_sum_41)
+        * memory_id_to_big_sum_40
+        * range_check_7_2_5_sum_41)
+        - memory_id_to_big_sum_40
+        - range_check_7_2_5_sum_41)
         * domain_vanishing_eval_inv;
     sum = sum * random_coeff + constraint_quotient;
 
@@ -3363,10 +3257,10 @@ fn lookup_constraints(
         - QM31Impl::from_partial_evals(
             [trace_2_col80, trace_2_col81, trace_2_col82, trace_2_col83],
         ))
-        * memory_id_to_big_sum_42
-        * range_check_7_2_5_sum_43)
-        - memory_id_to_big_sum_42
-        - range_check_7_2_5_sum_43)
+        * range_check_4_3_6_sum_42
+        * range_check_1_sum_43)
+        - range_check_4_3_6_sum_42
+        - range_check_1_sum_43)
         * domain_vanishing_eval_inv;
     sum = sum * random_coeff + constraint_quotient;
 
@@ -3390,9 +3284,9 @@ fn lookup_constraints(
             [trace_2_col88, trace_2_col89, trace_2_col90, trace_2_col91],
         ))
         * range_check_7_2_5_sum_46
-        * memory_address_to_id_sum_47)
+        * range_check_4_3_6_sum_47)
         - range_check_7_2_5_sum_46
-        - memory_address_to_id_sum_47)
+        - range_check_4_3_6_sum_47)
         * domain_vanishing_eval_inv;
     sum = sum * random_coeff + constraint_quotient;
 
@@ -3402,10 +3296,10 @@ fn lookup_constraints(
         - QM31Impl::from_partial_evals(
             [trace_2_col92, trace_2_col93, trace_2_col94, trace_2_col95],
         ))
-        * memory_id_to_big_sum_48
-        * range_check_7_2_5_sum_49)
-        - memory_id_to_big_sum_48
-        - range_check_7_2_5_sum_49)
+        * range_check_1_sum_48
+        * memory_address_to_id_sum_49)
+        - range_check_1_sum_48
+        - memory_address_to_id_sum_49)
         * domain_vanishing_eval_inv;
     sum = sum * random_coeff + constraint_quotient;
 
@@ -3415,10 +3309,10 @@ fn lookup_constraints(
         - QM31Impl::from_partial_evals(
             [trace_2_col96, trace_2_col97, trace_2_col98, trace_2_col99],
         ))
-        * memory_address_to_id_sum_50
-        * memory_id_to_big_sum_51)
-        - memory_address_to_id_sum_50
-        - memory_id_to_big_sum_51)
+        * memory_id_to_big_sum_50
+        * range_check_7_2_5_sum_51)
+        - memory_id_to_big_sum_50
+        - range_check_7_2_5_sum_51)
         * domain_vanishing_eval_inv;
     sum = sum * random_coeff + constraint_quotient;
 
@@ -3428,10 +3322,10 @@ fn lookup_constraints(
         - QM31Impl::from_partial_evals(
             [trace_2_col100, trace_2_col101, trace_2_col102, trace_2_col103],
         ))
-        * range_check_7_2_5_sum_52
-        * memory_address_to_id_sum_53)
-        - range_check_7_2_5_sum_52
-        - memory_address_to_id_sum_53)
+        * range_check_4_3_6_sum_52
+        * range_check_1_sum_53)
+        - range_check_4_3_6_sum_52
+        - range_check_1_sum_53)
         * domain_vanishing_eval_inv;
     sum = sum * random_coeff + constraint_quotient;
 
@@ -3441,10 +3335,10 @@ fn lookup_constraints(
         - QM31Impl::from_partial_evals(
             [trace_2_col104, trace_2_col105, trace_2_col106, trace_2_col107],
         ))
-        * memory_id_to_big_sum_54
-        * range_check_7_2_5_sum_55)
-        - memory_id_to_big_sum_54
-        - range_check_7_2_5_sum_55)
+        * memory_address_to_id_sum_54
+        * memory_id_to_big_sum_55)
+        - memory_address_to_id_sum_54
+        - memory_id_to_big_sum_55)
         * domain_vanishing_eval_inv;
     sum = sum * random_coeff + constraint_quotient;
 
@@ -3454,10 +3348,10 @@ fn lookup_constraints(
         - QM31Impl::from_partial_evals(
             [trace_2_col108, trace_2_col109, trace_2_col110, trace_2_col111],
         ))
-        * memory_address_to_id_sum_56
-        * memory_id_to_big_sum_57)
-        - memory_address_to_id_sum_56
-        - memory_id_to_big_sum_57)
+        * range_check_7_2_5_sum_56
+        * range_check_4_3_6_sum_57)
+        - range_check_7_2_5_sum_56
+        - range_check_4_3_6_sum_57)
         * domain_vanishing_eval_inv;
     sum = sum * random_coeff + constraint_quotient;
 
@@ -3467,9 +3361,9 @@ fn lookup_constraints(
         - QM31Impl::from_partial_evals(
             [trace_2_col112, trace_2_col113, trace_2_col114, trace_2_col115],
         ))
-        * range_check_7_2_5_sum_58
+        * range_check_1_sum_58
         * memory_address_to_id_sum_59)
-        - range_check_7_2_5_sum_58
+        - range_check_1_sum_58
         - memory_address_to_id_sum_59)
         * domain_vanishing_eval_inv;
     sum = sum * random_coeff + constraint_quotient;
@@ -3493,10 +3387,10 @@ fn lookup_constraints(
         - QM31Impl::from_partial_evals(
             [trace_2_col120, trace_2_col121, trace_2_col122, trace_2_col123],
         ))
-        * memory_address_to_id_sum_62
-        * memory_id_to_big_sum_63)
-        - memory_address_to_id_sum_62
-        - memory_id_to_big_sum_63)
+        * range_check_4_3_6_sum_62
+        * range_check_1_sum_63)
+        - range_check_4_3_6_sum_62
+        - range_check_1_sum_63)
         * domain_vanishing_eval_inv;
     sum = sum * random_coeff + constraint_quotient;
 
@@ -3506,10 +3400,10 @@ fn lookup_constraints(
         - QM31Impl::from_partial_evals(
             [trace_2_col124, trace_2_col125, trace_2_col126, trace_2_col127],
         ))
-        * range_check_7_2_5_sum_64
-        * memory_address_to_id_sum_65)
-        - range_check_7_2_5_sum_64
-        - memory_address_to_id_sum_65)
+        * memory_address_to_id_sum_64
+        * memory_id_to_big_sum_65)
+        - memory_address_to_id_sum_64
+        - memory_id_to_big_sum_65)
         * domain_vanishing_eval_inv;
     sum = sum * random_coeff + constraint_quotient;
 
@@ -3519,10 +3413,10 @@ fn lookup_constraints(
         - QM31Impl::from_partial_evals(
             [trace_2_col128, trace_2_col129, trace_2_col130, trace_2_col131],
         ))
-        * memory_id_to_big_sum_66
-        * range_check_7_2_5_sum_67)
-        - memory_id_to_big_sum_66
-        - range_check_7_2_5_sum_67)
+        * range_check_7_2_5_sum_66
+        * range_check_4_3_6_sum_67)
+        - range_check_7_2_5_sum_66
+        - range_check_4_3_6_sum_67)
         * domain_vanishing_eval_inv;
     sum = sum * random_coeff + constraint_quotient;
 
@@ -3532,10 +3426,10 @@ fn lookup_constraints(
         - QM31Impl::from_partial_evals(
             [trace_2_col132, trace_2_col133, trace_2_col134, trace_2_col135],
         ))
-        * memory_address_to_id_sum_68
-        * memory_id_to_big_sum_69)
-        - memory_address_to_id_sum_68
-        - memory_id_to_big_sum_69)
+        * range_check_1_sum_68
+        * memory_address_to_id_sum_69)
+        - range_check_1_sum_68
+        - memory_address_to_id_sum_69)
         * domain_vanishing_eval_inv;
     sum = sum * random_coeff + constraint_quotient;
 
@@ -3545,10 +3439,10 @@ fn lookup_constraints(
         - QM31Impl::from_partial_evals(
             [trace_2_col136, trace_2_col137, trace_2_col138, trace_2_col139],
         ))
-        * range_check_7_2_5_sum_70
-        * memory_address_to_id_sum_71)
-        - range_check_7_2_5_sum_70
-        - memory_address_to_id_sum_71)
+        * memory_id_to_big_sum_70
+        * range_check_7_2_5_sum_71)
+        - memory_id_to_big_sum_70
+        - range_check_7_2_5_sum_71)
         * domain_vanishing_eval_inv;
     sum = sum * random_coeff + constraint_quotient;
 
@@ -3558,10 +3452,10 @@ fn lookup_constraints(
         - QM31Impl::from_partial_evals(
             [trace_2_col140, trace_2_col141, trace_2_col142, trace_2_col143],
         ))
-        * memory_id_to_big_sum_72
-        * range_check_7_2_5_sum_73)
-        - memory_id_to_big_sum_72
-        - range_check_7_2_5_sum_73)
+        * range_check_4_3_6_sum_72
+        * range_check_1_sum_73)
+        - range_check_4_3_6_sum_72
+        - range_check_1_sum_73)
         * domain_vanishing_eval_inv;
     sum = sum * random_coeff + constraint_quotient;
 
@@ -3585,9 +3479,9 @@ fn lookup_constraints(
             [trace_2_col148, trace_2_col149, trace_2_col150, trace_2_col151],
         ))
         * range_check_7_2_5_sum_76
-        * memory_address_to_id_sum_77)
+        * range_check_4_3_6_sum_77)
         - range_check_7_2_5_sum_76
-        - memory_address_to_id_sum_77)
+        - range_check_4_3_6_sum_77)
         * domain_vanishing_eval_inv;
     sum = sum * random_coeff + constraint_quotient;
 
@@ -3597,10 +3491,10 @@ fn lookup_constraints(
         - QM31Impl::from_partial_evals(
             [trace_2_col152, trace_2_col153, trace_2_col154, trace_2_col155],
         ))
-        * memory_id_to_big_sum_78
-        * range_check_7_2_5_sum_79)
-        - memory_id_to_big_sum_78
-        - range_check_7_2_5_sum_79)
+        * range_check_1_sum_78
+        * memory_address_to_id_sum_79)
+        - range_check_1_sum_78
+        - memory_address_to_id_sum_79)
         * domain_vanishing_eval_inv;
     sum = sum * random_coeff + constraint_quotient;
 
@@ -3610,10 +3504,10 @@ fn lookup_constraints(
         - QM31Impl::from_partial_evals(
             [trace_2_col156, trace_2_col157, trace_2_col158, trace_2_col159],
         ))
-        * memory_address_to_id_sum_80
-        * memory_id_to_big_sum_81)
-        - memory_address_to_id_sum_80
-        - memory_id_to_big_sum_81)
+        * memory_id_to_big_sum_80
+        * blake_twob_g_sum_81)
+        - memory_id_to_big_sum_80
+        - blake_twob_g_sum_81)
         * domain_vanishing_eval_inv;
     sum = sum * random_coeff + constraint_quotient;
 
@@ -3623,10 +3517,10 @@ fn lookup_constraints(
         - QM31Impl::from_partial_evals(
             [trace_2_col160, trace_2_col161, trace_2_col162, trace_2_col163],
         ))
-        * range_check_7_2_5_sum_82
-        * memory_address_to_id_sum_83)
-        - range_check_7_2_5_sum_82
-        - memory_address_to_id_sum_83)
+        * blake_twob_g_sum_82
+        * blake_twob_g_sum_83)
+        - blake_twob_g_sum_82
+        - blake_twob_g_sum_83)
         * domain_vanishing_eval_inv;
     sum = sum * random_coeff + constraint_quotient;
 
@@ -3636,10 +3530,10 @@ fn lookup_constraints(
         - QM31Impl::from_partial_evals(
             [trace_2_col164, trace_2_col165, trace_2_col166, trace_2_col167],
         ))
-        * memory_id_to_big_sum_84
-        * range_check_7_2_5_sum_85)
-        - memory_id_to_big_sum_84
-        - range_check_7_2_5_sum_85)
+        * blake_twob_g_sum_84
+        * blake_twob_g_sum_85)
+        - blake_twob_g_sum_84
+        - blake_twob_g_sum_85)
         * domain_vanishing_eval_inv;
     sum = sum * random_coeff + constraint_quotient;
 
@@ -3649,10 +3543,10 @@ fn lookup_constraints(
         - QM31Impl::from_partial_evals(
             [trace_2_col168, trace_2_col169, trace_2_col170, trace_2_col171],
         ))
-        * memory_address_to_id_sum_86
-        * memory_id_to_big_sum_87)
-        - memory_address_to_id_sum_86
-        - memory_id_to_big_sum_87)
+        * blake_twob_g_sum_86
+        * blake_twob_g_sum_87)
+        - blake_twob_g_sum_86
+        - blake_twob_g_sum_87)
         * domain_vanishing_eval_inv;
     sum = sum * random_coeff + constraint_quotient;
 
@@ -3662,10 +3556,10 @@ fn lookup_constraints(
         - QM31Impl::from_partial_evals(
             [trace_2_col172, trace_2_col173, trace_2_col174, trace_2_col175],
         ))
-        * range_check_7_2_5_sum_88
-        * memory_address_to_id_sum_89)
-        - range_check_7_2_5_sum_88
-        - memory_address_to_id_sum_89)
+        * blake_twob_g_sum_88
+        * blake_twob_round_sum_89)
+        - (blake_twob_g_sum_88 * enabler)
+        - blake_twob_round_sum_89)
         * domain_vanishing_eval_inv;
     sum = sum * random_coeff + constraint_quotient;
 
@@ -3674,116 +3568,12 @@ fn lookup_constraints(
     )
         - QM31Impl::from_partial_evals(
             [trace_2_col176, trace_2_col177, trace_2_col178, trace_2_col179],
-        ))
-        * memory_id_to_big_sum_90
-        * range_check_7_2_5_sum_91)
-        - memory_id_to_big_sum_90
-        - range_check_7_2_5_sum_91)
-        * domain_vanishing_eval_inv;
-    sum = sum * random_coeff + constraint_quotient;
-
-    let constraint_quotient = (((QM31Impl::from_partial_evals(
-        [trace_2_col184, trace_2_col185, trace_2_col186, trace_2_col187],
-    )
-        - QM31Impl::from_partial_evals(
-            [trace_2_col180, trace_2_col181, trace_2_col182, trace_2_col183],
-        ))
-        * memory_address_to_id_sum_92
-        * memory_id_to_big_sum_93)
-        - memory_address_to_id_sum_92
-        - memory_id_to_big_sum_93)
-        * domain_vanishing_eval_inv;
-    sum = sum * random_coeff + constraint_quotient;
-
-    let constraint_quotient = (((QM31Impl::from_partial_evals(
-        [trace_2_col188, trace_2_col189, trace_2_col190, trace_2_col191],
-    )
-        - QM31Impl::from_partial_evals(
-            [trace_2_col184, trace_2_col185, trace_2_col186, trace_2_col187],
-        ))
-        * range_check_7_2_5_sum_94
-        * memory_address_to_id_sum_95)
-        - range_check_7_2_5_sum_94
-        - memory_address_to_id_sum_95)
-        * domain_vanishing_eval_inv;
-    sum = sum * random_coeff + constraint_quotient;
-
-    let constraint_quotient = (((QM31Impl::from_partial_evals(
-        [trace_2_col192, trace_2_col193, trace_2_col194, trace_2_col195],
-    )
-        - QM31Impl::from_partial_evals(
-            [trace_2_col188, trace_2_col189, trace_2_col190, trace_2_col191],
-        ))
-        * memory_id_to_big_sum_96
-        * blake_twob_g_sum_97)
-        - memory_id_to_big_sum_96
-        - blake_twob_g_sum_97)
-        * domain_vanishing_eval_inv;
-    sum = sum * random_coeff + constraint_quotient;
-
-    let constraint_quotient = (((QM31Impl::from_partial_evals(
-        [trace_2_col196, trace_2_col197, trace_2_col198, trace_2_col199],
-    )
-        - QM31Impl::from_partial_evals(
-            [trace_2_col192, trace_2_col193, trace_2_col194, trace_2_col195],
-        ))
-        * blake_twob_g_sum_98
-        * blake_twob_g_sum_99)
-        - blake_twob_g_sum_98
-        - blake_twob_g_sum_99)
-        * domain_vanishing_eval_inv;
-    sum = sum * random_coeff + constraint_quotient;
-
-    let constraint_quotient = (((QM31Impl::from_partial_evals(
-        [trace_2_col200, trace_2_col201, trace_2_col202, trace_2_col203],
-    )
-        - QM31Impl::from_partial_evals(
-            [trace_2_col196, trace_2_col197, trace_2_col198, trace_2_col199],
-        ))
-        * blake_twob_g_sum_100
-        * blake_twob_g_sum_101)
-        - blake_twob_g_sum_100
-        - blake_twob_g_sum_101)
-        * domain_vanishing_eval_inv;
-    sum = sum * random_coeff + constraint_quotient;
-
-    let constraint_quotient = (((QM31Impl::from_partial_evals(
-        [trace_2_col204, trace_2_col205, trace_2_col206, trace_2_col207],
-    )
-        - QM31Impl::from_partial_evals(
-            [trace_2_col200, trace_2_col201, trace_2_col202, trace_2_col203],
-        ))
-        * blake_twob_g_sum_102
-        * blake_twob_g_sum_103)
-        - blake_twob_g_sum_102
-        - blake_twob_g_sum_103)
-        * domain_vanishing_eval_inv;
-    sum = sum * random_coeff + constraint_quotient;
-
-    let constraint_quotient = (((QM31Impl::from_partial_evals(
-        [trace_2_col208, trace_2_col209, trace_2_col210, trace_2_col211],
-    )
-        - QM31Impl::from_partial_evals(
-            [trace_2_col204, trace_2_col205, trace_2_col206, trace_2_col207],
-        ))
-        * blake_twob_g_sum_104
-        * blake_twob_round_sum_105)
-        - (blake_twob_g_sum_104 * enabler)
-        - blake_twob_round_sum_105)
-        * domain_vanishing_eval_inv;
-    sum = sum * random_coeff + constraint_quotient;
-
-    let constraint_quotient = (((QM31Impl::from_partial_evals(
-        [trace_2_col212, trace_2_col213, trace_2_col214, trace_2_col215],
-    )
-        - QM31Impl::from_partial_evals(
-            [trace_2_col208, trace_2_col209, trace_2_col210, trace_2_col211],
         )
         - QM31Impl::from_partial_evals(
-            [trace_2_col212_neg1, trace_2_col213_neg1, trace_2_col214_neg1, trace_2_col215_neg1],
+            [trace_2_col180_neg1, trace_2_col181_neg1, trace_2_col182_neg1, trace_2_col183_neg1],
         )
         + (claimed_sum * (column_size.inverse().into())))
-        * blake_twob_round_sum_106)
+        * blake_twob_round_sum_90)
         + enabler)
         * domain_vanishing_eval_inv;
     sum = sum * random_coeff + constraint_quotient;
@@ -3833,6 +3623,14 @@ mod tests {
             memory_id_to_big_lookup_elements: make_lookup_elements(
                 qm31_const::<844624398, 1166453613, 1247584074, 330174372>(),
                 qm31_const::<1844105245, 1400976933, 1126903288, 1155460729>(),
+            ),
+            range_check_1_lookup_elements: make_lookup_elements(
+                qm31_const::<405828334, 840519434, 999069251, 439908739>(),
+                qm31_const::<1084330639, 730379449, 1668839962, 1665054635>(),
+            ),
+            range_check_4_3_6_lookup_elements: make_lookup_elements(
+                qm31_const::<512577932, 1524551298, 1593425376, 476696116>(),
+                qm31_const::<1095455395, 1992059990, 72221322, 1128721881>(),
             ),
             range_check_7_2_5_lookup_elements: make_lookup_elements(
                 qm31_const::<425514336, 1473331321, 384012983, 274885242>(),
@@ -4301,14 +4099,6 @@ mod tests {
             qm31_const::<839185854, 777189447, 999898947, 1261630110>(),
             qm31_const::<906295033, 911407175, 1067007811, 1261630110>(),
             qm31_const::<973404212, 1045624903, 1134116675, 1261630110>(),
-            qm31_const::<1040513391, 1179842631, 1201225539, 1261630110>(),
-            qm31_const::<1107622570, 1314060359, 1268334403, 1261630110>(),
-            qm31_const::<1174731749, 1448278087, 1335443267, 1261630110>(),
-            qm31_const::<1241840928, 1582495815, 1402552131, 1261630110>(),
-            qm31_const::<2114362650, 1179842692, 127483777, 1261630131>(),
-            qm31_const::<2047253471, 1045624964, 60374913, 1261630131>(),
-            qm31_const::<1980144292, 911407236, 2140749696, 1261630130>(),
-            qm31_const::<1913035113, 777189508, 2073640832, 1261630130>(),
         ];
         let mut interaction_columns = make_interaction_trace(
             interaction_values, qm31_const::<1115374022, 1127856551, 489657863, 643630026>(),

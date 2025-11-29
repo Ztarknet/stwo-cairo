@@ -7,26 +7,34 @@ use crate::components::subroutines::decode_blake_2_b_opcode::DecodeBlake2BOpcode
 use crate::components::subroutines::verify_blake_2_b_word::VerifyBlake2BWord;
 
 pub const N_TRACE_COLUMNS: usize = 319;
-pub const RELATION_USES_PER_ROW: [RelationUse; 8] = [
+pub const RELATION_USES_PER_ROW: [RelationUse; 10] = [
     RelationUse {
         relation_id: "BlakeTwobRound",
         uses: 1,
     },
     RelationUse {
         relation_id: "MemoryAddressToId",
-        uses: 37,
+        uses: 20,
     },
     RelationUse {
         relation_id: "MemoryIdToBig",
-        uses: 37,
+        uses: 20,
     },
     RelationUse {
         relation_id: "Opcodes",
         uses: 1,
     },
     RelationUse {
+        relation_id: "RangeCheck_1",
+        uses: 17,
+    },
+    RelationUse {
+        relation_id: "RangeCheck_4_3_6",
+        uses: 17,
+    },
+    RelationUse {
         relation_id: "RangeCheck_7_2_5",
-        uses: 34,
+        uses: 17,
     },
     RelationUse {
         relation_id: "TripleXor64",
@@ -48,6 +56,8 @@ pub struct Eval {
     pub memory_address_to_id_lookup_elements: relations::MemoryAddressToId,
     pub memory_id_to_big_lookup_elements: relations::MemoryIdToBig,
     pub range_check_7_2_5_lookup_elements: relations::RangeCheck_7_2_5,
+    pub range_check_4_3_6_lookup_elements: relations::RangeCheck_4_3_6,
+    pub range_check_1_lookup_elements: relations::RangeCheck_1,
     pub verify_bitwise_xor_8_lookup_elements: relations::VerifyBitwiseXor_8,
     pub blake_twob_round_lookup_elements: relations::BlakeTwobRound,
     pub triple_xor_64_lookup_elements: relations::TripleXor64,
@@ -61,7 +71,7 @@ pub struct Claim {
 impl Claim {
     pub fn log_sizes(&self) -> TreeVec<Vec<u32>> {
         let trace_log_sizes = vec![self.log_size; N_TRACE_COLUMNS];
-        let interaction_log_sizes = vec![self.log_size; SECURE_EXTENSION_DEGREE * 65];
+        let interaction_log_sizes = vec![self.log_size; SECURE_EXTENSION_DEGREE * 56];
         TreeVec::new(vec![vec![], trace_log_sizes, interaction_log_sizes])
     }
 
@@ -97,10 +107,8 @@ impl FrameworkEval for Eval {
     fn evaluate<E: EvalAtRow>(&self, mut eval: E) -> E {
         let M31_0 = E::F::from(M31::from(0));
         let M31_1 = E::F::from(M31::from(1));
-        let M31_10 = E::F::from(M31::from(10));
         let M31_11070 = E::F::from(M31::from(11070));
         let M31_12 = E::F::from(M31::from(12));
-        let M31_14 = E::F::from(M31::from(14));
         let M31_14065 = E::F::from(M31::from(14065));
         let M31_15470 = E::F::from(M31::from(15470));
         let M31_2 = E::F::from(M31::from(2));
@@ -109,6 +117,7 @@ impl FrameworkEval for Eval {
         let M31_26764 = E::F::from(M31::from(26764));
         let M31_27145 = E::F::from(M31::from(27145));
         let M31_27679 = E::F::from(M31::from(27679));
+        let M31_3 = E::F::from(M31::from(3));
         let M31_33994 = E::F::from(M31::from(33994));
         let M31_39685 = E::F::from(M31::from(39685));
         let M31_4 = E::F::from(M31::from(4));
@@ -117,6 +126,7 @@ impl FrameworkEval for Eval {
         let M31_44677 = E::F::from(M31::from(44677));
         let M31_47975 = E::F::from(M31::from(47975));
         let M31_4990 = E::F::from(M31::from(4990));
+        let M31_5 = E::F::from(M31::from(5));
         let M31_51464 = E::F::from(M31::from(51464));
         let M31_52505 = E::F::from(M31::from(52505));
         let M31_58983 = E::F::from(M31::from(58983));
@@ -126,7 +136,7 @@ impl FrameworkEval for Eval {
         let M31_62778 = E::F::from(M31::from(62778));
         let M31_63531 = E::F::from(M31::from(63531));
         let M31_65172 = E::F::from(M31::from(65172));
-        let M31_8 = E::F::from(M31::from(8));
+        let M31_7 = E::F::from(M31::from(7));
         let M31_8569 = E::F::from(M31::from(8569));
         let seq = eval.get_preprocessed_column(Seq::new(self.log_size()).id());
         let input_pc_col0 = eval.next_trace_mask();
@@ -166,110 +176,110 @@ impl FrameworkEval for Eval {
         let low_16_bits_high_col34 = eval.next_trace_mask();
         let high_16_bits_low_col35 = eval.next_trace_mask();
         let high_16_bits_high_col36 = eval.next_trace_mask();
-        let low_7_ms_bits_col37 = eval.next_trace_mask();
-        let high_14_ms_bits_col38 = eval.next_trace_mask();
-        let high_5_ms_bits_col39 = eval.next_trace_mask();
-        let dst_id_col40 = eval.next_trace_mask();
-        let low_7_ms_bits_col41 = eval.next_trace_mask();
-        let high_14_ms_bits_col42 = eval.next_trace_mask();
-        let high_5_ms_bits_col43 = eval.next_trace_mask();
-        let blake2b_word_high_id_col44 = eval.next_trace_mask();
+        let u16_0_7_ms_bits_col37 = eval.next_trace_mask();
+        let u16_1_shifted_2_col38 = eval.next_trace_mask();
+        let u16_1_5_ms_bits_col39 = eval.next_trace_mask();
+        let u16_2_shifted_4_col40 = eval.next_trace_mask();
+        let u16_2_3_ms_bits_col41 = eval.next_trace_mask();
+        let u16_3_shifted_6_col42 = eval.next_trace_mask();
+        let u16_3_1_ms_bit_col43 = eval.next_trace_mask();
+        let dst_id_col44 = eval.next_trace_mask();
         let low_16_bits_low_col45 = eval.next_trace_mask();
         let low_16_bits_high_col46 = eval.next_trace_mask();
         let high_16_bits_low_col47 = eval.next_trace_mask();
         let high_16_bits_high_col48 = eval.next_trace_mask();
-        let low_7_ms_bits_col49 = eval.next_trace_mask();
-        let high_14_ms_bits_col50 = eval.next_trace_mask();
-        let high_5_ms_bits_col51 = eval.next_trace_mask();
-        let h_0_id_col52 = eval.next_trace_mask();
-        let low_7_ms_bits_col53 = eval.next_trace_mask();
-        let high_14_ms_bits_col54 = eval.next_trace_mask();
-        let high_5_ms_bits_col55 = eval.next_trace_mask();
-        let blake2b_word_high_id_col56 = eval.next_trace_mask();
+        let u16_0_7_ms_bits_col49 = eval.next_trace_mask();
+        let u16_1_shifted_2_col50 = eval.next_trace_mask();
+        let u16_1_5_ms_bits_col51 = eval.next_trace_mask();
+        let u16_2_shifted_4_col52 = eval.next_trace_mask();
+        let u16_2_3_ms_bits_col53 = eval.next_trace_mask();
+        let u16_3_shifted_6_col54 = eval.next_trace_mask();
+        let u16_3_1_ms_bit_col55 = eval.next_trace_mask();
+        let h_0_id_col56 = eval.next_trace_mask();
         let low_16_bits_low_col57 = eval.next_trace_mask();
         let low_16_bits_high_col58 = eval.next_trace_mask();
         let high_16_bits_low_col59 = eval.next_trace_mask();
         let high_16_bits_high_col60 = eval.next_trace_mask();
-        let low_7_ms_bits_col61 = eval.next_trace_mask();
-        let high_14_ms_bits_col62 = eval.next_trace_mask();
-        let high_5_ms_bits_col63 = eval.next_trace_mask();
-        let h_1_id_col64 = eval.next_trace_mask();
-        let low_7_ms_bits_col65 = eval.next_trace_mask();
-        let high_14_ms_bits_col66 = eval.next_trace_mask();
-        let high_5_ms_bits_col67 = eval.next_trace_mask();
-        let blake2b_word_high_id_col68 = eval.next_trace_mask();
+        let u16_0_7_ms_bits_col61 = eval.next_trace_mask();
+        let u16_1_shifted_2_col62 = eval.next_trace_mask();
+        let u16_1_5_ms_bits_col63 = eval.next_trace_mask();
+        let u16_2_shifted_4_col64 = eval.next_trace_mask();
+        let u16_2_3_ms_bits_col65 = eval.next_trace_mask();
+        let u16_3_shifted_6_col66 = eval.next_trace_mask();
+        let u16_3_1_ms_bit_col67 = eval.next_trace_mask();
+        let h_1_id_col68 = eval.next_trace_mask();
         let low_16_bits_low_col69 = eval.next_trace_mask();
         let low_16_bits_high_col70 = eval.next_trace_mask();
         let high_16_bits_low_col71 = eval.next_trace_mask();
         let high_16_bits_high_col72 = eval.next_trace_mask();
-        let low_7_ms_bits_col73 = eval.next_trace_mask();
-        let high_14_ms_bits_col74 = eval.next_trace_mask();
-        let high_5_ms_bits_col75 = eval.next_trace_mask();
-        let h_2_id_col76 = eval.next_trace_mask();
-        let low_7_ms_bits_col77 = eval.next_trace_mask();
-        let high_14_ms_bits_col78 = eval.next_trace_mask();
-        let high_5_ms_bits_col79 = eval.next_trace_mask();
-        let blake2b_word_high_id_col80 = eval.next_trace_mask();
+        let u16_0_7_ms_bits_col73 = eval.next_trace_mask();
+        let u16_1_shifted_2_col74 = eval.next_trace_mask();
+        let u16_1_5_ms_bits_col75 = eval.next_trace_mask();
+        let u16_2_shifted_4_col76 = eval.next_trace_mask();
+        let u16_2_3_ms_bits_col77 = eval.next_trace_mask();
+        let u16_3_shifted_6_col78 = eval.next_trace_mask();
+        let u16_3_1_ms_bit_col79 = eval.next_trace_mask();
+        let h_2_id_col80 = eval.next_trace_mask();
         let low_16_bits_low_col81 = eval.next_trace_mask();
         let low_16_bits_high_col82 = eval.next_trace_mask();
         let high_16_bits_low_col83 = eval.next_trace_mask();
         let high_16_bits_high_col84 = eval.next_trace_mask();
-        let low_7_ms_bits_col85 = eval.next_trace_mask();
-        let high_14_ms_bits_col86 = eval.next_trace_mask();
-        let high_5_ms_bits_col87 = eval.next_trace_mask();
-        let h_3_id_col88 = eval.next_trace_mask();
-        let low_7_ms_bits_col89 = eval.next_trace_mask();
-        let high_14_ms_bits_col90 = eval.next_trace_mask();
-        let high_5_ms_bits_col91 = eval.next_trace_mask();
-        let blake2b_word_high_id_col92 = eval.next_trace_mask();
+        let u16_0_7_ms_bits_col85 = eval.next_trace_mask();
+        let u16_1_shifted_2_col86 = eval.next_trace_mask();
+        let u16_1_5_ms_bits_col87 = eval.next_trace_mask();
+        let u16_2_shifted_4_col88 = eval.next_trace_mask();
+        let u16_2_3_ms_bits_col89 = eval.next_trace_mask();
+        let u16_3_shifted_6_col90 = eval.next_trace_mask();
+        let u16_3_1_ms_bit_col91 = eval.next_trace_mask();
+        let h_3_id_col92 = eval.next_trace_mask();
         let low_16_bits_low_col93 = eval.next_trace_mask();
         let low_16_bits_high_col94 = eval.next_trace_mask();
         let high_16_bits_low_col95 = eval.next_trace_mask();
         let high_16_bits_high_col96 = eval.next_trace_mask();
-        let low_7_ms_bits_col97 = eval.next_trace_mask();
-        let high_14_ms_bits_col98 = eval.next_trace_mask();
-        let high_5_ms_bits_col99 = eval.next_trace_mask();
-        let h_4_id_col100 = eval.next_trace_mask();
-        let low_7_ms_bits_col101 = eval.next_trace_mask();
-        let high_14_ms_bits_col102 = eval.next_trace_mask();
-        let high_5_ms_bits_col103 = eval.next_trace_mask();
-        let blake2b_word_high_id_col104 = eval.next_trace_mask();
+        let u16_0_7_ms_bits_col97 = eval.next_trace_mask();
+        let u16_1_shifted_2_col98 = eval.next_trace_mask();
+        let u16_1_5_ms_bits_col99 = eval.next_trace_mask();
+        let u16_2_shifted_4_col100 = eval.next_trace_mask();
+        let u16_2_3_ms_bits_col101 = eval.next_trace_mask();
+        let u16_3_shifted_6_col102 = eval.next_trace_mask();
+        let u16_3_1_ms_bit_col103 = eval.next_trace_mask();
+        let h_4_id_col104 = eval.next_trace_mask();
         let low_16_bits_low_col105 = eval.next_trace_mask();
         let low_16_bits_high_col106 = eval.next_trace_mask();
         let high_16_bits_low_col107 = eval.next_trace_mask();
         let high_16_bits_high_col108 = eval.next_trace_mask();
-        let low_7_ms_bits_col109 = eval.next_trace_mask();
-        let high_14_ms_bits_col110 = eval.next_trace_mask();
-        let high_5_ms_bits_col111 = eval.next_trace_mask();
-        let h_5_id_col112 = eval.next_trace_mask();
-        let low_7_ms_bits_col113 = eval.next_trace_mask();
-        let high_14_ms_bits_col114 = eval.next_trace_mask();
-        let high_5_ms_bits_col115 = eval.next_trace_mask();
-        let blake2b_word_high_id_col116 = eval.next_trace_mask();
+        let u16_0_7_ms_bits_col109 = eval.next_trace_mask();
+        let u16_1_shifted_2_col110 = eval.next_trace_mask();
+        let u16_1_5_ms_bits_col111 = eval.next_trace_mask();
+        let u16_2_shifted_4_col112 = eval.next_trace_mask();
+        let u16_2_3_ms_bits_col113 = eval.next_trace_mask();
+        let u16_3_shifted_6_col114 = eval.next_trace_mask();
+        let u16_3_1_ms_bit_col115 = eval.next_trace_mask();
+        let h_5_id_col116 = eval.next_trace_mask();
         let low_16_bits_low_col117 = eval.next_trace_mask();
         let low_16_bits_high_col118 = eval.next_trace_mask();
         let high_16_bits_low_col119 = eval.next_trace_mask();
         let high_16_bits_high_col120 = eval.next_trace_mask();
-        let low_7_ms_bits_col121 = eval.next_trace_mask();
-        let high_14_ms_bits_col122 = eval.next_trace_mask();
-        let high_5_ms_bits_col123 = eval.next_trace_mask();
-        let h_6_id_col124 = eval.next_trace_mask();
-        let low_7_ms_bits_col125 = eval.next_trace_mask();
-        let high_14_ms_bits_col126 = eval.next_trace_mask();
-        let high_5_ms_bits_col127 = eval.next_trace_mask();
-        let blake2b_word_high_id_col128 = eval.next_trace_mask();
+        let u16_0_7_ms_bits_col121 = eval.next_trace_mask();
+        let u16_1_shifted_2_col122 = eval.next_trace_mask();
+        let u16_1_5_ms_bits_col123 = eval.next_trace_mask();
+        let u16_2_shifted_4_col124 = eval.next_trace_mask();
+        let u16_2_3_ms_bits_col125 = eval.next_trace_mask();
+        let u16_3_shifted_6_col126 = eval.next_trace_mask();
+        let u16_3_1_ms_bit_col127 = eval.next_trace_mask();
+        let h_6_id_col128 = eval.next_trace_mask();
         let low_16_bits_low_col129 = eval.next_trace_mask();
         let low_16_bits_high_col130 = eval.next_trace_mask();
         let high_16_bits_low_col131 = eval.next_trace_mask();
         let high_16_bits_high_col132 = eval.next_trace_mask();
-        let low_7_ms_bits_col133 = eval.next_trace_mask();
-        let high_14_ms_bits_col134 = eval.next_trace_mask();
-        let high_5_ms_bits_col135 = eval.next_trace_mask();
-        let h_7_id_col136 = eval.next_trace_mask();
-        let low_7_ms_bits_col137 = eval.next_trace_mask();
-        let high_14_ms_bits_col138 = eval.next_trace_mask();
-        let high_5_ms_bits_col139 = eval.next_trace_mask();
-        let blake2b_word_high_id_col140 = eval.next_trace_mask();
+        let u16_0_7_ms_bits_col133 = eval.next_trace_mask();
+        let u16_1_shifted_2_col134 = eval.next_trace_mask();
+        let u16_1_5_ms_bits_col135 = eval.next_trace_mask();
+        let u16_2_shifted_4_col136 = eval.next_trace_mask();
+        let u16_2_3_ms_bits_col137 = eval.next_trace_mask();
+        let u16_3_shifted_6_col138 = eval.next_trace_mask();
+        let u16_3_1_ms_bit_col139 = eval.next_trace_mask();
+        let h_7_id_col140 = eval.next_trace_mask();
         let ms_8_bits_col141 = eval.next_trace_mask();
         let ms_8_bits_col142 = eval.next_trace_mask();
         let ms_8_bits_col143 = eval.next_trace_mask();
@@ -383,77 +393,77 @@ impl FrameworkEval for Eval {
         let triple_xor_64_output_limb_1_col251 = eval.next_trace_mask();
         let triple_xor_64_output_limb_2_col252 = eval.next_trace_mask();
         let triple_xor_64_output_limb_3_col253 = eval.next_trace_mask();
-        let low_7_ms_bits_col254 = eval.next_trace_mask();
-        let high_14_ms_bits_col255 = eval.next_trace_mask();
-        let high_5_ms_bits_col256 = eval.next_trace_mask();
-        let new_state_0_id_col257 = eval.next_trace_mask();
-        let low_7_ms_bits_col258 = eval.next_trace_mask();
-        let high_14_ms_bits_col259 = eval.next_trace_mask();
-        let high_5_ms_bits_col260 = eval.next_trace_mask();
-        let blake2b_word_high_id_col261 = eval.next_trace_mask();
-        let low_7_ms_bits_col262 = eval.next_trace_mask();
-        let high_14_ms_bits_col263 = eval.next_trace_mask();
-        let high_5_ms_bits_col264 = eval.next_trace_mask();
-        let new_state_1_id_col265 = eval.next_trace_mask();
-        let low_7_ms_bits_col266 = eval.next_trace_mask();
-        let high_14_ms_bits_col267 = eval.next_trace_mask();
-        let high_5_ms_bits_col268 = eval.next_trace_mask();
-        let blake2b_word_high_id_col269 = eval.next_trace_mask();
-        let low_7_ms_bits_col270 = eval.next_trace_mask();
-        let high_14_ms_bits_col271 = eval.next_trace_mask();
-        let high_5_ms_bits_col272 = eval.next_trace_mask();
-        let new_state_2_id_col273 = eval.next_trace_mask();
-        let low_7_ms_bits_col274 = eval.next_trace_mask();
-        let high_14_ms_bits_col275 = eval.next_trace_mask();
-        let high_5_ms_bits_col276 = eval.next_trace_mask();
-        let blake2b_word_high_id_col277 = eval.next_trace_mask();
-        let low_7_ms_bits_col278 = eval.next_trace_mask();
-        let high_14_ms_bits_col279 = eval.next_trace_mask();
-        let high_5_ms_bits_col280 = eval.next_trace_mask();
-        let new_state_3_id_col281 = eval.next_trace_mask();
-        let low_7_ms_bits_col282 = eval.next_trace_mask();
-        let high_14_ms_bits_col283 = eval.next_trace_mask();
-        let high_5_ms_bits_col284 = eval.next_trace_mask();
-        let blake2b_word_high_id_col285 = eval.next_trace_mask();
-        let low_7_ms_bits_col286 = eval.next_trace_mask();
-        let high_14_ms_bits_col287 = eval.next_trace_mask();
-        let high_5_ms_bits_col288 = eval.next_trace_mask();
-        let new_state_4_id_col289 = eval.next_trace_mask();
-        let low_7_ms_bits_col290 = eval.next_trace_mask();
-        let high_14_ms_bits_col291 = eval.next_trace_mask();
-        let high_5_ms_bits_col292 = eval.next_trace_mask();
-        let blake2b_word_high_id_col293 = eval.next_trace_mask();
-        let low_7_ms_bits_col294 = eval.next_trace_mask();
-        let high_14_ms_bits_col295 = eval.next_trace_mask();
-        let high_5_ms_bits_col296 = eval.next_trace_mask();
-        let new_state_5_id_col297 = eval.next_trace_mask();
-        let low_7_ms_bits_col298 = eval.next_trace_mask();
-        let high_14_ms_bits_col299 = eval.next_trace_mask();
-        let high_5_ms_bits_col300 = eval.next_trace_mask();
-        let blake2b_word_high_id_col301 = eval.next_trace_mask();
-        let low_7_ms_bits_col302 = eval.next_trace_mask();
-        let high_14_ms_bits_col303 = eval.next_trace_mask();
-        let high_5_ms_bits_col304 = eval.next_trace_mask();
-        let new_state_6_id_col305 = eval.next_trace_mask();
-        let low_7_ms_bits_col306 = eval.next_trace_mask();
-        let high_14_ms_bits_col307 = eval.next_trace_mask();
-        let high_5_ms_bits_col308 = eval.next_trace_mask();
-        let blake2b_word_high_id_col309 = eval.next_trace_mask();
-        let low_7_ms_bits_col310 = eval.next_trace_mask();
-        let high_14_ms_bits_col311 = eval.next_trace_mask();
-        let high_5_ms_bits_col312 = eval.next_trace_mask();
-        let new_state_7_id_col313 = eval.next_trace_mask();
-        let low_7_ms_bits_col314 = eval.next_trace_mask();
-        let high_14_ms_bits_col315 = eval.next_trace_mask();
-        let high_5_ms_bits_col316 = eval.next_trace_mask();
-        let blake2b_word_high_id_col317 = eval.next_trace_mask();
+        let u16_0_7_ms_bits_col254 = eval.next_trace_mask();
+        let u16_1_shifted_2_col255 = eval.next_trace_mask();
+        let u16_1_5_ms_bits_col256 = eval.next_trace_mask();
+        let u16_2_shifted_4_col257 = eval.next_trace_mask();
+        let u16_2_3_ms_bits_col258 = eval.next_trace_mask();
+        let u16_3_shifted_6_col259 = eval.next_trace_mask();
+        let u16_3_1_ms_bit_col260 = eval.next_trace_mask();
+        let new_state_0_id_col261 = eval.next_trace_mask();
+        let u16_0_7_ms_bits_col262 = eval.next_trace_mask();
+        let u16_1_shifted_2_col263 = eval.next_trace_mask();
+        let u16_1_5_ms_bits_col264 = eval.next_trace_mask();
+        let u16_2_shifted_4_col265 = eval.next_trace_mask();
+        let u16_2_3_ms_bits_col266 = eval.next_trace_mask();
+        let u16_3_shifted_6_col267 = eval.next_trace_mask();
+        let u16_3_1_ms_bit_col268 = eval.next_trace_mask();
+        let new_state_1_id_col269 = eval.next_trace_mask();
+        let u16_0_7_ms_bits_col270 = eval.next_trace_mask();
+        let u16_1_shifted_2_col271 = eval.next_trace_mask();
+        let u16_1_5_ms_bits_col272 = eval.next_trace_mask();
+        let u16_2_shifted_4_col273 = eval.next_trace_mask();
+        let u16_2_3_ms_bits_col274 = eval.next_trace_mask();
+        let u16_3_shifted_6_col275 = eval.next_trace_mask();
+        let u16_3_1_ms_bit_col276 = eval.next_trace_mask();
+        let new_state_2_id_col277 = eval.next_trace_mask();
+        let u16_0_7_ms_bits_col278 = eval.next_trace_mask();
+        let u16_1_shifted_2_col279 = eval.next_trace_mask();
+        let u16_1_5_ms_bits_col280 = eval.next_trace_mask();
+        let u16_2_shifted_4_col281 = eval.next_trace_mask();
+        let u16_2_3_ms_bits_col282 = eval.next_trace_mask();
+        let u16_3_shifted_6_col283 = eval.next_trace_mask();
+        let u16_3_1_ms_bit_col284 = eval.next_trace_mask();
+        let new_state_3_id_col285 = eval.next_trace_mask();
+        let u16_0_7_ms_bits_col286 = eval.next_trace_mask();
+        let u16_1_shifted_2_col287 = eval.next_trace_mask();
+        let u16_1_5_ms_bits_col288 = eval.next_trace_mask();
+        let u16_2_shifted_4_col289 = eval.next_trace_mask();
+        let u16_2_3_ms_bits_col290 = eval.next_trace_mask();
+        let u16_3_shifted_6_col291 = eval.next_trace_mask();
+        let u16_3_1_ms_bit_col292 = eval.next_trace_mask();
+        let new_state_4_id_col293 = eval.next_trace_mask();
+        let u16_0_7_ms_bits_col294 = eval.next_trace_mask();
+        let u16_1_shifted_2_col295 = eval.next_trace_mask();
+        let u16_1_5_ms_bits_col296 = eval.next_trace_mask();
+        let u16_2_shifted_4_col297 = eval.next_trace_mask();
+        let u16_2_3_ms_bits_col298 = eval.next_trace_mask();
+        let u16_3_shifted_6_col299 = eval.next_trace_mask();
+        let u16_3_1_ms_bit_col300 = eval.next_trace_mask();
+        let new_state_5_id_col301 = eval.next_trace_mask();
+        let u16_0_7_ms_bits_col302 = eval.next_trace_mask();
+        let u16_1_shifted_2_col303 = eval.next_trace_mask();
+        let u16_1_5_ms_bits_col304 = eval.next_trace_mask();
+        let u16_2_shifted_4_col305 = eval.next_trace_mask();
+        let u16_2_3_ms_bits_col306 = eval.next_trace_mask();
+        let u16_3_shifted_6_col307 = eval.next_trace_mask();
+        let u16_3_1_ms_bit_col308 = eval.next_trace_mask();
+        let new_state_6_id_col309 = eval.next_trace_mask();
+        let u16_0_7_ms_bits_col310 = eval.next_trace_mask();
+        let u16_1_shifted_2_col311 = eval.next_trace_mask();
+        let u16_1_5_ms_bits_col312 = eval.next_trace_mask();
+        let u16_2_shifted_4_col313 = eval.next_trace_mask();
+        let u16_2_3_ms_bits_col314 = eval.next_trace_mask();
+        let u16_3_shifted_6_col315 = eval.next_trace_mask();
+        let u16_3_1_ms_bit_col316 = eval.next_trace_mask();
+        let new_state_7_id_col317 = eval.next_trace_mask();
         let enabler = eval.next_trace_mask();
 
         eval.add_constraint(enabler.clone() * enabler.clone() - enabler.clone());
 
         #[allow(clippy::unused_unit)]
         #[allow(unused_variables)]
-        let [decode_blake_2_b_opcode_output_tmp_b4180_50_limb_0, decode_blake_2_b_opcode_output_tmp_b4180_50_limb_1, decode_blake_2_b_opcode_output_tmp_b4180_50_limb_2, decode_blake_2_b_opcode_output_tmp_b4180_50_limb_8] =
+        let [decode_blake_2_b_opcode_output_tmp_b4180_51_limb_0, decode_blake_2_b_opcode_output_tmp_b4180_51_limb_1, decode_blake_2_b_opcode_output_tmp_b4180_51_limb_2, decode_blake_2_b_opcode_output_tmp_b4180_51_limb_8] =
             DecodeBlake2BOpcode::evaluate(
                 [
                     input_pc_col0.clone(),
@@ -494,128 +504,130 @@ impl FrameworkEval for Eval {
                 low_16_bits_high_col34.clone(),
                 high_16_bits_low_col35.clone(),
                 high_16_bits_high_col36.clone(),
-                low_7_ms_bits_col37.clone(),
-                high_14_ms_bits_col38.clone(),
-                high_5_ms_bits_col39.clone(),
-                dst_id_col40.clone(),
-                low_7_ms_bits_col41.clone(),
-                high_14_ms_bits_col42.clone(),
-                high_5_ms_bits_col43.clone(),
-                blake2b_word_high_id_col44.clone(),
+                u16_0_7_ms_bits_col37.clone(),
+                u16_1_shifted_2_col38.clone(),
+                u16_1_5_ms_bits_col39.clone(),
+                u16_2_shifted_4_col40.clone(),
+                u16_2_3_ms_bits_col41.clone(),
+                u16_3_shifted_6_col42.clone(),
+                u16_3_1_ms_bit_col43.clone(),
+                dst_id_col44.clone(),
                 &self.verify_instruction_lookup_elements,
                 &self.memory_address_to_id_lookup_elements,
                 &self.memory_id_to_big_lookup_elements,
                 &self.range_check_7_2_5_lookup_elements,
+                &self.range_check_4_3_6_lookup_elements,
+                &self.range_check_1_lookup_elements,
                 &mut eval,
             );
         #[allow(clippy::unused_unit)]
         #[allow(unused_variables)]
-        let [create_blake_2_b_round_input_d8e0b_output_tmp_b4180_230_limb_48, create_blake_2_b_round_input_d8e0b_output_tmp_b4180_230_limb_49, create_blake_2_b_round_input_d8e0b_output_tmp_b4180_230_limb_50, create_blake_2_b_round_input_d8e0b_output_tmp_b4180_230_limb_51, create_blake_2_b_round_input_d8e0b_output_tmp_b4180_230_limb_56, create_blake_2_b_round_input_d8e0b_output_tmp_b4180_230_limb_57, create_blake_2_b_round_input_d8e0b_output_tmp_b4180_230_limb_58, create_blake_2_b_round_input_d8e0b_output_tmp_b4180_230_limb_59] =
+        let [create_blake_2_b_round_input_d8e0b_output_tmp_b4180_239_limb_48, create_blake_2_b_round_input_d8e0b_output_tmp_b4180_239_limb_49, create_blake_2_b_round_input_d8e0b_output_tmp_b4180_239_limb_50, create_blake_2_b_round_input_d8e0b_output_tmp_b4180_239_limb_51, create_blake_2_b_round_input_d8e0b_output_tmp_b4180_239_limb_56, create_blake_2_b_round_input_d8e0b_output_tmp_b4180_239_limb_57, create_blake_2_b_round_input_d8e0b_output_tmp_b4180_239_limb_58, create_blake_2_b_round_input_d8e0b_output_tmp_b4180_239_limb_59] =
             CreateBlake2BRoundInputD8E0B::evaluate(
                 [
-                    decode_blake_2_b_opcode_output_tmp_b4180_50_limb_0.clone(),
+                    decode_blake_2_b_opcode_output_tmp_b4180_51_limb_0.clone(),
                     low_16_bits_low_col33.clone(),
                     low_16_bits_high_col34.clone(),
                     high_16_bits_low_col35.clone(),
                     high_16_bits_high_col36.clone(),
-                    decode_blake_2_b_opcode_output_tmp_b4180_50_limb_8.clone(),
+                    decode_blake_2_b_opcode_output_tmp_b4180_51_limb_8.clone(),
                 ],
                 low_16_bits_low_col45.clone(),
                 low_16_bits_high_col46.clone(),
                 high_16_bits_low_col47.clone(),
                 high_16_bits_high_col48.clone(),
-                low_7_ms_bits_col49.clone(),
-                high_14_ms_bits_col50.clone(),
-                high_5_ms_bits_col51.clone(),
-                h_0_id_col52.clone(),
-                low_7_ms_bits_col53.clone(),
-                high_14_ms_bits_col54.clone(),
-                high_5_ms_bits_col55.clone(),
-                blake2b_word_high_id_col56.clone(),
+                u16_0_7_ms_bits_col49.clone(),
+                u16_1_shifted_2_col50.clone(),
+                u16_1_5_ms_bits_col51.clone(),
+                u16_2_shifted_4_col52.clone(),
+                u16_2_3_ms_bits_col53.clone(),
+                u16_3_shifted_6_col54.clone(),
+                u16_3_1_ms_bit_col55.clone(),
+                h_0_id_col56.clone(),
                 low_16_bits_low_col57.clone(),
                 low_16_bits_high_col58.clone(),
                 high_16_bits_low_col59.clone(),
                 high_16_bits_high_col60.clone(),
-                low_7_ms_bits_col61.clone(),
-                high_14_ms_bits_col62.clone(),
-                high_5_ms_bits_col63.clone(),
-                h_1_id_col64.clone(),
-                low_7_ms_bits_col65.clone(),
-                high_14_ms_bits_col66.clone(),
-                high_5_ms_bits_col67.clone(),
-                blake2b_word_high_id_col68.clone(),
+                u16_0_7_ms_bits_col61.clone(),
+                u16_1_shifted_2_col62.clone(),
+                u16_1_5_ms_bits_col63.clone(),
+                u16_2_shifted_4_col64.clone(),
+                u16_2_3_ms_bits_col65.clone(),
+                u16_3_shifted_6_col66.clone(),
+                u16_3_1_ms_bit_col67.clone(),
+                h_1_id_col68.clone(),
                 low_16_bits_low_col69.clone(),
                 low_16_bits_high_col70.clone(),
                 high_16_bits_low_col71.clone(),
                 high_16_bits_high_col72.clone(),
-                low_7_ms_bits_col73.clone(),
-                high_14_ms_bits_col74.clone(),
-                high_5_ms_bits_col75.clone(),
-                h_2_id_col76.clone(),
-                low_7_ms_bits_col77.clone(),
-                high_14_ms_bits_col78.clone(),
-                high_5_ms_bits_col79.clone(),
-                blake2b_word_high_id_col80.clone(),
+                u16_0_7_ms_bits_col73.clone(),
+                u16_1_shifted_2_col74.clone(),
+                u16_1_5_ms_bits_col75.clone(),
+                u16_2_shifted_4_col76.clone(),
+                u16_2_3_ms_bits_col77.clone(),
+                u16_3_shifted_6_col78.clone(),
+                u16_3_1_ms_bit_col79.clone(),
+                h_2_id_col80.clone(),
                 low_16_bits_low_col81.clone(),
                 low_16_bits_high_col82.clone(),
                 high_16_bits_low_col83.clone(),
                 high_16_bits_high_col84.clone(),
-                low_7_ms_bits_col85.clone(),
-                high_14_ms_bits_col86.clone(),
-                high_5_ms_bits_col87.clone(),
-                h_3_id_col88.clone(),
-                low_7_ms_bits_col89.clone(),
-                high_14_ms_bits_col90.clone(),
-                high_5_ms_bits_col91.clone(),
-                blake2b_word_high_id_col92.clone(),
+                u16_0_7_ms_bits_col85.clone(),
+                u16_1_shifted_2_col86.clone(),
+                u16_1_5_ms_bits_col87.clone(),
+                u16_2_shifted_4_col88.clone(),
+                u16_2_3_ms_bits_col89.clone(),
+                u16_3_shifted_6_col90.clone(),
+                u16_3_1_ms_bit_col91.clone(),
+                h_3_id_col92.clone(),
                 low_16_bits_low_col93.clone(),
                 low_16_bits_high_col94.clone(),
                 high_16_bits_low_col95.clone(),
                 high_16_bits_high_col96.clone(),
-                low_7_ms_bits_col97.clone(),
-                high_14_ms_bits_col98.clone(),
-                high_5_ms_bits_col99.clone(),
-                h_4_id_col100.clone(),
-                low_7_ms_bits_col101.clone(),
-                high_14_ms_bits_col102.clone(),
-                high_5_ms_bits_col103.clone(),
-                blake2b_word_high_id_col104.clone(),
+                u16_0_7_ms_bits_col97.clone(),
+                u16_1_shifted_2_col98.clone(),
+                u16_1_5_ms_bits_col99.clone(),
+                u16_2_shifted_4_col100.clone(),
+                u16_2_3_ms_bits_col101.clone(),
+                u16_3_shifted_6_col102.clone(),
+                u16_3_1_ms_bit_col103.clone(),
+                h_4_id_col104.clone(),
                 low_16_bits_low_col105.clone(),
                 low_16_bits_high_col106.clone(),
                 high_16_bits_low_col107.clone(),
                 high_16_bits_high_col108.clone(),
-                low_7_ms_bits_col109.clone(),
-                high_14_ms_bits_col110.clone(),
-                high_5_ms_bits_col111.clone(),
-                h_5_id_col112.clone(),
-                low_7_ms_bits_col113.clone(),
-                high_14_ms_bits_col114.clone(),
-                high_5_ms_bits_col115.clone(),
-                blake2b_word_high_id_col116.clone(),
+                u16_0_7_ms_bits_col109.clone(),
+                u16_1_shifted_2_col110.clone(),
+                u16_1_5_ms_bits_col111.clone(),
+                u16_2_shifted_4_col112.clone(),
+                u16_2_3_ms_bits_col113.clone(),
+                u16_3_shifted_6_col114.clone(),
+                u16_3_1_ms_bit_col115.clone(),
+                h_5_id_col116.clone(),
                 low_16_bits_low_col117.clone(),
                 low_16_bits_high_col118.clone(),
                 high_16_bits_low_col119.clone(),
                 high_16_bits_high_col120.clone(),
-                low_7_ms_bits_col121.clone(),
-                high_14_ms_bits_col122.clone(),
-                high_5_ms_bits_col123.clone(),
-                h_6_id_col124.clone(),
-                low_7_ms_bits_col125.clone(),
-                high_14_ms_bits_col126.clone(),
-                high_5_ms_bits_col127.clone(),
-                blake2b_word_high_id_col128.clone(),
+                u16_0_7_ms_bits_col121.clone(),
+                u16_1_shifted_2_col122.clone(),
+                u16_1_5_ms_bits_col123.clone(),
+                u16_2_shifted_4_col124.clone(),
+                u16_2_3_ms_bits_col125.clone(),
+                u16_3_shifted_6_col126.clone(),
+                u16_3_1_ms_bit_col127.clone(),
+                h_6_id_col128.clone(),
                 low_16_bits_low_col129.clone(),
                 low_16_bits_high_col130.clone(),
                 high_16_bits_low_col131.clone(),
                 high_16_bits_high_col132.clone(),
-                low_7_ms_bits_col133.clone(),
-                high_14_ms_bits_col134.clone(),
-                high_5_ms_bits_col135.clone(),
-                h_7_id_col136.clone(),
-                low_7_ms_bits_col137.clone(),
-                high_14_ms_bits_col138.clone(),
-                high_5_ms_bits_col139.clone(),
-                blake2b_word_high_id_col140.clone(),
+                u16_0_7_ms_bits_col133.clone(),
+                u16_1_shifted_2_col134.clone(),
+                u16_1_5_ms_bits_col135.clone(),
+                u16_2_shifted_4_col136.clone(),
+                u16_2_3_ms_bits_col137.clone(),
+                u16_3_shifted_6_col138.clone(),
+                u16_3_1_ms_bit_col139.clone(),
+                h_7_id_col140.clone(),
                 ms_8_bits_col141.clone(),
                 ms_8_bits_col142.clone(),
                 ms_8_bits_col143.clone(),
@@ -633,6 +645,8 @@ impl FrameworkEval for Eval {
                 xor_col155.clone(),
                 xor_col156.clone(),
                 &self.range_check_7_2_5_lookup_elements,
+                &self.range_check_4_3_6_lookup_elements,
+                &self.range_check_1_lookup_elements,
                 &self.memory_address_to_id_lookup_elements,
                 &self.memory_id_to_big_lookup_elements,
                 &self.verify_bitwise_xor_8_lookup_elements,
@@ -692,23 +706,23 @@ impl FrameworkEval for Eval {
                 M31_24349.clone(),
                 M31_62778.clone(),
                 M31_42319.clone(),
-                create_blake_2_b_round_input_d8e0b_output_tmp_b4180_230_limb_48.clone(),
-                create_blake_2_b_round_input_d8e0b_output_tmp_b4180_230_limb_49.clone(),
-                create_blake_2_b_round_input_d8e0b_output_tmp_b4180_230_limb_50.clone(),
-                create_blake_2_b_round_input_d8e0b_output_tmp_b4180_230_limb_51.clone(),
+                create_blake_2_b_round_input_d8e0b_output_tmp_b4180_239_limb_48.clone(),
+                create_blake_2_b_round_input_d8e0b_output_tmp_b4180_239_limb_49.clone(),
+                create_blake_2_b_round_input_d8e0b_output_tmp_b4180_239_limb_50.clone(),
+                create_blake_2_b_round_input_d8e0b_output_tmp_b4180_239_limb_51.clone(),
                 M31_27679.clone(),
                 M31_11070.clone(),
                 M31_26764.clone(),
                 M31_39685.clone(),
-                create_blake_2_b_round_input_d8e0b_output_tmp_b4180_230_limb_56.clone(),
-                create_blake_2_b_round_input_d8e0b_output_tmp_b4180_230_limb_57.clone(),
-                create_blake_2_b_round_input_d8e0b_output_tmp_b4180_230_limb_58.clone(),
-                create_blake_2_b_round_input_d8e0b_output_tmp_b4180_230_limb_59.clone(),
+                create_blake_2_b_round_input_d8e0b_output_tmp_b4180_239_limb_56.clone(),
+                create_blake_2_b_round_input_d8e0b_output_tmp_b4180_239_limb_57.clone(),
+                create_blake_2_b_round_input_d8e0b_output_tmp_b4180_239_limb_58.clone(),
+                create_blake_2_b_round_input_d8e0b_output_tmp_b4180_239_limb_59.clone(),
                 M31_8569.clone(),
                 M31_4990.clone(),
                 M31_52505.clone(),
                 M31_23520.clone(),
-                decode_blake_2_b_opcode_output_tmp_b4180_50_limb_1.clone(),
+                decode_blake_2_b_opcode_output_tmp_b4180_51_limb_1.clone(),
             ],
         ));
 
@@ -922,168 +936,184 @@ impl FrameworkEval for Eval {
         );
         VerifyBlake2BWord::evaluate(
             [
-                decode_blake_2_b_opcode_output_tmp_b4180_50_limb_2.clone(),
+                decode_blake_2_b_opcode_output_tmp_b4180_51_limb_2.clone(),
                 triple_xor_64_output_limb_0_col222.clone(),
                 triple_xor_64_output_limb_1_col223.clone(),
                 triple_xor_64_output_limb_2_col224.clone(),
                 triple_xor_64_output_limb_3_col225.clone(),
             ],
-            low_7_ms_bits_col254.clone(),
-            high_14_ms_bits_col255.clone(),
-            high_5_ms_bits_col256.clone(),
-            new_state_0_id_col257.clone(),
-            low_7_ms_bits_col258.clone(),
-            high_14_ms_bits_col259.clone(),
-            high_5_ms_bits_col260.clone(),
-            blake2b_word_high_id_col261.clone(),
+            u16_0_7_ms_bits_col254.clone(),
+            u16_1_shifted_2_col255.clone(),
+            u16_1_5_ms_bits_col256.clone(),
+            u16_2_shifted_4_col257.clone(),
+            u16_2_3_ms_bits_col258.clone(),
+            u16_3_shifted_6_col259.clone(),
+            u16_3_1_ms_bit_col260.clone(),
+            new_state_0_id_col261.clone(),
             &self.range_check_7_2_5_lookup_elements,
+            &self.range_check_4_3_6_lookup_elements,
+            &self.range_check_1_lookup_elements,
             &self.memory_address_to_id_lookup_elements,
             &self.memory_id_to_big_lookup_elements,
             &mut eval,
         );
         VerifyBlake2BWord::evaluate(
             [
-                (decode_blake_2_b_opcode_output_tmp_b4180_50_limb_2.clone() + M31_2.clone()),
+                (decode_blake_2_b_opcode_output_tmp_b4180_51_limb_2.clone() + M31_1.clone()),
                 triple_xor_64_output_limb_0_col226.clone(),
                 triple_xor_64_output_limb_1_col227.clone(),
                 triple_xor_64_output_limb_2_col228.clone(),
                 triple_xor_64_output_limb_3_col229.clone(),
             ],
-            low_7_ms_bits_col262.clone(),
-            high_14_ms_bits_col263.clone(),
-            high_5_ms_bits_col264.clone(),
-            new_state_1_id_col265.clone(),
-            low_7_ms_bits_col266.clone(),
-            high_14_ms_bits_col267.clone(),
-            high_5_ms_bits_col268.clone(),
-            blake2b_word_high_id_col269.clone(),
+            u16_0_7_ms_bits_col262.clone(),
+            u16_1_shifted_2_col263.clone(),
+            u16_1_5_ms_bits_col264.clone(),
+            u16_2_shifted_4_col265.clone(),
+            u16_2_3_ms_bits_col266.clone(),
+            u16_3_shifted_6_col267.clone(),
+            u16_3_1_ms_bit_col268.clone(),
+            new_state_1_id_col269.clone(),
             &self.range_check_7_2_5_lookup_elements,
+            &self.range_check_4_3_6_lookup_elements,
+            &self.range_check_1_lookup_elements,
             &self.memory_address_to_id_lookup_elements,
             &self.memory_id_to_big_lookup_elements,
             &mut eval,
         );
         VerifyBlake2BWord::evaluate(
             [
-                (decode_blake_2_b_opcode_output_tmp_b4180_50_limb_2.clone() + M31_4.clone()),
+                (decode_blake_2_b_opcode_output_tmp_b4180_51_limb_2.clone() + M31_2.clone()),
                 triple_xor_64_output_limb_0_col230.clone(),
                 triple_xor_64_output_limb_1_col231.clone(),
                 triple_xor_64_output_limb_2_col232.clone(),
                 triple_xor_64_output_limb_3_col233.clone(),
             ],
-            low_7_ms_bits_col270.clone(),
-            high_14_ms_bits_col271.clone(),
-            high_5_ms_bits_col272.clone(),
-            new_state_2_id_col273.clone(),
-            low_7_ms_bits_col274.clone(),
-            high_14_ms_bits_col275.clone(),
-            high_5_ms_bits_col276.clone(),
-            blake2b_word_high_id_col277.clone(),
+            u16_0_7_ms_bits_col270.clone(),
+            u16_1_shifted_2_col271.clone(),
+            u16_1_5_ms_bits_col272.clone(),
+            u16_2_shifted_4_col273.clone(),
+            u16_2_3_ms_bits_col274.clone(),
+            u16_3_shifted_6_col275.clone(),
+            u16_3_1_ms_bit_col276.clone(),
+            new_state_2_id_col277.clone(),
             &self.range_check_7_2_5_lookup_elements,
+            &self.range_check_4_3_6_lookup_elements,
+            &self.range_check_1_lookup_elements,
             &self.memory_address_to_id_lookup_elements,
             &self.memory_id_to_big_lookup_elements,
             &mut eval,
         );
         VerifyBlake2BWord::evaluate(
             [
-                (decode_blake_2_b_opcode_output_tmp_b4180_50_limb_2.clone() + M31_6.clone()),
+                (decode_blake_2_b_opcode_output_tmp_b4180_51_limb_2.clone() + M31_3.clone()),
                 triple_xor_64_output_limb_0_col234.clone(),
                 triple_xor_64_output_limb_1_col235.clone(),
                 triple_xor_64_output_limb_2_col236.clone(),
                 triple_xor_64_output_limb_3_col237.clone(),
             ],
-            low_7_ms_bits_col278.clone(),
-            high_14_ms_bits_col279.clone(),
-            high_5_ms_bits_col280.clone(),
-            new_state_3_id_col281.clone(),
-            low_7_ms_bits_col282.clone(),
-            high_14_ms_bits_col283.clone(),
-            high_5_ms_bits_col284.clone(),
-            blake2b_word_high_id_col285.clone(),
+            u16_0_7_ms_bits_col278.clone(),
+            u16_1_shifted_2_col279.clone(),
+            u16_1_5_ms_bits_col280.clone(),
+            u16_2_shifted_4_col281.clone(),
+            u16_2_3_ms_bits_col282.clone(),
+            u16_3_shifted_6_col283.clone(),
+            u16_3_1_ms_bit_col284.clone(),
+            new_state_3_id_col285.clone(),
             &self.range_check_7_2_5_lookup_elements,
+            &self.range_check_4_3_6_lookup_elements,
+            &self.range_check_1_lookup_elements,
             &self.memory_address_to_id_lookup_elements,
             &self.memory_id_to_big_lookup_elements,
             &mut eval,
         );
         VerifyBlake2BWord::evaluate(
             [
-                (decode_blake_2_b_opcode_output_tmp_b4180_50_limb_2.clone() + M31_8.clone()),
+                (decode_blake_2_b_opcode_output_tmp_b4180_51_limb_2.clone() + M31_4.clone()),
                 triple_xor_64_output_limb_0_col238.clone(),
                 triple_xor_64_output_limb_1_col239.clone(),
                 triple_xor_64_output_limb_2_col240.clone(),
                 triple_xor_64_output_limb_3_col241.clone(),
             ],
-            low_7_ms_bits_col286.clone(),
-            high_14_ms_bits_col287.clone(),
-            high_5_ms_bits_col288.clone(),
-            new_state_4_id_col289.clone(),
-            low_7_ms_bits_col290.clone(),
-            high_14_ms_bits_col291.clone(),
-            high_5_ms_bits_col292.clone(),
-            blake2b_word_high_id_col293.clone(),
+            u16_0_7_ms_bits_col286.clone(),
+            u16_1_shifted_2_col287.clone(),
+            u16_1_5_ms_bits_col288.clone(),
+            u16_2_shifted_4_col289.clone(),
+            u16_2_3_ms_bits_col290.clone(),
+            u16_3_shifted_6_col291.clone(),
+            u16_3_1_ms_bit_col292.clone(),
+            new_state_4_id_col293.clone(),
             &self.range_check_7_2_5_lookup_elements,
+            &self.range_check_4_3_6_lookup_elements,
+            &self.range_check_1_lookup_elements,
             &self.memory_address_to_id_lookup_elements,
             &self.memory_id_to_big_lookup_elements,
             &mut eval,
         );
         VerifyBlake2BWord::evaluate(
             [
-                (decode_blake_2_b_opcode_output_tmp_b4180_50_limb_2.clone() + M31_10.clone()),
+                (decode_blake_2_b_opcode_output_tmp_b4180_51_limb_2.clone() + M31_5.clone()),
                 triple_xor_64_output_limb_0_col242.clone(),
                 triple_xor_64_output_limb_1_col243.clone(),
                 triple_xor_64_output_limb_2_col244.clone(),
                 triple_xor_64_output_limb_3_col245.clone(),
             ],
-            low_7_ms_bits_col294.clone(),
-            high_14_ms_bits_col295.clone(),
-            high_5_ms_bits_col296.clone(),
-            new_state_5_id_col297.clone(),
-            low_7_ms_bits_col298.clone(),
-            high_14_ms_bits_col299.clone(),
-            high_5_ms_bits_col300.clone(),
-            blake2b_word_high_id_col301.clone(),
+            u16_0_7_ms_bits_col294.clone(),
+            u16_1_shifted_2_col295.clone(),
+            u16_1_5_ms_bits_col296.clone(),
+            u16_2_shifted_4_col297.clone(),
+            u16_2_3_ms_bits_col298.clone(),
+            u16_3_shifted_6_col299.clone(),
+            u16_3_1_ms_bit_col300.clone(),
+            new_state_5_id_col301.clone(),
             &self.range_check_7_2_5_lookup_elements,
+            &self.range_check_4_3_6_lookup_elements,
+            &self.range_check_1_lookup_elements,
             &self.memory_address_to_id_lookup_elements,
             &self.memory_id_to_big_lookup_elements,
             &mut eval,
         );
         VerifyBlake2BWord::evaluate(
             [
-                (decode_blake_2_b_opcode_output_tmp_b4180_50_limb_2.clone() + M31_12.clone()),
+                (decode_blake_2_b_opcode_output_tmp_b4180_51_limb_2.clone() + M31_6.clone()),
                 triple_xor_64_output_limb_0_col246.clone(),
                 triple_xor_64_output_limb_1_col247.clone(),
                 triple_xor_64_output_limb_2_col248.clone(),
                 triple_xor_64_output_limb_3_col249.clone(),
             ],
-            low_7_ms_bits_col302.clone(),
-            high_14_ms_bits_col303.clone(),
-            high_5_ms_bits_col304.clone(),
-            new_state_6_id_col305.clone(),
-            low_7_ms_bits_col306.clone(),
-            high_14_ms_bits_col307.clone(),
-            high_5_ms_bits_col308.clone(),
-            blake2b_word_high_id_col309.clone(),
+            u16_0_7_ms_bits_col302.clone(),
+            u16_1_shifted_2_col303.clone(),
+            u16_1_5_ms_bits_col304.clone(),
+            u16_2_shifted_4_col305.clone(),
+            u16_2_3_ms_bits_col306.clone(),
+            u16_3_shifted_6_col307.clone(),
+            u16_3_1_ms_bit_col308.clone(),
+            new_state_6_id_col309.clone(),
             &self.range_check_7_2_5_lookup_elements,
+            &self.range_check_4_3_6_lookup_elements,
+            &self.range_check_1_lookup_elements,
             &self.memory_address_to_id_lookup_elements,
             &self.memory_id_to_big_lookup_elements,
             &mut eval,
         );
         VerifyBlake2BWord::evaluate(
             [
-                (decode_blake_2_b_opcode_output_tmp_b4180_50_limb_2.clone() + M31_14.clone()),
+                (decode_blake_2_b_opcode_output_tmp_b4180_51_limb_2.clone() + M31_7.clone()),
                 triple_xor_64_output_limb_0_col250.clone(),
                 triple_xor_64_output_limb_1_col251.clone(),
                 triple_xor_64_output_limb_2_col252.clone(),
                 triple_xor_64_output_limb_3_col253.clone(),
             ],
-            low_7_ms_bits_col310.clone(),
-            high_14_ms_bits_col311.clone(),
-            high_5_ms_bits_col312.clone(),
-            new_state_7_id_col313.clone(),
-            low_7_ms_bits_col314.clone(),
-            high_14_ms_bits_col315.clone(),
-            high_5_ms_bits_col316.clone(),
-            blake2b_word_high_id_col317.clone(),
+            u16_0_7_ms_bits_col310.clone(),
+            u16_1_shifted_2_col311.clone(),
+            u16_1_5_ms_bits_col312.clone(),
+            u16_2_shifted_4_col313.clone(),
+            u16_2_3_ms_bits_col314.clone(),
+            u16_3_shifted_6_col315.clone(),
+            u16_3_1_ms_bit_col316.clone(),
+            new_state_7_id_col317.clone(),
             &self.range_check_7_2_5_lookup_elements,
+            &self.range_check_4_3_6_lookup_elements,
+            &self.range_check_1_lookup_elements,
             &self.memory_address_to_id_lookup_elements,
             &self.memory_id_to_big_lookup_elements,
             &mut eval,
@@ -1133,6 +1163,8 @@ mod tests {
             memory_address_to_id_lookup_elements: relations::MemoryAddressToId::dummy(),
             memory_id_to_big_lookup_elements: relations::MemoryIdToBig::dummy(),
             range_check_7_2_5_lookup_elements: relations::RangeCheck_7_2_5::dummy(),
+            range_check_4_3_6_lookup_elements: relations::RangeCheck_4_3_6::dummy(),
+            range_check_1_lookup_elements: relations::RangeCheck_1::dummy(),
             verify_bitwise_xor_8_lookup_elements: relations::VerifyBitwiseXor_8::dummy(),
             blake_twob_round_lookup_elements: relations::BlakeTwobRound::dummy(),
             triple_xor_64_lookup_elements: relations::TripleXor64::dummy(),

@@ -4,16 +4,18 @@ use cairo_air::range_checks_air::{
 use stwo::prover::backend::simd::SimdBackend;
 
 use crate::witness::components::{
-    range_check_11, range_check_12, range_check_18, range_check_18_b, range_check_20,
+    range_check_1, range_check_11, range_check_12, range_check_18, range_check_18_b, range_check_20,
     range_check_20_b, range_check_20_c, range_check_20_d, range_check_20_e, range_check_20_f,
     range_check_20_g, range_check_20_h, range_check_3_3_3_3_3, range_check_3_6_6_3,
-    range_check_4_3, range_check_4_4, range_check_4_4_4_4, range_check_5_4, range_check_6,
-    range_check_7_2_5, range_check_8, range_check_9_9, range_check_9_9_b, range_check_9_9_c,
-    range_check_9_9_d, range_check_9_9_e, range_check_9_9_f, range_check_9_9_g, range_check_9_9_h,
+    range_check_4_3, range_check_4_3_6, range_check_4_4, range_check_4_4_4_4, range_check_5_4,
+    range_check_6, range_check_7_2_5, range_check_8, range_check_9_9, range_check_9_9_b,
+    range_check_9_9_c, range_check_9_9_d, range_check_9_9_e, range_check_9_9_f, range_check_9_9_g,
+    range_check_9_9_h,
 };
 use crate::witness::utils::TreeBuilder;
 
 pub struct RangeChecksClaimGenerator {
+    pub rc_1_trace_generator: range_check_1::ClaimGenerator,
     pub rc_6_trace_generator: range_check_6::ClaimGenerator,
     pub rc_8_trace_generator: range_check_8::ClaimGenerator,
     pub rc_11_trace_generator: range_check_11::ClaimGenerator,
@@ -29,6 +31,7 @@ pub struct RangeChecksClaimGenerator {
     pub rc_20_g_trace_generator: range_check_20_g::ClaimGenerator,
     pub rc_20_h_trace_generator: range_check_20_h::ClaimGenerator,
     pub rc_4_3_trace_generator: range_check_4_3::ClaimGenerator,
+    pub rc_4_3_6_trace_generator: range_check_4_3_6::ClaimGenerator,
     pub rc_4_4_trace_generator: range_check_4_4::ClaimGenerator,
     pub rc_5_4_trace_generator: range_check_5_4::ClaimGenerator,
     pub rc_9_9_trace_generator: range_check_9_9::ClaimGenerator,
@@ -53,6 +56,7 @@ impl Default for RangeChecksClaimGenerator {
 impl RangeChecksClaimGenerator {
     pub fn new() -> Self {
         Self {
+            rc_1_trace_generator: range_check_1::ClaimGenerator::new(),
             rc_6_trace_generator: range_check_6::ClaimGenerator::new(),
             rc_8_trace_generator: range_check_8::ClaimGenerator::new(),
             rc_11_trace_generator: range_check_11::ClaimGenerator::new(),
@@ -68,6 +72,7 @@ impl RangeChecksClaimGenerator {
             rc_20_g_trace_generator: range_check_20_g::ClaimGenerator::new(),
             rc_20_h_trace_generator: range_check_20_h::ClaimGenerator::new(),
             rc_4_3_trace_generator: range_check_4_3::ClaimGenerator::new(),
+            rc_4_3_6_trace_generator: range_check_4_3_6::ClaimGenerator::new(),
             rc_4_4_trace_generator: range_check_4_4::ClaimGenerator::new(),
             rc_5_4_trace_generator: range_check_5_4::ClaimGenerator::new(),
             rc_9_9_trace_generator: range_check_9_9::ClaimGenerator::new(),
@@ -88,6 +93,8 @@ impl RangeChecksClaimGenerator {
         self,
         tree_builder: &mut impl TreeBuilder<SimdBackend>,
     ) -> (RangeChecksClaim, RangeChecksInteractionClaimGenerator) {
+        let (rc_1_claim, rc_1_interaction_gen) =
+            self.rc_1_trace_generator.write_trace(tree_builder);
         let (rc_6_claim, rc_6_interaction_gen) =
             self.rc_6_trace_generator.write_trace(tree_builder);
         let (rc_8_claim, rc_8_interaction_gen) =
@@ -118,6 +125,8 @@ impl RangeChecksClaimGenerator {
             self.rc_20_h_trace_generator.write_trace(tree_builder);
         let (rc_4_3_claim, rc_4_3_interaction_gen) =
             self.rc_4_3_trace_generator.write_trace(tree_builder);
+        let (rc_4_3_6_claim, rc_4_3_6_interaction_gen) =
+            self.rc_4_3_6_trace_generator.write_trace(tree_builder);
         let (rc_4_4_claim, rc_4_4_interaction_gen) =
             self.rc_4_4_trace_generator.write_trace(tree_builder);
         let (rc_5_4_claim, rc_5_4_interaction_gen) =
@@ -148,6 +157,7 @@ impl RangeChecksClaimGenerator {
             self.rc_3_3_3_3_3_trace_generator.write_trace(tree_builder);
         (
             RangeChecksClaim {
+                rc_1: rc_1_claim,
                 rc_6: rc_6_claim,
                 rc_8: rc_8_claim,
                 rc_11: rc_11_claim,
@@ -163,6 +173,7 @@ impl RangeChecksClaimGenerator {
                 rc_20_g: rc_20_g_claim,
                 rc_20_h: rc_20_h_claim,
                 rc_4_3: rc_4_3_claim,
+                rc_4_3_6: rc_4_3_6_claim,
                 rc_4_4: rc_4_4_claim,
                 rc_5_4: rc_5_4_claim,
                 rc_9_9: rc_9_9_claim,
@@ -179,6 +190,7 @@ impl RangeChecksClaimGenerator {
                 rc_3_3_3_3_3: rc_3_3_3_3_3_claim,
             },
             RangeChecksInteractionClaimGenerator {
+                rc_1_interaction_gen,
                 rc_6_interaction_gen,
                 rc_8_interaction_gen,
                 rc_11_interaction_gen,
@@ -194,6 +206,7 @@ impl RangeChecksClaimGenerator {
                 rc_20_g_interaction_gen,
                 rc_20_h_interaction_gen,
                 rc_4_3_interaction_gen,
+                rc_4_3_6_interaction_gen,
                 rc_4_4_interaction_gen,
                 rc_5_4_interaction_gen,
                 rc_9_9_interaction_gen,
@@ -214,6 +227,7 @@ impl RangeChecksClaimGenerator {
 }
 
 pub struct RangeChecksInteractionClaimGenerator {
+    rc_1_interaction_gen: range_check_1::InteractionClaimGenerator,
     rc_6_interaction_gen: range_check_6::InteractionClaimGenerator,
     rc_8_interaction_gen: range_check_8::InteractionClaimGenerator,
     rc_11_interaction_gen: range_check_11::InteractionClaimGenerator,
@@ -229,6 +243,7 @@ pub struct RangeChecksInteractionClaimGenerator {
     rc_20_g_interaction_gen: range_check_20_g::InteractionClaimGenerator,
     rc_20_h_interaction_gen: range_check_20_h::InteractionClaimGenerator,
     rc_4_3_interaction_gen: range_check_4_3::InteractionClaimGenerator,
+    rc_4_3_6_interaction_gen: range_check_4_3_6::InteractionClaimGenerator,
     rc_4_4_interaction_gen: range_check_4_4::InteractionClaimGenerator,
     rc_5_4_interaction_gen: range_check_5_4::InteractionClaimGenerator,
     rc_9_9_interaction_gen: range_check_9_9::InteractionClaimGenerator,
@@ -250,6 +265,9 @@ impl RangeChecksInteractionClaimGenerator {
         tree_builder: &mut impl TreeBuilder<SimdBackend>,
         interaction_elements: &RangeChecksInteractionElements,
     ) -> RangeChecksInteractionClaim {
+        let rc_1_interaction_claim = self
+            .rc_1_interaction_gen
+            .write_interaction_trace(tree_builder, &interaction_elements.rc_1);
         let rc_6_interaction_claim = self
             .rc_6_interaction_gen
             .write_interaction_trace(tree_builder, &interaction_elements.rc_6);
@@ -295,6 +313,9 @@ impl RangeChecksInteractionClaimGenerator {
         let rc_4_3_interaction_claim = self
             .rc_4_3_interaction_gen
             .write_interaction_trace(tree_builder, &interaction_elements.rc_4_3);
+        let rc_4_3_6_interaction_claim = self
+            .rc_4_3_6_interaction_gen
+            .write_interaction_trace(tree_builder, &interaction_elements.rc_4_3_6);
         let rc_4_4_interaction_claim = self
             .rc_4_4_interaction_gen
             .write_interaction_trace(tree_builder, &interaction_elements.rc_4_4);
@@ -338,6 +359,7 @@ impl RangeChecksInteractionClaimGenerator {
             .rc_3_3_3_3_3_interaction_gen
             .write_interaction_trace(tree_builder, &interaction_elements.rc_3_3_3_3_3);
         RangeChecksInteractionClaim {
+            rc_1: rc_1_interaction_claim,
             rc_6: rc_6_interaction_claim,
             rc_8: rc_8_interaction_claim,
             rc_11: rc_11_interaction_claim,
@@ -353,6 +375,7 @@ impl RangeChecksInteractionClaimGenerator {
             rc_20_g: rc_20_g_interaction_claim,
             rc_20_h: rc_20_h_interaction_claim,
             rc_4_3: rc_4_3_interaction_claim,
+            rc_4_3_6: rc_4_3_6_interaction_claim,
             rc_4_4: rc_4_4_interaction_claim,
             rc_5_4: rc_5_4_interaction_claim,
             rc_9_9: rc_9_9_interaction_claim,

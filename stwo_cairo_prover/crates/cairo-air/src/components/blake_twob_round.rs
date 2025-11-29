@@ -4,7 +4,7 @@ use crate::components::prelude::*;
 use crate::components::subroutines::read_blake_2_b_word::ReadBlake2BWord;
 
 pub const N_TRACE_COLUMNS: usize = 404;
-pub const RELATION_USES_PER_ROW: [RelationUse; 6] = [
+pub const RELATION_USES_PER_ROW: [RelationUse; 8] = [
     RelationUse {
         relation_id: "BlakeTwobG",
         uses: 8,
@@ -19,15 +19,23 @@ pub const RELATION_USES_PER_ROW: [RelationUse; 6] = [
     },
     RelationUse {
         relation_id: "MemoryAddressToId",
-        uses: 32,
+        uses: 16,
     },
     RelationUse {
         relation_id: "MemoryIdToBig",
-        uses: 32,
+        uses: 16,
+    },
+    RelationUse {
+        relation_id: "RangeCheck_1",
+        uses: 16,
+    },
+    RelationUse {
+        relation_id: "RangeCheck_4_3_6",
+        uses: 16,
     },
     RelationUse {
         relation_id: "RangeCheck_7_2_5",
-        uses: 32,
+        uses: 16,
     },
 ];
 
@@ -35,6 +43,8 @@ pub struct Eval {
     pub claim: Claim,
     pub blake_twob_round_sigma_lookup_elements: relations::BlakeTwobRoundSigma,
     pub range_check_7_2_5_lookup_elements: relations::RangeCheck_7_2_5,
+    pub range_check_4_3_6_lookup_elements: relations::RangeCheck_4_3_6,
+    pub range_check_1_lookup_elements: relations::RangeCheck_1,
     pub memory_address_to_id_lookup_elements: relations::MemoryAddressToId,
     pub memory_id_to_big_lookup_elements: relations::MemoryIdToBig,
     pub blake_twob_g_lookup_elements: relations::BlakeTwobG,
@@ -48,7 +58,7 @@ pub struct Claim {
 impl Claim {
     pub fn log_sizes(&self) -> TreeVec<Vec<u32>> {
         let trace_log_sizes = vec![self.log_size; N_TRACE_COLUMNS];
-        let interaction_log_sizes = vec![self.log_size; SECURE_EXTENSION_DEGREE * 54];
+        let interaction_log_sizes = vec![self.log_size; SECURE_EXTENSION_DEGREE * 46];
         TreeVec::new(vec![vec![], trace_log_sizes, interaction_log_sizes])
     }
 
@@ -83,7 +93,6 @@ impl FrameworkEval for Eval {
     #[allow(non_snake_case)]
     fn evaluate<E: EvalAtRow>(&self, mut eval: E) -> E {
         let M31_1 = E::F::from(M31::from(1));
-        let M31_2 = E::F::from(M31::from(2));
         let input_limb_0_col0 = eval.next_trace_mask();
         let input_limb_1_col1 = eval.next_trace_mask();
         let input_limb_2_col2 = eval.next_trace_mask();
@@ -171,194 +180,194 @@ impl FrameworkEval for Eval {
         let low_16_bits_high_col84 = eval.next_trace_mask();
         let high_16_bits_low_col85 = eval.next_trace_mask();
         let high_16_bits_high_col86 = eval.next_trace_mask();
-        let low_7_ms_bits_col87 = eval.next_trace_mask();
-        let high_14_ms_bits_col88 = eval.next_trace_mask();
-        let high_5_ms_bits_col89 = eval.next_trace_mask();
-        let message_word_0_id_col90 = eval.next_trace_mask();
-        let low_7_ms_bits_col91 = eval.next_trace_mask();
-        let high_14_ms_bits_col92 = eval.next_trace_mask();
-        let high_5_ms_bits_col93 = eval.next_trace_mask();
-        let blake2b_word_high_id_col94 = eval.next_trace_mask();
+        let u16_0_7_ms_bits_col87 = eval.next_trace_mask();
+        let u16_1_shifted_2_col88 = eval.next_trace_mask();
+        let u16_1_5_ms_bits_col89 = eval.next_trace_mask();
+        let u16_2_shifted_4_col90 = eval.next_trace_mask();
+        let u16_2_3_ms_bits_col91 = eval.next_trace_mask();
+        let u16_3_shifted_6_col92 = eval.next_trace_mask();
+        let u16_3_1_ms_bit_col93 = eval.next_trace_mask();
+        let message_word_0_id_col94 = eval.next_trace_mask();
         let low_16_bits_low_col95 = eval.next_trace_mask();
         let low_16_bits_high_col96 = eval.next_trace_mask();
         let high_16_bits_low_col97 = eval.next_trace_mask();
         let high_16_bits_high_col98 = eval.next_trace_mask();
-        let low_7_ms_bits_col99 = eval.next_trace_mask();
-        let high_14_ms_bits_col100 = eval.next_trace_mask();
-        let high_5_ms_bits_col101 = eval.next_trace_mask();
-        let message_word_1_id_col102 = eval.next_trace_mask();
-        let low_7_ms_bits_col103 = eval.next_trace_mask();
-        let high_14_ms_bits_col104 = eval.next_trace_mask();
-        let high_5_ms_bits_col105 = eval.next_trace_mask();
-        let blake2b_word_high_id_col106 = eval.next_trace_mask();
+        let u16_0_7_ms_bits_col99 = eval.next_trace_mask();
+        let u16_1_shifted_2_col100 = eval.next_trace_mask();
+        let u16_1_5_ms_bits_col101 = eval.next_trace_mask();
+        let u16_2_shifted_4_col102 = eval.next_trace_mask();
+        let u16_2_3_ms_bits_col103 = eval.next_trace_mask();
+        let u16_3_shifted_6_col104 = eval.next_trace_mask();
+        let u16_3_1_ms_bit_col105 = eval.next_trace_mask();
+        let message_word_1_id_col106 = eval.next_trace_mask();
         let low_16_bits_low_col107 = eval.next_trace_mask();
         let low_16_bits_high_col108 = eval.next_trace_mask();
         let high_16_bits_low_col109 = eval.next_trace_mask();
         let high_16_bits_high_col110 = eval.next_trace_mask();
-        let low_7_ms_bits_col111 = eval.next_trace_mask();
-        let high_14_ms_bits_col112 = eval.next_trace_mask();
-        let high_5_ms_bits_col113 = eval.next_trace_mask();
-        let message_word_2_id_col114 = eval.next_trace_mask();
-        let low_7_ms_bits_col115 = eval.next_trace_mask();
-        let high_14_ms_bits_col116 = eval.next_trace_mask();
-        let high_5_ms_bits_col117 = eval.next_trace_mask();
-        let blake2b_word_high_id_col118 = eval.next_trace_mask();
+        let u16_0_7_ms_bits_col111 = eval.next_trace_mask();
+        let u16_1_shifted_2_col112 = eval.next_trace_mask();
+        let u16_1_5_ms_bits_col113 = eval.next_trace_mask();
+        let u16_2_shifted_4_col114 = eval.next_trace_mask();
+        let u16_2_3_ms_bits_col115 = eval.next_trace_mask();
+        let u16_3_shifted_6_col116 = eval.next_trace_mask();
+        let u16_3_1_ms_bit_col117 = eval.next_trace_mask();
+        let message_word_2_id_col118 = eval.next_trace_mask();
         let low_16_bits_low_col119 = eval.next_trace_mask();
         let low_16_bits_high_col120 = eval.next_trace_mask();
         let high_16_bits_low_col121 = eval.next_trace_mask();
         let high_16_bits_high_col122 = eval.next_trace_mask();
-        let low_7_ms_bits_col123 = eval.next_trace_mask();
-        let high_14_ms_bits_col124 = eval.next_trace_mask();
-        let high_5_ms_bits_col125 = eval.next_trace_mask();
-        let message_word_3_id_col126 = eval.next_trace_mask();
-        let low_7_ms_bits_col127 = eval.next_trace_mask();
-        let high_14_ms_bits_col128 = eval.next_trace_mask();
-        let high_5_ms_bits_col129 = eval.next_trace_mask();
-        let blake2b_word_high_id_col130 = eval.next_trace_mask();
+        let u16_0_7_ms_bits_col123 = eval.next_trace_mask();
+        let u16_1_shifted_2_col124 = eval.next_trace_mask();
+        let u16_1_5_ms_bits_col125 = eval.next_trace_mask();
+        let u16_2_shifted_4_col126 = eval.next_trace_mask();
+        let u16_2_3_ms_bits_col127 = eval.next_trace_mask();
+        let u16_3_shifted_6_col128 = eval.next_trace_mask();
+        let u16_3_1_ms_bit_col129 = eval.next_trace_mask();
+        let message_word_3_id_col130 = eval.next_trace_mask();
         let low_16_bits_low_col131 = eval.next_trace_mask();
         let low_16_bits_high_col132 = eval.next_trace_mask();
         let high_16_bits_low_col133 = eval.next_trace_mask();
         let high_16_bits_high_col134 = eval.next_trace_mask();
-        let low_7_ms_bits_col135 = eval.next_trace_mask();
-        let high_14_ms_bits_col136 = eval.next_trace_mask();
-        let high_5_ms_bits_col137 = eval.next_trace_mask();
-        let message_word_4_id_col138 = eval.next_trace_mask();
-        let low_7_ms_bits_col139 = eval.next_trace_mask();
-        let high_14_ms_bits_col140 = eval.next_trace_mask();
-        let high_5_ms_bits_col141 = eval.next_trace_mask();
-        let blake2b_word_high_id_col142 = eval.next_trace_mask();
+        let u16_0_7_ms_bits_col135 = eval.next_trace_mask();
+        let u16_1_shifted_2_col136 = eval.next_trace_mask();
+        let u16_1_5_ms_bits_col137 = eval.next_trace_mask();
+        let u16_2_shifted_4_col138 = eval.next_trace_mask();
+        let u16_2_3_ms_bits_col139 = eval.next_trace_mask();
+        let u16_3_shifted_6_col140 = eval.next_trace_mask();
+        let u16_3_1_ms_bit_col141 = eval.next_trace_mask();
+        let message_word_4_id_col142 = eval.next_trace_mask();
         let low_16_bits_low_col143 = eval.next_trace_mask();
         let low_16_bits_high_col144 = eval.next_trace_mask();
         let high_16_bits_low_col145 = eval.next_trace_mask();
         let high_16_bits_high_col146 = eval.next_trace_mask();
-        let low_7_ms_bits_col147 = eval.next_trace_mask();
-        let high_14_ms_bits_col148 = eval.next_trace_mask();
-        let high_5_ms_bits_col149 = eval.next_trace_mask();
-        let message_word_5_id_col150 = eval.next_trace_mask();
-        let low_7_ms_bits_col151 = eval.next_trace_mask();
-        let high_14_ms_bits_col152 = eval.next_trace_mask();
-        let high_5_ms_bits_col153 = eval.next_trace_mask();
-        let blake2b_word_high_id_col154 = eval.next_trace_mask();
+        let u16_0_7_ms_bits_col147 = eval.next_trace_mask();
+        let u16_1_shifted_2_col148 = eval.next_trace_mask();
+        let u16_1_5_ms_bits_col149 = eval.next_trace_mask();
+        let u16_2_shifted_4_col150 = eval.next_trace_mask();
+        let u16_2_3_ms_bits_col151 = eval.next_trace_mask();
+        let u16_3_shifted_6_col152 = eval.next_trace_mask();
+        let u16_3_1_ms_bit_col153 = eval.next_trace_mask();
+        let message_word_5_id_col154 = eval.next_trace_mask();
         let low_16_bits_low_col155 = eval.next_trace_mask();
         let low_16_bits_high_col156 = eval.next_trace_mask();
         let high_16_bits_low_col157 = eval.next_trace_mask();
         let high_16_bits_high_col158 = eval.next_trace_mask();
-        let low_7_ms_bits_col159 = eval.next_trace_mask();
-        let high_14_ms_bits_col160 = eval.next_trace_mask();
-        let high_5_ms_bits_col161 = eval.next_trace_mask();
-        let message_word_6_id_col162 = eval.next_trace_mask();
-        let low_7_ms_bits_col163 = eval.next_trace_mask();
-        let high_14_ms_bits_col164 = eval.next_trace_mask();
-        let high_5_ms_bits_col165 = eval.next_trace_mask();
-        let blake2b_word_high_id_col166 = eval.next_trace_mask();
+        let u16_0_7_ms_bits_col159 = eval.next_trace_mask();
+        let u16_1_shifted_2_col160 = eval.next_trace_mask();
+        let u16_1_5_ms_bits_col161 = eval.next_trace_mask();
+        let u16_2_shifted_4_col162 = eval.next_trace_mask();
+        let u16_2_3_ms_bits_col163 = eval.next_trace_mask();
+        let u16_3_shifted_6_col164 = eval.next_trace_mask();
+        let u16_3_1_ms_bit_col165 = eval.next_trace_mask();
+        let message_word_6_id_col166 = eval.next_trace_mask();
         let low_16_bits_low_col167 = eval.next_trace_mask();
         let low_16_bits_high_col168 = eval.next_trace_mask();
         let high_16_bits_low_col169 = eval.next_trace_mask();
         let high_16_bits_high_col170 = eval.next_trace_mask();
-        let low_7_ms_bits_col171 = eval.next_trace_mask();
-        let high_14_ms_bits_col172 = eval.next_trace_mask();
-        let high_5_ms_bits_col173 = eval.next_trace_mask();
-        let message_word_7_id_col174 = eval.next_trace_mask();
-        let low_7_ms_bits_col175 = eval.next_trace_mask();
-        let high_14_ms_bits_col176 = eval.next_trace_mask();
-        let high_5_ms_bits_col177 = eval.next_trace_mask();
-        let blake2b_word_high_id_col178 = eval.next_trace_mask();
+        let u16_0_7_ms_bits_col171 = eval.next_trace_mask();
+        let u16_1_shifted_2_col172 = eval.next_trace_mask();
+        let u16_1_5_ms_bits_col173 = eval.next_trace_mask();
+        let u16_2_shifted_4_col174 = eval.next_trace_mask();
+        let u16_2_3_ms_bits_col175 = eval.next_trace_mask();
+        let u16_3_shifted_6_col176 = eval.next_trace_mask();
+        let u16_3_1_ms_bit_col177 = eval.next_trace_mask();
+        let message_word_7_id_col178 = eval.next_trace_mask();
         let low_16_bits_low_col179 = eval.next_trace_mask();
         let low_16_bits_high_col180 = eval.next_trace_mask();
         let high_16_bits_low_col181 = eval.next_trace_mask();
         let high_16_bits_high_col182 = eval.next_trace_mask();
-        let low_7_ms_bits_col183 = eval.next_trace_mask();
-        let high_14_ms_bits_col184 = eval.next_trace_mask();
-        let high_5_ms_bits_col185 = eval.next_trace_mask();
-        let message_word_8_id_col186 = eval.next_trace_mask();
-        let low_7_ms_bits_col187 = eval.next_trace_mask();
-        let high_14_ms_bits_col188 = eval.next_trace_mask();
-        let high_5_ms_bits_col189 = eval.next_trace_mask();
-        let blake2b_word_high_id_col190 = eval.next_trace_mask();
+        let u16_0_7_ms_bits_col183 = eval.next_trace_mask();
+        let u16_1_shifted_2_col184 = eval.next_trace_mask();
+        let u16_1_5_ms_bits_col185 = eval.next_trace_mask();
+        let u16_2_shifted_4_col186 = eval.next_trace_mask();
+        let u16_2_3_ms_bits_col187 = eval.next_trace_mask();
+        let u16_3_shifted_6_col188 = eval.next_trace_mask();
+        let u16_3_1_ms_bit_col189 = eval.next_trace_mask();
+        let message_word_8_id_col190 = eval.next_trace_mask();
         let low_16_bits_low_col191 = eval.next_trace_mask();
         let low_16_bits_high_col192 = eval.next_trace_mask();
         let high_16_bits_low_col193 = eval.next_trace_mask();
         let high_16_bits_high_col194 = eval.next_trace_mask();
-        let low_7_ms_bits_col195 = eval.next_trace_mask();
-        let high_14_ms_bits_col196 = eval.next_trace_mask();
-        let high_5_ms_bits_col197 = eval.next_trace_mask();
-        let message_word_9_id_col198 = eval.next_trace_mask();
-        let low_7_ms_bits_col199 = eval.next_trace_mask();
-        let high_14_ms_bits_col200 = eval.next_trace_mask();
-        let high_5_ms_bits_col201 = eval.next_trace_mask();
-        let blake2b_word_high_id_col202 = eval.next_trace_mask();
+        let u16_0_7_ms_bits_col195 = eval.next_trace_mask();
+        let u16_1_shifted_2_col196 = eval.next_trace_mask();
+        let u16_1_5_ms_bits_col197 = eval.next_trace_mask();
+        let u16_2_shifted_4_col198 = eval.next_trace_mask();
+        let u16_2_3_ms_bits_col199 = eval.next_trace_mask();
+        let u16_3_shifted_6_col200 = eval.next_trace_mask();
+        let u16_3_1_ms_bit_col201 = eval.next_trace_mask();
+        let message_word_9_id_col202 = eval.next_trace_mask();
         let low_16_bits_low_col203 = eval.next_trace_mask();
         let low_16_bits_high_col204 = eval.next_trace_mask();
         let high_16_bits_low_col205 = eval.next_trace_mask();
         let high_16_bits_high_col206 = eval.next_trace_mask();
-        let low_7_ms_bits_col207 = eval.next_trace_mask();
-        let high_14_ms_bits_col208 = eval.next_trace_mask();
-        let high_5_ms_bits_col209 = eval.next_trace_mask();
-        let message_word_10_id_col210 = eval.next_trace_mask();
-        let low_7_ms_bits_col211 = eval.next_trace_mask();
-        let high_14_ms_bits_col212 = eval.next_trace_mask();
-        let high_5_ms_bits_col213 = eval.next_trace_mask();
-        let blake2b_word_high_id_col214 = eval.next_trace_mask();
+        let u16_0_7_ms_bits_col207 = eval.next_trace_mask();
+        let u16_1_shifted_2_col208 = eval.next_trace_mask();
+        let u16_1_5_ms_bits_col209 = eval.next_trace_mask();
+        let u16_2_shifted_4_col210 = eval.next_trace_mask();
+        let u16_2_3_ms_bits_col211 = eval.next_trace_mask();
+        let u16_3_shifted_6_col212 = eval.next_trace_mask();
+        let u16_3_1_ms_bit_col213 = eval.next_trace_mask();
+        let message_word_10_id_col214 = eval.next_trace_mask();
         let low_16_bits_low_col215 = eval.next_trace_mask();
         let low_16_bits_high_col216 = eval.next_trace_mask();
         let high_16_bits_low_col217 = eval.next_trace_mask();
         let high_16_bits_high_col218 = eval.next_trace_mask();
-        let low_7_ms_bits_col219 = eval.next_trace_mask();
-        let high_14_ms_bits_col220 = eval.next_trace_mask();
-        let high_5_ms_bits_col221 = eval.next_trace_mask();
-        let message_word_11_id_col222 = eval.next_trace_mask();
-        let low_7_ms_bits_col223 = eval.next_trace_mask();
-        let high_14_ms_bits_col224 = eval.next_trace_mask();
-        let high_5_ms_bits_col225 = eval.next_trace_mask();
-        let blake2b_word_high_id_col226 = eval.next_trace_mask();
+        let u16_0_7_ms_bits_col219 = eval.next_trace_mask();
+        let u16_1_shifted_2_col220 = eval.next_trace_mask();
+        let u16_1_5_ms_bits_col221 = eval.next_trace_mask();
+        let u16_2_shifted_4_col222 = eval.next_trace_mask();
+        let u16_2_3_ms_bits_col223 = eval.next_trace_mask();
+        let u16_3_shifted_6_col224 = eval.next_trace_mask();
+        let u16_3_1_ms_bit_col225 = eval.next_trace_mask();
+        let message_word_11_id_col226 = eval.next_trace_mask();
         let low_16_bits_low_col227 = eval.next_trace_mask();
         let low_16_bits_high_col228 = eval.next_trace_mask();
         let high_16_bits_low_col229 = eval.next_trace_mask();
         let high_16_bits_high_col230 = eval.next_trace_mask();
-        let low_7_ms_bits_col231 = eval.next_trace_mask();
-        let high_14_ms_bits_col232 = eval.next_trace_mask();
-        let high_5_ms_bits_col233 = eval.next_trace_mask();
-        let message_word_12_id_col234 = eval.next_trace_mask();
-        let low_7_ms_bits_col235 = eval.next_trace_mask();
-        let high_14_ms_bits_col236 = eval.next_trace_mask();
-        let high_5_ms_bits_col237 = eval.next_trace_mask();
-        let blake2b_word_high_id_col238 = eval.next_trace_mask();
+        let u16_0_7_ms_bits_col231 = eval.next_trace_mask();
+        let u16_1_shifted_2_col232 = eval.next_trace_mask();
+        let u16_1_5_ms_bits_col233 = eval.next_trace_mask();
+        let u16_2_shifted_4_col234 = eval.next_trace_mask();
+        let u16_2_3_ms_bits_col235 = eval.next_trace_mask();
+        let u16_3_shifted_6_col236 = eval.next_trace_mask();
+        let u16_3_1_ms_bit_col237 = eval.next_trace_mask();
+        let message_word_12_id_col238 = eval.next_trace_mask();
         let low_16_bits_low_col239 = eval.next_trace_mask();
         let low_16_bits_high_col240 = eval.next_trace_mask();
         let high_16_bits_low_col241 = eval.next_trace_mask();
         let high_16_bits_high_col242 = eval.next_trace_mask();
-        let low_7_ms_bits_col243 = eval.next_trace_mask();
-        let high_14_ms_bits_col244 = eval.next_trace_mask();
-        let high_5_ms_bits_col245 = eval.next_trace_mask();
-        let message_word_13_id_col246 = eval.next_trace_mask();
-        let low_7_ms_bits_col247 = eval.next_trace_mask();
-        let high_14_ms_bits_col248 = eval.next_trace_mask();
-        let high_5_ms_bits_col249 = eval.next_trace_mask();
-        let blake2b_word_high_id_col250 = eval.next_trace_mask();
+        let u16_0_7_ms_bits_col243 = eval.next_trace_mask();
+        let u16_1_shifted_2_col244 = eval.next_trace_mask();
+        let u16_1_5_ms_bits_col245 = eval.next_trace_mask();
+        let u16_2_shifted_4_col246 = eval.next_trace_mask();
+        let u16_2_3_ms_bits_col247 = eval.next_trace_mask();
+        let u16_3_shifted_6_col248 = eval.next_trace_mask();
+        let u16_3_1_ms_bit_col249 = eval.next_trace_mask();
+        let message_word_13_id_col250 = eval.next_trace_mask();
         let low_16_bits_low_col251 = eval.next_trace_mask();
         let low_16_bits_high_col252 = eval.next_trace_mask();
         let high_16_bits_low_col253 = eval.next_trace_mask();
         let high_16_bits_high_col254 = eval.next_trace_mask();
-        let low_7_ms_bits_col255 = eval.next_trace_mask();
-        let high_14_ms_bits_col256 = eval.next_trace_mask();
-        let high_5_ms_bits_col257 = eval.next_trace_mask();
-        let message_word_14_id_col258 = eval.next_trace_mask();
-        let low_7_ms_bits_col259 = eval.next_trace_mask();
-        let high_14_ms_bits_col260 = eval.next_trace_mask();
-        let high_5_ms_bits_col261 = eval.next_trace_mask();
-        let blake2b_word_high_id_col262 = eval.next_trace_mask();
+        let u16_0_7_ms_bits_col255 = eval.next_trace_mask();
+        let u16_1_shifted_2_col256 = eval.next_trace_mask();
+        let u16_1_5_ms_bits_col257 = eval.next_trace_mask();
+        let u16_2_shifted_4_col258 = eval.next_trace_mask();
+        let u16_2_3_ms_bits_col259 = eval.next_trace_mask();
+        let u16_3_shifted_6_col260 = eval.next_trace_mask();
+        let u16_3_1_ms_bit_col261 = eval.next_trace_mask();
+        let message_word_14_id_col262 = eval.next_trace_mask();
         let low_16_bits_low_col263 = eval.next_trace_mask();
         let low_16_bits_high_col264 = eval.next_trace_mask();
         let high_16_bits_low_col265 = eval.next_trace_mask();
         let high_16_bits_high_col266 = eval.next_trace_mask();
-        let low_7_ms_bits_col267 = eval.next_trace_mask();
-        let high_14_ms_bits_col268 = eval.next_trace_mask();
-        let high_5_ms_bits_col269 = eval.next_trace_mask();
-        let message_word_15_id_col270 = eval.next_trace_mask();
-        let low_7_ms_bits_col271 = eval.next_trace_mask();
-        let high_14_ms_bits_col272 = eval.next_trace_mask();
-        let high_5_ms_bits_col273 = eval.next_trace_mask();
-        let blake2b_word_high_id_col274 = eval.next_trace_mask();
+        let u16_0_7_ms_bits_col267 = eval.next_trace_mask();
+        let u16_1_shifted_2_col268 = eval.next_trace_mask();
+        let u16_1_5_ms_bits_col269 = eval.next_trace_mask();
+        let u16_2_shifted_4_col270 = eval.next_trace_mask();
+        let u16_2_3_ms_bits_col271 = eval.next_trace_mask();
+        let u16_3_shifted_6_col272 = eval.next_trace_mask();
+        let u16_3_1_ms_bit_col273 = eval.next_trace_mask();
+        let message_word_15_id_col274 = eval.next_trace_mask();
         let blake_twob_g_output_limb_0_col275 = eval.next_trace_mask();
         let blake_twob_g_output_limb_1_col276 = eval.next_trace_mask();
         let blake_twob_g_output_limb_2_col277 = eval.next_trace_mask();
@@ -516,321 +525,337 @@ impl FrameworkEval for Eval {
         ));
 
         ReadBlake2BWord::evaluate(
-            [(input_limb_66_col66.clone()
-                + (blake_twob_round_sigma_output_limb_0_col67.clone() * M31_2.clone()))],
+            [(input_limb_66_col66.clone() + blake_twob_round_sigma_output_limb_0_col67.clone())],
             low_16_bits_low_col83.clone(),
             low_16_bits_high_col84.clone(),
             high_16_bits_low_col85.clone(),
             high_16_bits_high_col86.clone(),
-            low_7_ms_bits_col87.clone(),
-            high_14_ms_bits_col88.clone(),
-            high_5_ms_bits_col89.clone(),
-            message_word_0_id_col90.clone(),
-            low_7_ms_bits_col91.clone(),
-            high_14_ms_bits_col92.clone(),
-            high_5_ms_bits_col93.clone(),
-            blake2b_word_high_id_col94.clone(),
+            u16_0_7_ms_bits_col87.clone(),
+            u16_1_shifted_2_col88.clone(),
+            u16_1_5_ms_bits_col89.clone(),
+            u16_2_shifted_4_col90.clone(),
+            u16_2_3_ms_bits_col91.clone(),
+            u16_3_shifted_6_col92.clone(),
+            u16_3_1_ms_bit_col93.clone(),
+            message_word_0_id_col94.clone(),
             &self.range_check_7_2_5_lookup_elements,
+            &self.range_check_4_3_6_lookup_elements,
+            &self.range_check_1_lookup_elements,
             &self.memory_address_to_id_lookup_elements,
             &self.memory_id_to_big_lookup_elements,
             &mut eval,
         );
         ReadBlake2BWord::evaluate(
-            [(input_limb_66_col66.clone()
-                + (blake_twob_round_sigma_output_limb_1_col68.clone() * M31_2.clone()))],
+            [(input_limb_66_col66.clone() + blake_twob_round_sigma_output_limb_1_col68.clone())],
             low_16_bits_low_col95.clone(),
             low_16_bits_high_col96.clone(),
             high_16_bits_low_col97.clone(),
             high_16_bits_high_col98.clone(),
-            low_7_ms_bits_col99.clone(),
-            high_14_ms_bits_col100.clone(),
-            high_5_ms_bits_col101.clone(),
-            message_word_1_id_col102.clone(),
-            low_7_ms_bits_col103.clone(),
-            high_14_ms_bits_col104.clone(),
-            high_5_ms_bits_col105.clone(),
-            blake2b_word_high_id_col106.clone(),
+            u16_0_7_ms_bits_col99.clone(),
+            u16_1_shifted_2_col100.clone(),
+            u16_1_5_ms_bits_col101.clone(),
+            u16_2_shifted_4_col102.clone(),
+            u16_2_3_ms_bits_col103.clone(),
+            u16_3_shifted_6_col104.clone(),
+            u16_3_1_ms_bit_col105.clone(),
+            message_word_1_id_col106.clone(),
             &self.range_check_7_2_5_lookup_elements,
+            &self.range_check_4_3_6_lookup_elements,
+            &self.range_check_1_lookup_elements,
             &self.memory_address_to_id_lookup_elements,
             &self.memory_id_to_big_lookup_elements,
             &mut eval,
         );
         ReadBlake2BWord::evaluate(
-            [(input_limb_66_col66.clone()
-                + (blake_twob_round_sigma_output_limb_2_col69.clone() * M31_2.clone()))],
+            [(input_limb_66_col66.clone() + blake_twob_round_sigma_output_limb_2_col69.clone())],
             low_16_bits_low_col107.clone(),
             low_16_bits_high_col108.clone(),
             high_16_bits_low_col109.clone(),
             high_16_bits_high_col110.clone(),
-            low_7_ms_bits_col111.clone(),
-            high_14_ms_bits_col112.clone(),
-            high_5_ms_bits_col113.clone(),
-            message_word_2_id_col114.clone(),
-            low_7_ms_bits_col115.clone(),
-            high_14_ms_bits_col116.clone(),
-            high_5_ms_bits_col117.clone(),
-            blake2b_word_high_id_col118.clone(),
+            u16_0_7_ms_bits_col111.clone(),
+            u16_1_shifted_2_col112.clone(),
+            u16_1_5_ms_bits_col113.clone(),
+            u16_2_shifted_4_col114.clone(),
+            u16_2_3_ms_bits_col115.clone(),
+            u16_3_shifted_6_col116.clone(),
+            u16_3_1_ms_bit_col117.clone(),
+            message_word_2_id_col118.clone(),
             &self.range_check_7_2_5_lookup_elements,
+            &self.range_check_4_3_6_lookup_elements,
+            &self.range_check_1_lookup_elements,
             &self.memory_address_to_id_lookup_elements,
             &self.memory_id_to_big_lookup_elements,
             &mut eval,
         );
         ReadBlake2BWord::evaluate(
-            [(input_limb_66_col66.clone()
-                + (blake_twob_round_sigma_output_limb_3_col70.clone() * M31_2.clone()))],
+            [(input_limb_66_col66.clone() + blake_twob_round_sigma_output_limb_3_col70.clone())],
             low_16_bits_low_col119.clone(),
             low_16_bits_high_col120.clone(),
             high_16_bits_low_col121.clone(),
             high_16_bits_high_col122.clone(),
-            low_7_ms_bits_col123.clone(),
-            high_14_ms_bits_col124.clone(),
-            high_5_ms_bits_col125.clone(),
-            message_word_3_id_col126.clone(),
-            low_7_ms_bits_col127.clone(),
-            high_14_ms_bits_col128.clone(),
-            high_5_ms_bits_col129.clone(),
-            blake2b_word_high_id_col130.clone(),
+            u16_0_7_ms_bits_col123.clone(),
+            u16_1_shifted_2_col124.clone(),
+            u16_1_5_ms_bits_col125.clone(),
+            u16_2_shifted_4_col126.clone(),
+            u16_2_3_ms_bits_col127.clone(),
+            u16_3_shifted_6_col128.clone(),
+            u16_3_1_ms_bit_col129.clone(),
+            message_word_3_id_col130.clone(),
             &self.range_check_7_2_5_lookup_elements,
+            &self.range_check_4_3_6_lookup_elements,
+            &self.range_check_1_lookup_elements,
             &self.memory_address_to_id_lookup_elements,
             &self.memory_id_to_big_lookup_elements,
             &mut eval,
         );
         ReadBlake2BWord::evaluate(
-            [(input_limb_66_col66.clone()
-                + (blake_twob_round_sigma_output_limb_4_col71.clone() * M31_2.clone()))],
+            [(input_limb_66_col66.clone() + blake_twob_round_sigma_output_limb_4_col71.clone())],
             low_16_bits_low_col131.clone(),
             low_16_bits_high_col132.clone(),
             high_16_bits_low_col133.clone(),
             high_16_bits_high_col134.clone(),
-            low_7_ms_bits_col135.clone(),
-            high_14_ms_bits_col136.clone(),
-            high_5_ms_bits_col137.clone(),
-            message_word_4_id_col138.clone(),
-            low_7_ms_bits_col139.clone(),
-            high_14_ms_bits_col140.clone(),
-            high_5_ms_bits_col141.clone(),
-            blake2b_word_high_id_col142.clone(),
+            u16_0_7_ms_bits_col135.clone(),
+            u16_1_shifted_2_col136.clone(),
+            u16_1_5_ms_bits_col137.clone(),
+            u16_2_shifted_4_col138.clone(),
+            u16_2_3_ms_bits_col139.clone(),
+            u16_3_shifted_6_col140.clone(),
+            u16_3_1_ms_bit_col141.clone(),
+            message_word_4_id_col142.clone(),
             &self.range_check_7_2_5_lookup_elements,
+            &self.range_check_4_3_6_lookup_elements,
+            &self.range_check_1_lookup_elements,
             &self.memory_address_to_id_lookup_elements,
             &self.memory_id_to_big_lookup_elements,
             &mut eval,
         );
         ReadBlake2BWord::evaluate(
-            [(input_limb_66_col66.clone()
-                + (blake_twob_round_sigma_output_limb_5_col72.clone() * M31_2.clone()))],
+            [(input_limb_66_col66.clone() + blake_twob_round_sigma_output_limb_5_col72.clone())],
             low_16_bits_low_col143.clone(),
             low_16_bits_high_col144.clone(),
             high_16_bits_low_col145.clone(),
             high_16_bits_high_col146.clone(),
-            low_7_ms_bits_col147.clone(),
-            high_14_ms_bits_col148.clone(),
-            high_5_ms_bits_col149.clone(),
-            message_word_5_id_col150.clone(),
-            low_7_ms_bits_col151.clone(),
-            high_14_ms_bits_col152.clone(),
-            high_5_ms_bits_col153.clone(),
-            blake2b_word_high_id_col154.clone(),
+            u16_0_7_ms_bits_col147.clone(),
+            u16_1_shifted_2_col148.clone(),
+            u16_1_5_ms_bits_col149.clone(),
+            u16_2_shifted_4_col150.clone(),
+            u16_2_3_ms_bits_col151.clone(),
+            u16_3_shifted_6_col152.clone(),
+            u16_3_1_ms_bit_col153.clone(),
+            message_word_5_id_col154.clone(),
             &self.range_check_7_2_5_lookup_elements,
+            &self.range_check_4_3_6_lookup_elements,
+            &self.range_check_1_lookup_elements,
             &self.memory_address_to_id_lookup_elements,
             &self.memory_id_to_big_lookup_elements,
             &mut eval,
         );
         ReadBlake2BWord::evaluate(
-            [(input_limb_66_col66.clone()
-                + (blake_twob_round_sigma_output_limb_6_col73.clone() * M31_2.clone()))],
+            [(input_limb_66_col66.clone() + blake_twob_round_sigma_output_limb_6_col73.clone())],
             low_16_bits_low_col155.clone(),
             low_16_bits_high_col156.clone(),
             high_16_bits_low_col157.clone(),
             high_16_bits_high_col158.clone(),
-            low_7_ms_bits_col159.clone(),
-            high_14_ms_bits_col160.clone(),
-            high_5_ms_bits_col161.clone(),
-            message_word_6_id_col162.clone(),
-            low_7_ms_bits_col163.clone(),
-            high_14_ms_bits_col164.clone(),
-            high_5_ms_bits_col165.clone(),
-            blake2b_word_high_id_col166.clone(),
+            u16_0_7_ms_bits_col159.clone(),
+            u16_1_shifted_2_col160.clone(),
+            u16_1_5_ms_bits_col161.clone(),
+            u16_2_shifted_4_col162.clone(),
+            u16_2_3_ms_bits_col163.clone(),
+            u16_3_shifted_6_col164.clone(),
+            u16_3_1_ms_bit_col165.clone(),
+            message_word_6_id_col166.clone(),
             &self.range_check_7_2_5_lookup_elements,
+            &self.range_check_4_3_6_lookup_elements,
+            &self.range_check_1_lookup_elements,
             &self.memory_address_to_id_lookup_elements,
             &self.memory_id_to_big_lookup_elements,
             &mut eval,
         );
         ReadBlake2BWord::evaluate(
-            [(input_limb_66_col66.clone()
-                + (blake_twob_round_sigma_output_limb_7_col74.clone() * M31_2.clone()))],
+            [(input_limb_66_col66.clone() + blake_twob_round_sigma_output_limb_7_col74.clone())],
             low_16_bits_low_col167.clone(),
             low_16_bits_high_col168.clone(),
             high_16_bits_low_col169.clone(),
             high_16_bits_high_col170.clone(),
-            low_7_ms_bits_col171.clone(),
-            high_14_ms_bits_col172.clone(),
-            high_5_ms_bits_col173.clone(),
-            message_word_7_id_col174.clone(),
-            low_7_ms_bits_col175.clone(),
-            high_14_ms_bits_col176.clone(),
-            high_5_ms_bits_col177.clone(),
-            blake2b_word_high_id_col178.clone(),
+            u16_0_7_ms_bits_col171.clone(),
+            u16_1_shifted_2_col172.clone(),
+            u16_1_5_ms_bits_col173.clone(),
+            u16_2_shifted_4_col174.clone(),
+            u16_2_3_ms_bits_col175.clone(),
+            u16_3_shifted_6_col176.clone(),
+            u16_3_1_ms_bit_col177.clone(),
+            message_word_7_id_col178.clone(),
             &self.range_check_7_2_5_lookup_elements,
+            &self.range_check_4_3_6_lookup_elements,
+            &self.range_check_1_lookup_elements,
             &self.memory_address_to_id_lookup_elements,
             &self.memory_id_to_big_lookup_elements,
             &mut eval,
         );
         ReadBlake2BWord::evaluate(
-            [(input_limb_66_col66.clone()
-                + (blake_twob_round_sigma_output_limb_8_col75.clone() * M31_2.clone()))],
+            [(input_limb_66_col66.clone() + blake_twob_round_sigma_output_limb_8_col75.clone())],
             low_16_bits_low_col179.clone(),
             low_16_bits_high_col180.clone(),
             high_16_bits_low_col181.clone(),
             high_16_bits_high_col182.clone(),
-            low_7_ms_bits_col183.clone(),
-            high_14_ms_bits_col184.clone(),
-            high_5_ms_bits_col185.clone(),
-            message_word_8_id_col186.clone(),
-            low_7_ms_bits_col187.clone(),
-            high_14_ms_bits_col188.clone(),
-            high_5_ms_bits_col189.clone(),
-            blake2b_word_high_id_col190.clone(),
+            u16_0_7_ms_bits_col183.clone(),
+            u16_1_shifted_2_col184.clone(),
+            u16_1_5_ms_bits_col185.clone(),
+            u16_2_shifted_4_col186.clone(),
+            u16_2_3_ms_bits_col187.clone(),
+            u16_3_shifted_6_col188.clone(),
+            u16_3_1_ms_bit_col189.clone(),
+            message_word_8_id_col190.clone(),
             &self.range_check_7_2_5_lookup_elements,
+            &self.range_check_4_3_6_lookup_elements,
+            &self.range_check_1_lookup_elements,
             &self.memory_address_to_id_lookup_elements,
             &self.memory_id_to_big_lookup_elements,
             &mut eval,
         );
         ReadBlake2BWord::evaluate(
-            [(input_limb_66_col66.clone()
-                + (blake_twob_round_sigma_output_limb_9_col76.clone() * M31_2.clone()))],
+            [(input_limb_66_col66.clone() + blake_twob_round_sigma_output_limb_9_col76.clone())],
             low_16_bits_low_col191.clone(),
             low_16_bits_high_col192.clone(),
             high_16_bits_low_col193.clone(),
             high_16_bits_high_col194.clone(),
-            low_7_ms_bits_col195.clone(),
-            high_14_ms_bits_col196.clone(),
-            high_5_ms_bits_col197.clone(),
-            message_word_9_id_col198.clone(),
-            low_7_ms_bits_col199.clone(),
-            high_14_ms_bits_col200.clone(),
-            high_5_ms_bits_col201.clone(),
-            blake2b_word_high_id_col202.clone(),
+            u16_0_7_ms_bits_col195.clone(),
+            u16_1_shifted_2_col196.clone(),
+            u16_1_5_ms_bits_col197.clone(),
+            u16_2_shifted_4_col198.clone(),
+            u16_2_3_ms_bits_col199.clone(),
+            u16_3_shifted_6_col200.clone(),
+            u16_3_1_ms_bit_col201.clone(),
+            message_word_9_id_col202.clone(),
             &self.range_check_7_2_5_lookup_elements,
+            &self.range_check_4_3_6_lookup_elements,
+            &self.range_check_1_lookup_elements,
             &self.memory_address_to_id_lookup_elements,
             &self.memory_id_to_big_lookup_elements,
             &mut eval,
         );
         ReadBlake2BWord::evaluate(
-            [(input_limb_66_col66.clone()
-                + (blake_twob_round_sigma_output_limb_10_col77.clone() * M31_2.clone()))],
+            [(input_limb_66_col66.clone() + blake_twob_round_sigma_output_limb_10_col77.clone())],
             low_16_bits_low_col203.clone(),
             low_16_bits_high_col204.clone(),
             high_16_bits_low_col205.clone(),
             high_16_bits_high_col206.clone(),
-            low_7_ms_bits_col207.clone(),
-            high_14_ms_bits_col208.clone(),
-            high_5_ms_bits_col209.clone(),
-            message_word_10_id_col210.clone(),
-            low_7_ms_bits_col211.clone(),
-            high_14_ms_bits_col212.clone(),
-            high_5_ms_bits_col213.clone(),
-            blake2b_word_high_id_col214.clone(),
+            u16_0_7_ms_bits_col207.clone(),
+            u16_1_shifted_2_col208.clone(),
+            u16_1_5_ms_bits_col209.clone(),
+            u16_2_shifted_4_col210.clone(),
+            u16_2_3_ms_bits_col211.clone(),
+            u16_3_shifted_6_col212.clone(),
+            u16_3_1_ms_bit_col213.clone(),
+            message_word_10_id_col214.clone(),
             &self.range_check_7_2_5_lookup_elements,
+            &self.range_check_4_3_6_lookup_elements,
+            &self.range_check_1_lookup_elements,
             &self.memory_address_to_id_lookup_elements,
             &self.memory_id_to_big_lookup_elements,
             &mut eval,
         );
         ReadBlake2BWord::evaluate(
-            [(input_limb_66_col66.clone()
-                + (blake_twob_round_sigma_output_limb_11_col78.clone() * M31_2.clone()))],
+            [(input_limb_66_col66.clone() + blake_twob_round_sigma_output_limb_11_col78.clone())],
             low_16_bits_low_col215.clone(),
             low_16_bits_high_col216.clone(),
             high_16_bits_low_col217.clone(),
             high_16_bits_high_col218.clone(),
-            low_7_ms_bits_col219.clone(),
-            high_14_ms_bits_col220.clone(),
-            high_5_ms_bits_col221.clone(),
-            message_word_11_id_col222.clone(),
-            low_7_ms_bits_col223.clone(),
-            high_14_ms_bits_col224.clone(),
-            high_5_ms_bits_col225.clone(),
-            blake2b_word_high_id_col226.clone(),
+            u16_0_7_ms_bits_col219.clone(),
+            u16_1_shifted_2_col220.clone(),
+            u16_1_5_ms_bits_col221.clone(),
+            u16_2_shifted_4_col222.clone(),
+            u16_2_3_ms_bits_col223.clone(),
+            u16_3_shifted_6_col224.clone(),
+            u16_3_1_ms_bit_col225.clone(),
+            message_word_11_id_col226.clone(),
             &self.range_check_7_2_5_lookup_elements,
+            &self.range_check_4_3_6_lookup_elements,
+            &self.range_check_1_lookup_elements,
             &self.memory_address_to_id_lookup_elements,
             &self.memory_id_to_big_lookup_elements,
             &mut eval,
         );
         ReadBlake2BWord::evaluate(
-            [(input_limb_66_col66.clone()
-                + (blake_twob_round_sigma_output_limb_12_col79.clone() * M31_2.clone()))],
+            [(input_limb_66_col66.clone() + blake_twob_round_sigma_output_limb_12_col79.clone())],
             low_16_bits_low_col227.clone(),
             low_16_bits_high_col228.clone(),
             high_16_bits_low_col229.clone(),
             high_16_bits_high_col230.clone(),
-            low_7_ms_bits_col231.clone(),
-            high_14_ms_bits_col232.clone(),
-            high_5_ms_bits_col233.clone(),
-            message_word_12_id_col234.clone(),
-            low_7_ms_bits_col235.clone(),
-            high_14_ms_bits_col236.clone(),
-            high_5_ms_bits_col237.clone(),
-            blake2b_word_high_id_col238.clone(),
+            u16_0_7_ms_bits_col231.clone(),
+            u16_1_shifted_2_col232.clone(),
+            u16_1_5_ms_bits_col233.clone(),
+            u16_2_shifted_4_col234.clone(),
+            u16_2_3_ms_bits_col235.clone(),
+            u16_3_shifted_6_col236.clone(),
+            u16_3_1_ms_bit_col237.clone(),
+            message_word_12_id_col238.clone(),
             &self.range_check_7_2_5_lookup_elements,
+            &self.range_check_4_3_6_lookup_elements,
+            &self.range_check_1_lookup_elements,
             &self.memory_address_to_id_lookup_elements,
             &self.memory_id_to_big_lookup_elements,
             &mut eval,
         );
         ReadBlake2BWord::evaluate(
-            [(input_limb_66_col66.clone()
-                + (blake_twob_round_sigma_output_limb_13_col80.clone() * M31_2.clone()))],
+            [(input_limb_66_col66.clone() + blake_twob_round_sigma_output_limb_13_col80.clone())],
             low_16_bits_low_col239.clone(),
             low_16_bits_high_col240.clone(),
             high_16_bits_low_col241.clone(),
             high_16_bits_high_col242.clone(),
-            low_7_ms_bits_col243.clone(),
-            high_14_ms_bits_col244.clone(),
-            high_5_ms_bits_col245.clone(),
-            message_word_13_id_col246.clone(),
-            low_7_ms_bits_col247.clone(),
-            high_14_ms_bits_col248.clone(),
-            high_5_ms_bits_col249.clone(),
-            blake2b_word_high_id_col250.clone(),
+            u16_0_7_ms_bits_col243.clone(),
+            u16_1_shifted_2_col244.clone(),
+            u16_1_5_ms_bits_col245.clone(),
+            u16_2_shifted_4_col246.clone(),
+            u16_2_3_ms_bits_col247.clone(),
+            u16_3_shifted_6_col248.clone(),
+            u16_3_1_ms_bit_col249.clone(),
+            message_word_13_id_col250.clone(),
             &self.range_check_7_2_5_lookup_elements,
+            &self.range_check_4_3_6_lookup_elements,
+            &self.range_check_1_lookup_elements,
             &self.memory_address_to_id_lookup_elements,
             &self.memory_id_to_big_lookup_elements,
             &mut eval,
         );
         ReadBlake2BWord::evaluate(
-            [(input_limb_66_col66.clone()
-                + (blake_twob_round_sigma_output_limb_14_col81.clone() * M31_2.clone()))],
+            [(input_limb_66_col66.clone() + blake_twob_round_sigma_output_limb_14_col81.clone())],
             low_16_bits_low_col251.clone(),
             low_16_bits_high_col252.clone(),
             high_16_bits_low_col253.clone(),
             high_16_bits_high_col254.clone(),
-            low_7_ms_bits_col255.clone(),
-            high_14_ms_bits_col256.clone(),
-            high_5_ms_bits_col257.clone(),
-            message_word_14_id_col258.clone(),
-            low_7_ms_bits_col259.clone(),
-            high_14_ms_bits_col260.clone(),
-            high_5_ms_bits_col261.clone(),
-            blake2b_word_high_id_col262.clone(),
+            u16_0_7_ms_bits_col255.clone(),
+            u16_1_shifted_2_col256.clone(),
+            u16_1_5_ms_bits_col257.clone(),
+            u16_2_shifted_4_col258.clone(),
+            u16_2_3_ms_bits_col259.clone(),
+            u16_3_shifted_6_col260.clone(),
+            u16_3_1_ms_bit_col261.clone(),
+            message_word_14_id_col262.clone(),
             &self.range_check_7_2_5_lookup_elements,
+            &self.range_check_4_3_6_lookup_elements,
+            &self.range_check_1_lookup_elements,
             &self.memory_address_to_id_lookup_elements,
             &self.memory_id_to_big_lookup_elements,
             &mut eval,
         );
         ReadBlake2BWord::evaluate(
-            [(input_limb_66_col66.clone()
-                + (blake_twob_round_sigma_output_limb_15_col82.clone() * M31_2.clone()))],
+            [(input_limb_66_col66.clone() + blake_twob_round_sigma_output_limb_15_col82.clone())],
             low_16_bits_low_col263.clone(),
             low_16_bits_high_col264.clone(),
             high_16_bits_low_col265.clone(),
             high_16_bits_high_col266.clone(),
-            low_7_ms_bits_col267.clone(),
-            high_14_ms_bits_col268.clone(),
-            high_5_ms_bits_col269.clone(),
-            message_word_15_id_col270.clone(),
-            low_7_ms_bits_col271.clone(),
-            high_14_ms_bits_col272.clone(),
-            high_5_ms_bits_col273.clone(),
-            blake2b_word_high_id_col274.clone(),
+            u16_0_7_ms_bits_col267.clone(),
+            u16_1_shifted_2_col268.clone(),
+            u16_1_5_ms_bits_col269.clone(),
+            u16_2_shifted_4_col270.clone(),
+            u16_2_3_ms_bits_col271.clone(),
+            u16_3_shifted_6_col272.clone(),
+            u16_3_1_ms_bit_col273.clone(),
+            message_word_15_id_col274.clone(),
             &self.range_check_7_2_5_lookup_elements,
+            &self.range_check_4_3_6_lookup_elements,
+            &self.range_check_1_lookup_elements,
             &self.memory_address_to_id_lookup_elements,
             &self.memory_id_to_big_lookup_elements,
             &mut eval,
@@ -1382,6 +1407,8 @@ mod tests {
             claim: Claim { log_size: 4 },
             blake_twob_round_sigma_lookup_elements: relations::BlakeTwobRoundSigma::dummy(),
             range_check_7_2_5_lookup_elements: relations::RangeCheck_7_2_5::dummy(),
+            range_check_4_3_6_lookup_elements: relations::RangeCheck_4_3_6::dummy(),
+            range_check_1_lookup_elements: relations::RangeCheck_1::dummy(),
             memory_address_to_id_lookup_elements: relations::MemoryAddressToId::dummy(),
             memory_id_to_big_lookup_elements: relations::MemoryIdToBig::dummy(),
             blake_twob_g_lookup_elements: relations::BlakeTwobG::dummy(),

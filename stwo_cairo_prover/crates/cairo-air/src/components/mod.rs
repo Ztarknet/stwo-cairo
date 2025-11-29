@@ -107,4 +107,6 @@ pub mod blake_2_b_compress_opcode_b4180;
 pub mod blake_twob_g;
 pub mod blake_twob_round;
 pub mod blake_twob_round_sigma;
+pub mod range_check_1;
+pub mod range_check_4_3_6;
 pub mod triple_xor_64;

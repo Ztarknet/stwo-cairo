@@ -1,3 +1,5 @@
+// This file was created by the AIR team.
+
 #![allow(unused_parens)]
 #![allow(dead_code)]
 use std::simd::u32x16;
@@ -69,8 +71,8 @@ impl InteractionClaimGenerator {
         let mut logup_gen = LogupTraceGenerator::new(LOG_SIZE);
 
         let mults = <_ as Into<PackedQM31>>::into(self.lookup_data.mults[0]);
-        // Blake2b has 12 rounds (indices 0-11), padded to 16
-        let sigmas = PackedBlake2bRoundSigma::deduce_output(unsafe {
+        // Generate sigma permutation for each round (0-11 for Blake2b, padded to 16)
+        let sigmas = PackedBlakeTwobRoundSigma::deduce_output(unsafe {
             PackedM31::from_simd_unchecked(u32x16::from_array([
                 0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 0, 0, 0, 0,
             ]))

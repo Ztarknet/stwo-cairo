@@ -1,4 +1,4 @@
-// AIR version 06fcd3d7
+// AIR version 06fcd3d7-dirty
 use stwo_verifier_core::fields::m31::M31;
 pub const ADD_AP_OPCODE_SAMPLE_EVAL_RESULT: [M31; 4] = [
     M31 { inner: 243099712 }, M31 { inner: 2111907600 }, M31 { inner: 156811844 },
@@ -33,8 +33,8 @@ pub const BITWISE_BUILTIN_SAMPLE_EVAL_RESULT: [M31; 4] = [
     M31 { inner: 33289382 },
 ];
 pub const BLAKE_2_B_COMPRESS_OPCODE_B_4180_SAMPLE_EVAL_RESULT: [M31; 4] = [
-    M31 { inner: 621587802 }, M31 { inner: 550301365 }, M31 { inner: 1251681757 },
-    M31 { inner: 323908420 },
+    M31 { inner: 1817411167 }, M31 { inner: 87450029 }, M31 { inner: 117940662 },
+    M31 { inner: 1385380927 },
 ];
 pub const BLAKE_COMPRESS_OPCODE_SAMPLE_EVAL_RESULT: [M31; 4] = [
     M31 { inner: 653912019 }, M31 { inner: 317837056 }, M31 { inner: 1946146580 },
@@ -57,8 +57,8 @@ pub const BLAKE_TWOB_G_SAMPLE_EVAL_RESULT: [M31; 4] = [
     M31 { inner: 1805428050 },
 ];
 pub const BLAKE_TWOB_ROUND_SAMPLE_EVAL_RESULT: [M31; 4] = [
-    M31 { inner: 581810322 }, M31 { inner: 1252325568 }, M31 { inner: 1632910256 },
-    M31 { inner: 1332875091 },
+    M31 { inner: 614197345 }, M31 { inner: 1562159816 }, M31 { inner: 2104124279 },
+    M31 { inner: 1177555290 },
 ];
 pub const BLAKE_TWOB_ROUND_SIGMA_SAMPLE_EVAL_RESULT: [M31; 4] = [
     M31 { inner: 148141370 }, M31 { inner: 1340228237 }, M31 { inner: 1100961614 },
@@ -180,6 +180,10 @@ pub const RANGE_CHECK_18_SAMPLE_EVAL_RESULT: [M31; 4] = [
     M31 { inner: 256315367 }, M31 { inner: 75815292 }, M31 { inner: 930151522 },
     M31 { inner: 563282782 },
 ];
+pub const RANGE_CHECK_1_SAMPLE_EVAL_RESULT: [M31; 4] = [
+    M31 { inner: 750507853 }, M31 { inner: 2063497635 }, M31 { inner: 1130405316 },
+    M31 { inner: 1832971973 },
+];
 pub const RANGE_CHECK_20_B_SAMPLE_EVAL_RESULT: [M31; 4] = [
     M31 { inner: 319250408 }, M31 { inner: 775229145 }, M31 { inner: 128867870 },
     M31 { inner: 1058552899 },
@@ -223,6 +227,10 @@ pub const RANGE_CHECK_3_3_3_3_3_SAMPLE_EVAL_RESULT: [M31; 4] = [
 pub const RANGE_CHECK_3_6_6_3_SAMPLE_EVAL_RESULT: [M31; 4] = [
     M31 { inner: 723131203 }, M31 { inner: 940125732 }, M31 { inner: 701386506 },
     M31 { inner: 1587612682 },
+];
+pub const RANGE_CHECK_4_3_6_SAMPLE_EVAL_RESULT: [M31; 4] = [
+    M31 { inner: 1037089253 }, M31 { inner: 956845834 }, M31 { inner: 285784693 },
+    M31 { inner: 393334284 },
 ];
 pub const RANGE_CHECK_4_3_SAMPLE_EVAL_RESULT: [M31; 4] = [
     M31 { inner: 1268071267 }, M31 { inner: 1006777650 }, M31 { inner: 1146712730 },

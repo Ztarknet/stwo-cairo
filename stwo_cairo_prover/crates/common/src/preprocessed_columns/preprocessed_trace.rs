@@ -96,6 +96,10 @@ fn gen_range_check_columns() -> Vec<Box<dyn PreProcessedColumn>> {
     // RangeCheck_4_3.
     let range_check_4_3_col_0 = RangeCheck::new([4, 3], 0);
     let range_check_4_3_col_1 = RangeCheck::new([4, 3], 1);
+    // RangeCheck_4_3_6.
+    let range_check_4_3_6_col_0 = RangeCheck::new([4, 3, 6], 0);
+    let range_check_4_3_6_col_1 = RangeCheck::new([4, 3, 6], 1);
+    let range_check_4_3_6_col_2 = RangeCheck::new([4, 3, 6], 2);
     // RangeCheck_4_4.
     let range_check_4_4_col_0 = RangeCheck::new([4, 4], 0);
     let range_check_4_4_col_1 = RangeCheck::new([4, 4], 1);
@@ -129,6 +133,9 @@ fn gen_range_check_columns() -> Vec<Box<dyn PreProcessedColumn>> {
     vec![
         Box::new(range_check_4_3_col_0),
         Box::new(range_check_4_3_col_1),
+        Box::new(range_check_4_3_6_col_0),
+        Box::new(range_check_4_3_6_col_1),
+        Box::new(range_check_4_3_6_col_2),
         Box::new(range_check_4_4_col_0),
         Box::new(range_check_4_4_col_1),
         Box::new(range_check_5_4_col_0),

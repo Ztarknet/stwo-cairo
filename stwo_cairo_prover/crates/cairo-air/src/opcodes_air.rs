@@ -14,8 +14,8 @@ use super::components::display_components;
 use crate::air::{accumulate_relation_uses, RelationUsesDict};
 use crate::components::{
     add_ap_opcode, add_opcode, add_opcode_small, assert_eq_opcode, assert_eq_opcode_double_deref,
-    assert_eq_opcode_imm, blake_compress_opcode, call_opcode_abs, call_opcode_rel_imm,
-    generic_opcode, jnz_opcode_non_taken, jnz_opcode_taken, jump_opcode_abs,
+    assert_eq_opcode_imm, blake_2_b_compress_opcode_b4180, blake_compress_opcode, call_opcode_abs,
+    call_opcode_rel_imm, generic_opcode, jnz_opcode_non_taken, jnz_opcode_taken, jump_opcode_abs,
     jump_opcode_double_deref, jump_opcode_rel, jump_opcode_rel_imm, mul_opcode, mul_opcode_small,
     qm_31_add_mul_opcode, ret_opcode,
 };
@@ -29,6 +29,7 @@ pub struct OpcodeClaim {
     pub assert_eq_imm: Vec<assert_eq_opcode_imm::Claim>,
     pub assert_eq_double_deref: Vec<assert_eq_opcode_double_deref::Claim>,
     pub blake: Vec<blake_compress_opcode::Claim>,
+    pub blake2b: Vec<blake_2_b_compress_opcode_b4180::Claim>,
     pub call: Vec<call_opcode_abs::Claim>,
     pub call_rel_imm: Vec<call_opcode_rel_imm::Claim>,
     pub generic: Vec<generic_opcode::Claim>,
@@ -60,6 +61,7 @@ impl OpcodeClaim {
         mix_component_vector!(assert_eq_imm);
         mix_component_vector!(assert_eq_double_deref);
         mix_component_vector!(blake);
+        mix_component_vector!(blake2b);
         mix_component_vector!(call);
         mix_component_vector!(call_rel_imm);
         mix_component_vector!(generic);
@@ -84,6 +86,7 @@ impl OpcodeClaim {
             self.assert_eq_imm.iter().map(|c| c.log_sizes()),
             self.assert_eq_double_deref.iter().map(|c| c.log_sizes()),
             self.blake.iter().map(|c| c.log_sizes()),
+            self.blake2b.iter().map(|c| c.log_sizes()),
             self.call.iter().map(|c| c.log_sizes()),
             self.call_rel_imm.iter().map(|c| c.log_sizes()),
             self.generic.iter().map(|c| c.log_sizes()),
@@ -109,6 +112,7 @@ impl OpcodeClaim {
             assert_eq_imm,
             assert_eq_double_deref,
             blake,
+            blake2b,
             call,
             call_rel_imm,
             generic,
@@ -143,6 +147,7 @@ impl OpcodeClaim {
         relation_uses!(assert_eq_imm, assert_eq_opcode_imm);
         relation_uses!(assert_eq_double_deref, assert_eq_opcode_double_deref);
         relation_uses!(blake, blake_compress_opcode);
+        relation_uses!(blake2b, blake_2_b_compress_opcode_b4180);
         relation_uses!(call, call_opcode_abs);
         relation_uses!(call_rel_imm, call_opcode_rel_imm);
         relation_uses!(generic, generic_opcode);
@@ -168,6 +173,7 @@ pub struct OpcodeInteractionClaim {
     pub assert_eq_imm: Vec<assert_eq_opcode_imm::InteractionClaim>,
     pub assert_eq_double_deref: Vec<assert_eq_opcode_double_deref::InteractionClaim>,
     pub blake: Vec<blake_compress_opcode::InteractionClaim>,
+    pub blake2b: Vec<blake_2_b_compress_opcode_b4180::InteractionClaim>,
     pub call: Vec<call_opcode_abs::InteractionClaim>,
     pub call_rel_imm: Vec<call_opcode_rel_imm::InteractionClaim>,
     pub generic: Vec<generic_opcode::InteractionClaim>,
@@ -193,6 +199,7 @@ impl OpcodeInteractionClaim {
             .iter()
             .for_each(|c| c.mix_into(channel));
         self.blake.iter().for_each(|c| c.mix_into(channel));
+        self.blake2b.iter().for_each(|c| c.mix_into(channel));
         self.call.iter().for_each(|c| c.mix_into(channel));
         self.call_rel_imm.iter().for_each(|c| c.mix_into(channel));
         self.generic.iter().for_each(|c| c.mix_into(channel));
@@ -231,6 +238,9 @@ impl OpcodeInteractionClaim {
             sum += interaction_claim.claimed_sum;
         }
         for interaction_claim in &self.blake {
+            sum += interaction_claim.claimed_sum;
+        }
+        for interaction_claim in &self.blake2b {
             sum += interaction_claim.claimed_sum;
         }
         for interaction_claim in &self.call {
@@ -284,6 +294,7 @@ pub struct OpcodeComponents {
     pub assert_eq_imm: Vec<assert_eq_opcode_imm::Component>,
     pub assert_eq_double_deref: Vec<assert_eq_opcode_double_deref::Component>,
     pub blake: Vec<blake_compress_opcode::Component>,
+    pub blake2b: Vec<blake_2_b_compress_opcode_b4180::Component>,
     pub call: Vec<call_opcode_abs::Component>,
     pub call_rel_imm: Vec<call_opcode_rel_imm::Component>,
     pub generic: Vec<generic_opcode::Component>,
@@ -479,6 +490,49 @@ impl OpcodeComponents {
                         verify_instruction_lookup_elements: interaction_elements
                             .verify_instruction
                             .clone(),
+                    },
+                    interaction_claim.claimed_sum,
+                )
+            })
+            .collect_vec();
+        let blake2b_components = claim
+            .blake2b
+            .iter()
+            .zip(interaction_claim.blake2b.iter())
+            .map(|(&claim, &interaction_claim)| {
+                blake_2_b_compress_opcode_b4180::Component::new(
+                    tree_span_provider,
+                    blake_2_b_compress_opcode_b4180::Eval {
+                        claim,
+                        verify_instruction_lookup_elements: interaction_elements
+                            .verify_instruction
+                            .clone(),
+                        memory_address_to_id_lookup_elements: interaction_elements
+                            .memory_address_to_id
+                            .clone(),
+                        memory_id_to_big_lookup_elements: interaction_elements
+                            .memory_id_to_value
+                            .clone(),
+                        range_check_7_2_5_lookup_elements: interaction_elements
+                            .range_checks
+                            .rc_7_2_5
+                            .clone(),
+                        range_check_4_3_6_lookup_elements: interaction_elements
+                            .range_checks
+                            .rc_4_3_6
+                            .clone(),
+                        range_check_1_lookup_elements: interaction_elements
+                            .range_checks
+                            .rc_1
+                            .clone(),
+                        verify_bitwise_xor_8_lookup_elements: interaction_elements
+                            .verify_bitwise_xor_8
+                            .clone(),
+                        blake_twob_round_lookup_elements: interaction_elements
+                            .blake_twob_round
+                            .clone(),
+                        triple_xor_64_lookup_elements: interaction_elements.triple_xor_64.clone(),
+                        opcodes_lookup_elements: interaction_elements.opcodes.clone(),
                     },
                     interaction_claim.claimed_sum,
                 )
@@ -916,6 +970,7 @@ impl OpcodeComponents {
             assert_eq_imm: assert_eq_imm_components,
             assert_eq_double_deref: assert_eq_double_deref_components,
             blake: blake_components,
+            blake2b: blake2b_components,
             call: call_components,
             call_rel_imm: call_rel_imm_components,
             generic: generic_components,
@@ -966,6 +1021,11 @@ impl OpcodeComponents {
         );
         vec.extend(
             self.blake
+                .iter()
+                .map(|component| component as &dyn ComponentProver<SimdBackend>),
+        );
+        vec.extend(
+            self.blake2b
                 .iter()
                 .map(|component| component as &dyn ComponentProver<SimdBackend>),
         );
@@ -1054,6 +1114,8 @@ impl std::fmt::Display for OpcodeComponents {
         writeln!(f, "{}", display_components(&self.assert_eq_double_deref))?;
         writeln!(f, "blake:")?;
         writeln!(f, "{}", display_components(&self.blake))?;
+        writeln!(f, "blake2b:")?;
+        writeln!(f, "{}", display_components(&self.blake2b))?;
         writeln!(f, "call:")?;
         writeln!(f, "{}", display_components(&self.call))?;
         writeln!(f, "call_rel_imm:")?;

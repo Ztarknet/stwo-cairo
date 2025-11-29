@@ -21,7 +21,9 @@ macro_rules! range_check_prover {
             impl ClaimGenerator {
                 #[allow(clippy::new_without_default)]
                 pub fn new() -> Self {
-                    let length = 1 << (RANGES.iter().sum::<u32>()) as usize;
+                    // Ensure minimum size for SIMD compatibility
+                    let log_size = std::cmp::max(RANGES.iter().sum::<u32>(), LOG_N_LANES as u32);
+                    let length = 1 << log_size as usize;
                     let multiplicities = AtomicMultiplicityColumn::new(length);
 
                     Self {
@@ -30,7 +32,8 @@ macro_rules! range_check_prover {
                 }
 
                 fn log_size(&self) -> u32 {
-                    RANGES.iter().sum()
+                    // Ensure minimum log_size for SIMD compatibility (N_LANES = 16, LOG_N_LANES = 4)
+                    std::cmp::max(RANGES.iter().sum(), LOG_N_LANES as u32)
                 }
 
                 pub fn add_inputs(&self, inputs: &[[M31; N_RANGES]]) {
@@ -100,7 +103,8 @@ macro_rules! range_check_prover {
                     tree_builder: &mut impl TreeBuilder<SimdBackend>,
                     lookup_elements: &relations::$name_upper,
                 ) -> InteractionClaim {
-                    let log_size = RANGES.iter().sum::<u32>();
+                    // Ensure minimum log_size for SIMD compatibility
+                    let log_size = std::cmp::max(RANGES.iter().sum::<u32>(), LOG_N_LANES as u32);
                     let mut logup_gen = LogupTraceGenerator::new(log_size);
                     let mut col_gen = logup_gen.new_col();
 
@@ -152,6 +156,7 @@ macro_rules! generate_range_check_witness {
 }
 
 pub mod range_check_trace_generators {
+    generate_range_check_witness!([1]);
     generate_range_check_witness!([6]);
     generate_range_check_witness!([8]);
     generate_range_check_witness!([11]);
@@ -167,6 +172,7 @@ pub mod range_check_trace_generators {
     generate_range_check_witness!([20], g, G);
     generate_range_check_witness!([20], h, H);
     generate_range_check_witness!([4, 3]);
+    generate_range_check_witness!([4, 3, 6]);
     generate_range_check_witness!([4, 4]);
     generate_range_check_witness!([5, 4]);
     generate_range_check_witness!([9, 9]);

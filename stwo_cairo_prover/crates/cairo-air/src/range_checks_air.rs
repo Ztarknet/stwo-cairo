@@ -9,18 +9,19 @@ use stwo_cairo_serialize::{CairoDeserialize, CairoSerialize};
 use stwo_constraint_framework::TraceLocationAllocator;
 
 use crate::components::{
-    indented_component_display, range_check_11, range_check_12, range_check_18, range_check_18_b,
-    range_check_20, range_check_20_b, range_check_20_c, range_check_20_d, range_check_20_e,
-    range_check_20_f, range_check_20_g, range_check_20_h, range_check_3_3_3_3_3,
-    range_check_3_6_6_3, range_check_4_3, range_check_4_4, range_check_4_4_4_4, range_check_5_4,
-    range_check_6, range_check_7_2_5, range_check_8, range_check_9_9, range_check_9_9_b,
-    range_check_9_9_c, range_check_9_9_d, range_check_9_9_e, range_check_9_9_f, range_check_9_9_g,
-    range_check_9_9_h,
+    indented_component_display, range_check_1, range_check_11, range_check_12, range_check_18,
+    range_check_18_b, range_check_20, range_check_20_b, range_check_20_c, range_check_20_d,
+    range_check_20_e, range_check_20_f, range_check_20_g, range_check_20_h, range_check_3_3_3_3_3,
+    range_check_3_6_6_3, range_check_4_3, range_check_4_3_6, range_check_4_4, range_check_4_4_4_4,
+    range_check_5_4, range_check_6, range_check_7_2_5, range_check_8, range_check_9_9,
+    range_check_9_9_b, range_check_9_9_c, range_check_9_9_d, range_check_9_9_e, range_check_9_9_f,
+    range_check_9_9_g, range_check_9_9_h,
 };
 use crate::relations;
 
 #[derive(Serialize, Deserialize, CairoSerialize, CairoDeserialize)]
 pub struct RangeChecksClaim {
+    pub rc_1: range_check_1::Claim,
     pub rc_6: range_check_6::Claim,
     pub rc_8: range_check_8::Claim,
     pub rc_11: range_check_11::Claim,
@@ -36,6 +37,7 @@ pub struct RangeChecksClaim {
     pub rc_20_g: range_check_20_g::Claim,
     pub rc_20_h: range_check_20_h::Claim,
     pub rc_4_3: range_check_4_3::Claim,
+    pub rc_4_3_6: range_check_4_3_6::Claim,
     pub rc_4_4: range_check_4_4::Claim,
     pub rc_5_4: range_check_5_4::Claim,
     pub rc_9_9: range_check_9_9::Claim,
@@ -53,6 +55,7 @@ pub struct RangeChecksClaim {
 }
 impl RangeChecksClaim {
     pub fn mix_into(&self, channel: &mut impl Channel) {
+        self.rc_1.mix_into(channel);
         self.rc_6.mix_into(channel);
         self.rc_8.mix_into(channel);
         self.rc_11.mix_into(channel);
@@ -68,6 +71,7 @@ impl RangeChecksClaim {
         self.rc_20_g.mix_into(channel);
         self.rc_20_h.mix_into(channel);
         self.rc_4_3.mix_into(channel);
+        self.rc_4_3_6.mix_into(channel);
         self.rc_4_4.mix_into(channel);
         self.rc_5_4.mix_into(channel);
         self.rc_9_9.mix_into(channel);
@@ -87,6 +91,7 @@ impl RangeChecksClaim {
     pub fn log_sizes(&self) -> TreeVec<Vec<u32>> {
         TreeVec::concat_cols(
             vec![
+                self.rc_1.log_sizes(),
                 self.rc_6.log_sizes(),
                 self.rc_8.log_sizes(),
                 self.rc_11.log_sizes(),
@@ -102,6 +107,7 @@ impl RangeChecksClaim {
                 self.rc_20_g.log_sizes(),
                 self.rc_20_h.log_sizes(),
                 self.rc_4_3.log_sizes(),
+                self.rc_4_3_6.log_sizes(),
                 self.rc_4_4.log_sizes(),
                 self.rc_5_4.log_sizes(),
                 self.rc_9_9.log_sizes(),
@@ -124,6 +130,7 @@ impl RangeChecksClaim {
 
 #[derive(Serialize, Deserialize, CairoSerialize, CairoDeserialize)]
 pub struct RangeChecksInteractionClaim {
+    pub rc_1: range_check_1::InteractionClaim,
     pub rc_6: range_check_6::InteractionClaim,
     pub rc_8: range_check_8::InteractionClaim,
     pub rc_11: range_check_11::InteractionClaim,
@@ -139,6 +146,7 @@ pub struct RangeChecksInteractionClaim {
     pub rc_20_g: range_check_20_g::InteractionClaim,
     pub rc_20_h: range_check_20_h::InteractionClaim,
     pub rc_4_3: range_check_4_3::InteractionClaim,
+    pub rc_4_3_6: range_check_4_3_6::InteractionClaim,
     pub rc_4_4: range_check_4_4::InteractionClaim,
     pub rc_5_4: range_check_5_4::InteractionClaim,
     pub rc_9_9: range_check_9_9::InteractionClaim,
@@ -156,6 +164,7 @@ pub struct RangeChecksInteractionClaim {
 }
 impl RangeChecksInteractionClaim {
     pub fn mix_into(&self, channel: &mut impl Channel) {
+        self.rc_1.mix_into(channel);
         self.rc_6.mix_into(channel);
         self.rc_8.mix_into(channel);
         self.rc_11.mix_into(channel);
@@ -171,6 +180,7 @@ impl RangeChecksInteractionClaim {
         self.rc_20_g.mix_into(channel);
         self.rc_20_h.mix_into(channel);
         self.rc_4_3.mix_into(channel);
+        self.rc_4_3_6.mix_into(channel);
         self.rc_4_4.mix_into(channel);
         self.rc_5_4.mix_into(channel);
         self.rc_9_9.mix_into(channel);
@@ -189,6 +199,7 @@ impl RangeChecksInteractionClaim {
 
     pub fn sum(&self) -> SecureField {
         let mut sum = QM31::zero();
+        sum += self.rc_1.claimed_sum;
         sum += self.rc_6.claimed_sum;
         sum += self.rc_8.claimed_sum;
         sum += self.rc_11.claimed_sum;
@@ -204,6 +215,7 @@ impl RangeChecksInteractionClaim {
         sum += self.rc_20_g.claimed_sum;
         sum += self.rc_20_h.claimed_sum;
         sum += self.rc_4_3.claimed_sum;
+        sum += self.rc_4_3_6.claimed_sum;
         sum += self.rc_4_4.claimed_sum;
         sum += self.rc_5_4.claimed_sum;
         sum += self.rc_9_9.claimed_sum;
@@ -223,6 +235,7 @@ impl RangeChecksInteractionClaim {
 }
 
 pub struct RangeChecksInteractionElements {
+    pub rc_1: relations::RangeCheck_1,
     pub rc_6: relations::RangeCheck_6,
     pub rc_8: relations::RangeCheck_8,
     pub rc_11: relations::RangeCheck_11,
@@ -238,6 +251,7 @@ pub struct RangeChecksInteractionElements {
     pub rc_20_g: relations::RangeCheck_20_G,
     pub rc_20_h: relations::RangeCheck_20_H,
     pub rc_4_3: relations::RangeCheck_4_3,
+    pub rc_4_3_6: relations::RangeCheck_4_3_6,
     pub rc_4_4: relations::RangeCheck_4_4,
     pub rc_5_4: relations::RangeCheck_5_4,
     pub rc_9_9: relations::RangeCheck_9_9,
@@ -252,11 +266,11 @@ pub struct RangeChecksInteractionElements {
     pub rc_3_6_6_3: relations::RangeCheck_3_6_6_3,
     pub rc_4_4_4_4: relations::RangeCheck_4_4_4_4,
     pub rc_3_3_3_3_3: relations::RangeCheck_3_3_3_3_3,
-    // ...
 }
 impl RangeChecksInteractionElements {
     pub fn draw(channel: &mut impl Channel) -> RangeChecksInteractionElements {
         RangeChecksInteractionElements {
+            rc_1: relations::RangeCheck_1::draw(channel),
             rc_6: relations::RangeCheck_6::draw(channel),
             rc_8: relations::RangeCheck_8::draw(channel),
             rc_11: relations::RangeCheck_11::draw(channel),
@@ -272,6 +286,7 @@ impl RangeChecksInteractionElements {
             rc_20_g: relations::RangeCheck_20_G::draw(channel),
             rc_20_h: relations::RangeCheck_20_H::draw(channel),
             rc_4_3: relations::RangeCheck_4_3::draw(channel),
+            rc_4_3_6: relations::RangeCheck_4_3_6::draw(channel),
             rc_4_4: relations::RangeCheck_4_4::draw(channel),
             rc_5_4: relations::RangeCheck_5_4::draw(channel),
             rc_9_9: relations::RangeCheck_9_9::draw(channel),
@@ -291,6 +306,7 @@ impl RangeChecksInteractionElements {
 }
 
 pub struct RangeChecksComponents {
+    pub rc_1: range_check_1::Component,
     pub rc_6: range_check_6::Component,
     pub rc_8: range_check_8::Component,
     pub rc_11: range_check_11::Component,
@@ -306,6 +322,7 @@ pub struct RangeChecksComponents {
     pub rc_20_g: range_check_20_g::Component,
     pub rc_20_h: range_check_20_h::Component,
     pub rc_4_3: range_check_4_3::Component,
+    pub rc_4_3_6: range_check_4_3_6::Component,
     pub rc_4_4: range_check_4_4::Component,
     pub rc_5_4: range_check_5_4::Component,
     pub rc_9_9: range_check_9_9::Component,
@@ -327,6 +344,14 @@ impl RangeChecksComponents {
         interaction_elements: &RangeChecksInteractionElements,
         interaction_claim: &RangeChecksInteractionClaim,
     ) -> Self {
+        let rc_1_component = range_check_1::Component::new(
+            tree_span_provider,
+            range_check_1::Eval {
+                claim: range_check_1::Claim {},
+                range_check_1_lookup_elements: interaction_elements.rc_1.clone(),
+            },
+            interaction_claim.rc_1.claimed_sum,
+        );
         let rc_6_component = range_check_6::Component::new(
             tree_span_provider,
             range_check_6::Eval {
@@ -447,6 +472,14 @@ impl RangeChecksComponents {
             },
             interaction_claim.rc_4_3.claimed_sum,
         );
+        let rc_4_3_6_component = range_check_4_3_6::Component::new(
+            tree_span_provider,
+            range_check_4_3_6::Eval {
+                claim: range_check_4_3_6::Claim {},
+                range_check_4_3_6_lookup_elements: interaction_elements.rc_4_3_6.clone(),
+            },
+            interaction_claim.rc_4_3_6.claimed_sum,
+        );
         let rc_4_4_component = range_check_4_4::Component::new(
             tree_span_provider,
             range_check_4_4::Eval {
@@ -560,6 +593,7 @@ impl RangeChecksComponents {
             interaction_claim.rc_3_3_3_3_3.claimed_sum,
         );
         Self {
+            rc_1: rc_1_component,
             rc_6: rc_6_component,
             rc_8: rc_8_component,
             rc_11: rc_11_component,
@@ -575,6 +609,7 @@ impl RangeChecksComponents {
             rc_20_g: rc_20_g_component,
             rc_20_h: rc_20_h_component,
             rc_4_3: rc_4_3_component,
+            rc_4_3_6: rc_4_3_6_component,
             rc_4_4: rc_4_4_component,
             rc_5_4: rc_5_4_component,
             rc_9_9: rc_9_9_component,
@@ -594,6 +629,7 @@ impl RangeChecksComponents {
 
     pub fn provers(&self) -> Vec<&dyn ComponentProver<SimdBackend>> {
         vec![
+            &self.rc_1 as &dyn ComponentProver<SimdBackend>,
             &self.rc_6 as &dyn ComponentProver<SimdBackend>,
             &self.rc_8 as &dyn ComponentProver<SimdBackend>,
             &self.rc_11 as &dyn ComponentProver<SimdBackend>,
@@ -609,6 +645,7 @@ impl RangeChecksComponents {
             &self.rc_20_g as &dyn ComponentProver<SimdBackend>,
             &self.rc_20_h as &dyn ComponentProver<SimdBackend>,
             &self.rc_4_3 as &dyn ComponentProver<SimdBackend>,
+            &self.rc_4_3_6 as &dyn ComponentProver<SimdBackend>,
             &self.rc_4_4 as &dyn ComponentProver<SimdBackend>,
             &self.rc_5_4 as &dyn ComponentProver<SimdBackend>,
             &self.rc_9_9 as &dyn ComponentProver<SimdBackend>,
@@ -629,6 +666,7 @@ impl RangeChecksComponents {
 
 impl std::fmt::Display for RangeChecksComponents {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        writeln!(f, "RangeCheck1: {}", indented_component_display(&self.rc_1))?;
         writeln!(f, "RangeCheck6: {}", indented_component_display(&self.rc_6))?;
         writeln!(f, "RangeCheck8: {}", indented_component_display(&self.rc_8))?;
         writeln!(
@@ -695,6 +733,11 @@ impl std::fmt::Display for RangeChecksComponents {
             f,
             "RangeCheck4_3: {}",
             indented_component_display(&self.rc_4_3)
+        )?;
+        writeln!(
+            f,
+            "RangeCheck4_3_6: {}",
+            indented_component_display(&self.rc_4_3_6)
         )?;
         writeln!(
             f,
