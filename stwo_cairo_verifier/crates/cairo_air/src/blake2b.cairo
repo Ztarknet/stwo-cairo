@@ -49,7 +49,11 @@ pub impl Blake2bClaimImpl of ClaimTrait<Blake2bClaim> {
 
     fn accumulate_relation_uses(self: @Blake2bClaim, ref relation_uses: RelationUsesDict) {
         let Blake2bClaim {
-            blake_2_b_round, blake_2_b_g, blake_2_b_round_sigma: _, triple_xor_32, verify_bitwise_xor_12: _,
+            blake_2_b_round,
+            blake_2_b_g,
+            blake_2_b_round_sigma: _,
+            triple_xor_32,
+            verify_bitwise_xor_12: _,
         } = self;
         // NOTE: The following components do not USE relations:
         // - blake_2_b_sigma
@@ -216,8 +220,11 @@ pub impl Blake2bComponentsImpl of Blake2bComponentsTrait {
             claim.blake_2_b_g, interaction_claim.blake_2_b_g, interaction_elements,
         );
 
-        let blake_2_b_round_sigma_component = components::blake_2_b_round_sigma::NewComponentImpl::new(
-            claim.blake_2_b_round_sigma, interaction_claim.blake_2_b_round_sigma, interaction_elements,
+        let blake_2_b_round_sigma_component =
+            components::blake_2_b_round_sigma::NewComponentImpl::new(
+            claim.blake_2_b_round_sigma,
+            interaction_claim.blake_2_b_round_sigma,
+            interaction_elements,
         );
 
         let triple_xor_32_component = components::triple_xor_32::NewComponentImpl::new(

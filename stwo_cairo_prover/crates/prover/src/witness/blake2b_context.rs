@@ -137,8 +137,9 @@ impl InteractionClaimGenerator {
         tree_builder: &mut impl TreeBuilder<SimdBackend>,
         interaction_elements: &CairoInteractionElements,
     ) -> InteractionClaim {
-        let blake_2_b_round_interaction_claim =
-            self.blake_2_b_round_interaction_gen.write_interaction_trace(
+        let blake_2_b_round_interaction_claim = self
+            .blake_2_b_round_interaction_gen
+            .write_interaction_trace(
                 tree_builder,
                 &interaction_elements.blake_2_b_sigma,
                 &interaction_elements.range_checks.rc_7_2_5,

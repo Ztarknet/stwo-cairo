@@ -198,9 +198,7 @@ impl Components {
                 claim: claim.claim.as_ref().unwrap().blake_2_b_round,
                 blake_2_b_g_lookup_elements: interaction_elements.blake_2_b_g.clone(),
                 blake_2_b_round_lookup_elements: interaction_elements.blake_2_b_round.clone(),
-                blake_2_b_round_sigma_lookup_elements: interaction_elements
-                    .blake_2_b_sigma
-                    .clone(),
+                blake_2_b_round_sigma_lookup_elements: interaction_elements.blake_2_b_sigma.clone(),
                 memory_address_to_id_lookup_elements: interaction_elements
                     .memory_address_to_id
                     .clone(),
@@ -244,9 +242,7 @@ impl Components {
             tree_span_provider,
             blake_2_b_round_sigma::Eval {
                 claim: claim.claim.as_ref().unwrap().blake_2_b_sigma,
-                blake_2_b_round_sigma_lookup_elements: interaction_elements
-                    .blake_2_b_sigma
-                    .clone(),
+                blake_2_b_round_sigma_lookup_elements: interaction_elements.blake_2_b_sigma.clone(),
             },
             interaction_claim.blake_2_b_sigma.claimed_sum,
         );
