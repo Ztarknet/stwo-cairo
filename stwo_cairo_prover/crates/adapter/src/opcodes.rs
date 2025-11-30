@@ -37,6 +37,7 @@ pub struct CasmStatesByOpcode {
     pub mul_opcode: Vec<CasmState>,
     pub ret_opcode: Vec<CasmState>,
     pub blake_compress_opcode: Vec<CasmState>,
+    pub blake2b_compress_opcode: Vec<CasmState>,
     pub qm_31_add_mul_opcode: Vec<CasmState>,
 }
 impl CasmStatesByOpcode {
@@ -431,6 +432,35 @@ impl CasmStatesByOpcode {
                 self.blake_compress_opcode.push(state);
             }
 
+            // Blake2b compress.
+            Instruction {
+                offset0: _,
+                offset1: _,
+                offset2: _,
+                dst_base_fp: _,
+                op0_base_fp: _,
+                op_1_imm: false,
+                op_1_base_fp,
+                op_1_base_ap,
+                res_add: false,
+                res_mul: false,
+                pc_update_jump: false,
+                pc_update_jump_rel: false,
+                pc_update_jnz: false,
+                ap_update_add: false,
+                ap_update_add_1: _,
+                opcode_call: false,
+                opcode_ret: false,
+                opcode_assert_eq: false,
+                opcode_extension: OpcodeExtension::Blake2b | OpcodeExtension::Blake2bFinalize,
+            } => {
+                assert!(
+                    op_1_base_fp ^ op_1_base_ap,
+                    "Blake2b opcode requires exactly one of op_1_base_fp and op_1_base_ap to be true"
+                );
+                self.blake2b_compress_opcode.push(state);
+            }
+
             // QM31 add mul.
             Instruction {
                 offset0: _,
@@ -502,6 +532,7 @@ impl CasmStatesByOpcode {
             mul_opcode,
             ret_opcode,
             blake_compress_opcode,
+            blake2b_compress_opcode,
             qm_31_add_mul_opcode,
         }: &Self,
     ) {
@@ -526,6 +557,7 @@ impl CasmStatesByOpcode {
         self.mul_opcode.extend(mul_opcode);
         self.ret_opcode.extend(ret_opcode);
         self.blake_compress_opcode.extend(blake_compress_opcode);
+        self.blake2b_compress_opcode.extend(blake2b_compress_opcode);
         self.qm_31_add_mul_opcode.extend(qm_31_add_mul_opcode);
     }
 
@@ -570,6 +602,10 @@ impl CasmStatesByOpcode {
             (
                 "blake_compress_opcode".to_string(),
                 self.blake_compress_opcode.len(),
+            ),
+            (
+                "blake2b_compress_opcode".to_string(),
+                self.blake2b_compress_opcode.len(),
             ),
             (
                 "qm_31_add_mul_opcode".to_string(),

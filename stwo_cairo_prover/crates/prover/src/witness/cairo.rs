@@ -232,6 +232,7 @@ impl CairoClaimGenerator {
         let (opcodes_claim, opcodes_interaction_gen) = self.opcodes.write_trace(
             tree_builder,
             &mut self.blake_context_trace_generator,
+            &mut self.blake2b_context_trace_generator,
             &self.memory_address_to_id_trace_generator,
             &self.memory_id_to_value_trace_generator,
             &self.range_checks_trace_generator,

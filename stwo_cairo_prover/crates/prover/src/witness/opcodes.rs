@@ -3,12 +3,13 @@ use cairo_air::opcodes_air::{OpcodeClaim, OpcodeInteractionClaim};
 use stwo::prover::backend::simd::SimdBackend;
 use stwo_cairo_adapter::opcodes::StateTransitions;
 
+use super::blake2b_context::Blake2bContextClaimGenerator;
 use super::blake_context::BlakeContextClaimGenerator;
 use super::range_checks::RangeChecksClaimGenerator;
 use crate::witness::components::{
     add_ap_opcode, add_opcode, add_opcode_small, assert_eq_opcode, assert_eq_opcode_double_deref,
-    assert_eq_opcode_imm, blake_compress_opcode, call_opcode_abs, call_opcode_rel_imm,
-    generic_opcode, jnz_opcode_non_taken, jnz_opcode_taken, jump_opcode_abs,
+    assert_eq_opcode_imm, blake_2_b_compress_opcode, blake_compress_opcode, call_opcode_abs,
+    call_opcode_rel_imm, generic_opcode, jnz_opcode_non_taken, jnz_opcode_taken, jump_opcode_abs,
     jump_opcode_double_deref, jump_opcode_rel, jump_opcode_rel_imm, memory_address_to_id,
     memory_id_to_big, mul_opcode, mul_opcode_small, qm_31_add_mul_opcode, ret_opcode,
     verify_bitwise_xor_8, verify_instruction,
@@ -23,6 +24,7 @@ pub struct OpcodesClaimGenerator {
     assert_eq_imm: Vec<assert_eq_opcode_imm::ClaimGenerator>,
     assert_eq_double_deref: Vec<assert_eq_opcode_double_deref::ClaimGenerator>,
     blake: Vec<blake_compress_opcode::ClaimGenerator>,
+    blake_2_b: Vec<blake_2_b_compress_opcode::ClaimGenerator>,
     call: Vec<call_opcode_abs::ClaimGenerator>,
     call_rel_imm: Vec<call_opcode_rel_imm::ClaimGenerator>,
     generic: Vec<generic_opcode::ClaimGenerator>,
@@ -47,6 +49,7 @@ impl OpcodesClaimGenerator {
         let mut assert_eq_imm = vec![];
         let mut assert_eq_double_deref = vec![];
         let mut blake = vec![];
+        let mut blake_2_b = vec![];
         let mut call = vec![];
         let mut call_rel_imm = vec![];
         let mut generic = vec![];
@@ -97,6 +100,11 @@ impl OpcodesClaimGenerator {
         if !input.casm_states_by_opcode.blake_compress_opcode.is_empty() {
             blake.push(blake_compress_opcode::ClaimGenerator::new(
                 input.casm_states_by_opcode.blake_compress_opcode,
+            ));
+        }
+        if !input.casm_states_by_opcode.blake2b_compress_opcode.is_empty() {
+            blake_2_b.push(blake_2_b_compress_opcode::ClaimGenerator::new(
+                input.casm_states_by_opcode.blake2b_compress_opcode,
             ));
         }
         if !input.casm_states_by_opcode.call_opcode_abs.is_empty() {
@@ -177,6 +185,7 @@ impl OpcodesClaimGenerator {
             assert_eq_imm,
             assert_eq_double_deref,
             blake,
+            blake_2_b,
             call,
             call_rel_imm,
             generic,
@@ -197,6 +206,7 @@ impl OpcodesClaimGenerator {
         self,
         tree_builder: &mut impl TreeBuilder<SimdBackend>,
         blake_context_trace_generator: &mut BlakeContextClaimGenerator,
+        blake2b_context_trace_generator: &mut Blake2bContextClaimGenerator,
         memory_address_to_id_trace_generator: &memory_address_to_id::ClaimGenerator,
         memory_id_to_value_trace_generator: &memory_id_to_big::ClaimGenerator,
         range_checks_trace_generator: &RangeChecksClaimGenerator,
@@ -290,6 +300,22 @@ impl OpcodesClaimGenerator {
                     verify_bitwise_xor_8_trace_generator,
                     &mut blake_context_trace_generator.blake_round,
                     &mut blake_context_trace_generator.triple_xor_32,
+                )
+            })
+            .unzip();
+        let (blake_2_b_claims, blake_2_b_interaction_gens) = self
+            .blake_2_b
+            .into_iter()
+            .map(|gen| {
+                gen.write_trace(
+                    tree_builder,
+                    memory_address_to_id_trace_generator,
+                    memory_id_to_value_trace_generator,
+                    verify_instruction_trace_generator,
+                    &range_checks_trace_generator.rc_7_2_5_trace_generator,
+                    verify_bitwise_xor_8_trace_generator,
+                    &mut blake2b_context_trace_generator.blake_2_b_round,
+                    &mut blake2b_context_trace_generator.triple_xor_32,
                 )
             })
             .unzip();
@@ -486,6 +512,7 @@ impl OpcodesClaimGenerator {
                 assert_eq_imm: assert_eq_imm_claims,
                 assert_eq_double_deref: assert_eq_double_deref_claims,
                 blake: blake_claims,
+                blake_2_b: blake_2_b_claims,
                 call: call_claims,
                 call_rel_imm: call_rel_imm_claims,
                 generic: generic_opcode_claims,
@@ -508,6 +535,7 @@ impl OpcodesClaimGenerator {
                 assert_eq_imm: assert_eq_imm_interaction_gens,
                 assert_eq_double_deref: assert_eq_double_deref_interaction_gens,
                 blake: blake_interaction_gens,
+                blake_2_b: blake_2_b_interaction_gens,
                 call: call_interaction_gens,
                 call_rel_imm: call_rel_imm_interaction_gens,
                 generic_opcode_interaction_gens,
@@ -534,6 +562,7 @@ pub struct OpcodesInteractionClaimGenerator {
     assert_eq_imm: Vec<assert_eq_opcode_imm::InteractionClaimGenerator>,
     assert_eq_double_deref: Vec<assert_eq_opcode_double_deref::InteractionClaimGenerator>,
     blake: Vec<blake_compress_opcode::InteractionClaimGenerator>,
+    blake_2_b: Vec<blake_2_b_compress_opcode::InteractionClaimGenerator>,
     call: Vec<call_opcode_abs::InteractionClaimGenerator>,
     call_rel_imm: Vec<call_opcode_rel_imm::InteractionClaimGenerator>,
     generic_opcode_interaction_gens: Vec<generic_opcode::InteractionClaimGenerator>,
@@ -644,6 +673,23 @@ impl OpcodesInteractionClaimGenerator {
                     &interaction_elements.range_checks.rc_7_2_5,
                     &interaction_elements.verify_bitwise_xor_8,
                     &interaction_elements.blake_round,
+                    &interaction_elements.triple_xor_32,
+                    &interaction_elements.opcodes,
+                )
+            })
+            .collect();
+        let blake_2_b_interaction_claims = self
+            .blake_2_b
+            .into_iter()
+            .map(|gen| {
+                gen.write_interaction_trace(
+                    tree_builder,
+                    &interaction_elements.verify_instruction,
+                    &interaction_elements.memory_address_to_id,
+                    &interaction_elements.memory_id_to_value,
+                    &interaction_elements.range_checks.rc_7_2_5,
+                    &interaction_elements.verify_bitwise_xor_8,
+                    &interaction_elements.blake_2_b_round,
                     &interaction_elements.triple_xor_32,
                     &interaction_elements.opcodes,
                 )
@@ -854,6 +900,7 @@ impl OpcodesInteractionClaimGenerator {
             assert_eq_imm: assert_eq_imm_interaction_claims,
             assert_eq_double_deref: assert_eq_double_deref_interaction_claims,
             blake: blake_interaction_claims,
+            blake_2_b: blake_2_b_interaction_claims,
             call: call_interaction_claims,
             call_rel_imm: call_rel_imm_interaction_claims,
             generic: generic_opcode_interaction_claims,

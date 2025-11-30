@@ -14,6 +14,7 @@ use stwo_constraint_framework::preprocessed_columns::PreProcessedColumnId;
 
 use super::bitwise_xor::BitwiseXor;
 use super::blake::{BlakeSigma, N_BLAKE_SIGMA_COLS};
+use super::blake2b::{Blake2bSigma, N_BLAKE2B_SIGMA_COLS};
 use super::pedersen::{PedersenPoints, PEDERSEN_TABLE_N_COLUMNS};
 use super::poseidon::{PoseidonRoundKeys, N_WORDS as POSEIDON_N_WORDS};
 use crate::preprocessed_columns::preprocessed_utils::SIMD_ENUMERATION_0;
@@ -71,8 +72,10 @@ impl PreProcessedTrace {
             .map(|x| Box::new(PoseidonRoundKeys::new(x)) as Box<dyn PreProcessedColumn>);
         let blake_sigma = (0..N_BLAKE_SIGMA_COLS)
             .map(|x| Box::new(BlakeSigma::new(x)) as Box<dyn PreProcessedColumn>);
+        let blake2b_sigma = (0..N_BLAKE2B_SIGMA_COLS)
+            .map(|x| Box::new(Blake2bSigma::new(x)) as Box<dyn PreProcessedColumn>);
 
-        let columns = chain!(seq, bitwise_xor, range_check, poseidon_keys, blake_sigma)
+        let columns = chain!(seq, bitwise_xor, range_check, poseidon_keys, blake_sigma, blake2b_sigma)
             .sorted_by_key(|column| std::cmp::Reverse(column.log_size()))
             .collect();
 

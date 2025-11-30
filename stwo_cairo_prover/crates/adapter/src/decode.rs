@@ -6,6 +6,8 @@ pub enum OpcodeExtension {
     Blake,
     BlakeFinalize,
     QM31Operation,
+    Blake2b,
+    Blake2bFinalize,
 }
 impl OpcodeExtension {
     /// Converts the trailing bits (encoded_instr after shifting right by 63) of an instruction to
@@ -18,6 +20,8 @@ impl OpcodeExtension {
             1 => OpcodeExtension::Blake,
             2 => OpcodeExtension::BlakeFinalize,
             3 => OpcodeExtension::QM31Operation,
+            4 => OpcodeExtension::Blake2b,
+            5 => OpcodeExtension::Blake2bFinalize,
             _ => panic!("Invalid opcode extension number: {value}"),
         }
     }

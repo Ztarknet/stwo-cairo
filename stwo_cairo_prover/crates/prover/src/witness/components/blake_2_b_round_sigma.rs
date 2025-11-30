@@ -71,7 +71,7 @@ impl InteractionClaimGenerator {
         let mults = <_ as Into<PackedQM31>>::into(self.lookup_data.mults[0]);
         let sigmas = PackedBlake2bRoundSigma::deduce_output(unsafe {
             PackedM31::from_simd_unchecked(u32x16::from_array([
-                0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 0, 0, 0, 0,
+                0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 0, 0, 0, 0, 0, 0,
             ]))
         });
         let seq = unsafe { PackedM31::from_simd_unchecked(SIMD_ENUMERATION_0) };
