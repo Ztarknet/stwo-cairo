@@ -1,5 +1,6 @@
 pub mod bitwise_xor;
 pub mod blake;
+pub mod blake2b;
 mod felt_batch_inverse;
 pub mod pedersen;
 pub mod poseidon;
