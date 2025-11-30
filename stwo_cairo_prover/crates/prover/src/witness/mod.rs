@@ -1,4 +1,5 @@
 pub mod blake_context;
+pub mod blake2b_context;
 pub mod builtins;
 pub mod cairo;
 pub mod components;

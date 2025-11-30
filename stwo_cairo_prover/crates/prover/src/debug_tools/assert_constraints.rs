@@ -54,6 +54,7 @@ fn assert_cairo_components(trace: TreeVec<Vec<&Vec<M31>>>, cairo_components: &Ca
         opcodes,
         verify_instruction,
         blake_context,
+        blake2b_context,
         builtins,
         pedersen_context,
         poseidon_context,
@@ -192,6 +193,21 @@ fn assert_cairo_components(trace: TreeVec<Vec<&Vec<M31>>>, cairo_components: &Ca
         assert_component(blake_round, &trace);
         assert_component(blake_g, &trace);
         assert_component(blake_sigma, &trace);
+        assert_component(triple_xor_32, &trace);
+        assert_component(verify_bitwise_xor_12, &trace);
+    }
+
+    if let Some(cairo_air::blake2b::air::Components {
+        blake_2_b_round,
+        blake_2_b_g,
+        blake_2_b_sigma,
+        triple_xor_32,
+        verify_bitwise_xor_12,
+    }) = &blake2b_context.components
+    {
+        assert_component(blake_2_b_round, &trace);
+        assert_component(blake_2_b_g, &trace);
+        assert_component(blake_2_b_sigma, &trace);
         assert_component(triple_xor_32, &trace);
         assert_component(verify_bitwise_xor_12, &trace);
     }

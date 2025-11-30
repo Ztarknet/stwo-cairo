@@ -99,6 +99,9 @@ use poseidon::PoseidonContextInteractionClaimImpl;
 pub mod blake;
 use blake::BlakeContextInteractionClaimImpl;
 
+pub mod blake2b;
+use blake2b::Blake2bContextInteractionClaimImpl;
+
 pub mod builtins;
 use builtins::{BuiltinsClaim, BuiltinsInteractionClaimImpl};
 
@@ -285,6 +288,7 @@ pub fn lookup_sum(
         opcodes,
         verify_instruction,
         blake_context,
+        blake2b_context,
         builtins,
         pedersen_context,
         poseidon_context,
@@ -301,6 +305,7 @@ pub fn lookup_sum(
     sum += opcodes.sum();
     sum += *verify_instruction.claimed_sum;
     sum += blake_context.sum();
+    sum += blake2b_context.sum();
     sum += builtins.sum();
     sum += pedersen_context.sum();
     sum += poseidon_context.sum();

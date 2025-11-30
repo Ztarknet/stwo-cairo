@@ -1,9 +1,10 @@
-// This file was created by the AIR team.
-
 #![allow(unused_parens)]
-use cairo_air::components::blake_2_b_round_sigma::{
-    Claim, InteractionClaim, LOG_SIZE, N_TRACE_COLUMNS,
-};
+#![allow(dead_code)]
+use std::simd::u32x16;
+
+use cairo_air::components::blake_2_b_round_sigma::{Claim, InteractionClaim, LOG_SIZE};
+use itertools::{chain, Itertools};
+use stwo_cairo_common::preprocessed_columns::preprocessed_utils::SIMD_ENUMERATION_0;
 
 use crate::witness::prelude::*;
 
@@ -13,17 +14,12 @@ pub type PackedInputType = [PackedM31; 1];
 pub struct ClaimGenerator {
     pub mults: AtomicMultiplicityColumn,
 }
-impl Default for ClaimGenerator {
-    fn default() -> Self {
+impl ClaimGenerator {
+    #[allow(clippy::new_without_default)]
+    pub fn new() -> Self {
         Self {
             mults: AtomicMultiplicityColumn::new(1 << LOG_SIZE),
         }
-    }
-}
-
-impl ClaimGenerator {
-    pub fn new() -> Self {
-        Self::default()
     }
 
     pub fn write_trace(
@@ -31,108 +27,33 @@ impl ClaimGenerator {
         tree_builder: &mut impl TreeBuilder<SimdBackend>,
     ) -> (Claim, InteractionClaimGenerator) {
         let mults = self.mults.into_simd_vec();
+        let multiplicity_column = BaseColumn::from_simd(mults.clone());
 
-        let (trace, lookup_data) = write_trace_simd(mults);
-        tree_builder.extend_evals(trace.to_evals());
+        let domain = CanonicCoset::new(LOG_SIZE).circle_domain();
+        let trace = [multiplicity_column]
+            .map(|col| CircleEvaluation::<SimdBackend, M31, BitReversedOrder>::new(domain, col));
+        let lookup_data = LookupData { mults };
+
+        tree_builder.extend_evals(trace);
 
         (Claim {}, InteractionClaimGenerator { lookup_data })
     }
 
-    pub fn add_input(&self, _input: &InputType) {
-        todo!()
+    pub fn add_input(&self, input: &InputType) {
+        self.mults.increase_at(input[0].0);
     }
 
     pub fn add_packed_inputs(&self, packed_inputs: &[PackedInputType]) {
         packed_inputs.into_par_iter().for_each(|packed_input| {
-            packed_input.unpack().into_par_iter().for_each(|input| {
+            packed_input.unpack().into_iter().for_each(|input| {
                 self.add_input(&input);
             });
         });
     }
 }
 
-#[allow(clippy::useless_conversion)]
-#[allow(unused_variables)]
-#[allow(clippy::double_parens)]
-#[allow(non_snake_case)]
-fn write_trace_simd(mults: Vec<PackedM31>) -> (ComponentTrace<N_TRACE_COLUMNS>, LookupData) {
-    let log_n_packed_rows = LOG_SIZE - LOG_N_LANES;
-    let (mut trace, mut lookup_data) = unsafe {
-        (
-            ComponentTrace::<N_TRACE_COLUMNS>::uninitialized(LOG_SIZE),
-            LookupData::uninitialized(log_n_packed_rows),
-        )
-    };
-
-    todo!();
-    todo!();
-    todo!();
-    todo!();
-    todo!();
-    todo!();
-    todo!();
-    todo!();
-    todo!();
-    todo!();
-    todo!();
-    todo!();
-    todo!();
-    todo!();
-    todo!();
-    todo!();
-    todo!();
-
-    (trace.par_iter_mut(), lookup_data.par_iter_mut())
-        .into_par_iter()
-        .enumerate()
-        .for_each(|(row_index, (row, lookup_data))| {
-            todo!();
-            todo!();
-            todo!();
-            todo!();
-            todo!();
-            todo!();
-            todo!();
-            todo!();
-            todo!();
-            todo!();
-            todo!();
-            todo!();
-            todo!();
-            todo!();
-            todo!();
-            todo!();
-            todo!();
-            *lookup_data.blake_2_b_round_sigma_0 = [
-                seq_4,
-                blake2b_sigma_0,
-                blake2b_sigma_1,
-                blake2b_sigma_2,
-                blake2b_sigma_3,
-                blake2b_sigma_4,
-                blake2b_sigma_5,
-                blake2b_sigma_6,
-                blake2b_sigma_7,
-                blake2b_sigma_8,
-                blake2b_sigma_9,
-                blake2b_sigma_10,
-                blake2b_sigma_11,
-                blake2b_sigma_12,
-                blake2b_sigma_13,
-                blake2b_sigma_14,
-                blake2b_sigma_15,
-            ];
-            let mult_at_row = *mults.get(row_index).unwrap_or(&PackedM31::zero());
-            *row[0] = mult_at_row;
-            *lookup_data.mults = mult_at_row;
-        });
-
-    (trace, lookup_data)
-}
-
 #[derive(Uninitialized, IterMut, ParIterMut)]
 struct LookupData {
-    blake_2_b_round_sigma_0: Vec<[PackedM31; 17]>,
     mults: Vec<PackedM31>,
 }
 
@@ -147,18 +68,19 @@ impl InteractionClaimGenerator {
     ) -> InteractionClaim {
         let mut logup_gen = LogupTraceGenerator::new(LOG_SIZE);
 
+        let mults = <_ as Into<PackedQM31>>::into(self.lookup_data.mults[0]);
+        let sigmas = PackedBlake2bRoundSigma::deduce_output(unsafe {
+            PackedM31::from_simd_unchecked(u32x16::from_array([
+                0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 0, 0, 0, 0,
+            ]))
+        });
+        let seq = unsafe { PackedM31::from_simd_unchecked(SIMD_ENUMERATION_0) };
+
         // Sum last logup term.
         let mut col_gen = logup_gen.new_col();
-        (
-            col_gen.par_iter_mut(),
-            &self.lookup_data.blake_2_b_round_sigma_0,
-            self.lookup_data.mults,
-        )
-            .into_par_iter()
-            .for_each(|(writer, values, mults)| {
-                let denom = blake_2_b_round_sigma.combine(values);
-                writer.write_frac(-PackedQM31::one() * mults, denom);
-            });
+        let values = chain![[seq], sigmas].collect_vec();
+        let denom = blake_2_b_round_sigma.combine(&values);
+        col_gen.write_frac(0, -PackedQM31::one() * mults, denom);
         col_gen.finalize_col();
 
         let (trace, claimed_sum) = logup_gen.finalize_last();

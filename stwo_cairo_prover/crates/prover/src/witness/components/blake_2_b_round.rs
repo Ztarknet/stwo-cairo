@@ -2,6 +2,7 @@
 
 #![allow(unused_parens)]
 use cairo_air::components::blake_2_b_round::{Claim, InteractionClaim, N_TRACE_COLUMNS};
+use stwo_cairo_adapter::memory::Memory;
 
 use crate::witness::components::{
     blake_2_b_g, blake_2_b_round_sigma, memory_address_to_id, memory_id_to_big, range_check_7_2_5,
@@ -10,18 +11,29 @@ use crate::witness::prelude::*;
 
 pub type PackedInputType = (PackedM31, PackedM31, ([PackedUInt32; 16], PackedM31));
 
-#[derive(Default)]
 pub struct ClaimGenerator {
     pub packed_inputs: Vec<PackedInputType>,
+    state: Blake2bRound,
 }
 
 impl ClaimGenerator {
-    pub fn new() -> Self {
-        Self::default()
+    pub fn new(memory: Memory) -> Self {
+        let state = Blake2bRound::new(memory);
+        Self {
+            packed_inputs: vec![],
+            state,
+        }
     }
 
     pub fn is_empty(&self) -> bool {
         self.packed_inputs.is_empty()
+    }
+
+    pub fn deduce_output(
+        &self,
+        input: (PackedM31, PackedM31, ([PackedUInt32; 16], PackedM31)),
+    ) -> (PackedM31, PackedM31, ([PackedUInt32; 16], PackedM31)) {
+        self.state.deduce_output(input.0, input.1, input.2)
     }
 
     pub fn write_trace(
@@ -223,7 +235,7 @@ fn write_trace_simd(
                 *row[34] = input_limb_34_col34;
                 *sub_component_inputs.blake_2_b_round_sigma[0] = [input_limb_1_col1];
                 let blake_2_b_round_sigma_output_tmp_bb3d9_0 =
-                    PackedBlake2bRoundSigma::deduce_output([input_limb_1_col1]);
+                    PackedBlake2bRoundSigma::deduce_output(input_limb_1_col1);
                 let blake_2_b_round_sigma_output_limb_0_col35 =
                     blake_2_b_round_sigma_output_tmp_bb3d9_0[0];
                 *row[35] = blake_2_b_round_sigma_output_limb_0_col35;

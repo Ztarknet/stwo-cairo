@@ -13,6 +13,7 @@ use components::verify_instruction::InteractionClaimImpl as VerifyInstructionInt
 use core::box::BoxImpl;
 use core::num::traits::Zero;
 use stwo_cairo_air::blake::*;
+use stwo_cairo_air::blake2b::*;
 use stwo_cairo_air::builtins::*;
 use stwo_cairo_air::cairo_component::CairoComponent;
 use stwo_cairo_air::claim::ClaimTrait;
@@ -34,6 +35,10 @@ use poseidon_context_imports::*;
 use stwo_cairo_air::blake::{
     BlakeContextClaim, BlakeContextComponents, BlakeContextComponentsImpl,
     BlakeContextInteractionClaim, BlakeContextInteractionClaimImpl,
+};
+use stwo_cairo_air::blake2b::{
+    Blake2bContextClaim, Blake2bContextComponents, Blake2bContextComponentsImpl,
+    Blake2bContextInteractionClaim, Blake2bContextInteractionClaimImpl,
 };
 use stwo_cairo_air::builtins::{
     BuiltinsClaim, BuiltinsInteractionClaim, BuiltinsInteractionClaimImpl,
@@ -91,6 +96,12 @@ pub type BlakeRoundElements = LookupElements<35>;
 
 pub type BlakeRoundSigmaElements = LookupElements<17>;
 
+pub type Blake2bGElements = LookupElements<20>;
+
+pub type Blake2bRoundElements = LookupElements<35>;
+
+pub type Blake2bRoundSigmaElements = LookupElements<17>;
+
 pub type TripleXor32Elements = LookupElements<8>;
 
 pub type RangeCheck252Width27Elements = LookupElements<10>;
@@ -137,6 +148,7 @@ pub struct CairoClaim {
     pub opcodes: OpcodeClaim,
     pub verify_instruction: components::verify_instruction::Claim,
     pub blake_context: BlakeContextClaim,
+    pub blake2b_context: Blake2bContextClaim,
     pub builtins: BuiltinsClaim,
     pub pedersen_context: PedersenContextClaim,
     pub poseidon_context: PoseidonContextClaim,
@@ -156,7 +168,8 @@ pub impl CairoClaimImpl of ClaimTrait<CairoClaim> {
         let mut aggregated_log_sizes = utils::tree_array_concat_cols(
             array![
                 self.opcodes.log_sizes(), self.verify_instruction.log_sizes(),
-                self.blake_context.log_sizes(), self.builtins.log_sizes(),
+                self.blake_context.log_sizes(), self.blake2b_context.log_sizes(),
+                self.builtins.log_sizes(),
                 self.pedersen_context.log_sizes(), self.poseidon_context.log_sizes(),
                 self.memory_address_to_id.log_sizes(), self.memory_id_to_value.log_sizes(),
                 self.range_checks.log_sizes(), self.verify_bitwise_xor_4.log_sizes(),
@@ -180,6 +193,7 @@ pub impl CairoClaimImpl of ClaimTrait<CairoClaim> {
             opcodes,
             verify_instruction,
             blake_context,
+            blake2b_context,
             builtins,
             pedersen_context,
             poseidon_context,
@@ -197,6 +211,7 @@ pub impl CairoClaimImpl of ClaimTrait<CairoClaim> {
         opcodes.mix_into(ref channel);
         verify_instruction.mix_into(ref channel);
         blake_context.mix_into(ref channel);
+        blake2b_context.mix_into(ref channel);
         builtins.mix_into(ref channel);
         pedersen_context.mix_into(ref channel);
         poseidon_context.mix_into(ref channel);
@@ -216,6 +231,7 @@ pub impl CairoClaimImpl of ClaimTrait<CairoClaim> {
             opcodes,
             verify_instruction,
             blake_context,
+            blake2b_context,
             builtins,
             pedersen_context,
             poseidon_context,
@@ -235,6 +251,7 @@ pub impl CairoClaimImpl of ClaimTrait<CairoClaim> {
 
         opcodes.accumulate_relation_uses(ref relation_uses);
         blake_context.accumulate_relation_uses(ref relation_uses);
+        blake2b_context.accumulate_relation_uses(ref relation_uses);
         builtins.accumulate_relation_uses(ref relation_uses);
         pedersen_context.accumulate_relation_uses(ref relation_uses);
         poseidon_context.accumulate_relation_uses(ref relation_uses);
@@ -249,6 +266,7 @@ pub struct CairoInteractionClaim {
     pub opcodes: OpcodeInteractionClaim,
     pub verify_instruction: components::verify_instruction::InteractionClaim,
     pub blake_context: BlakeContextInteractionClaim,
+    pub blake2b_context: Blake2bContextInteractionClaim,
     pub builtins: BuiltinsInteractionClaim,
     pub pedersen_context: PedersenContextInteractionClaim,
     pub poseidon_context: PoseidonContextInteractionClaim,
@@ -269,6 +287,7 @@ pub impl CairoInteractionClaimImpl of CairoInteractionClaimTrace {
             opcodes,
             verify_instruction,
             blake_context,
+            blake2b_context,
             builtins,
             pedersen_context,
             poseidon_context,
@@ -285,6 +304,7 @@ pub impl CairoInteractionClaimImpl of CairoInteractionClaimTrace {
         opcodes.mix_into(ref channel);
         verify_instruction.mix_into(ref channel);
         blake_context.mix_into(ref channel);
+        blake2b_context.mix_into(ref channel);
         builtins.mix_into(ref channel);
         pedersen_context.mix_into(ref channel);
         poseidon_context.mix_into(ref channel);
@@ -306,6 +326,9 @@ pub struct CairoInteractionElements {
     pub blake_round: BlakeRoundElements,
     pub blake_g: BlakeGElements,
     pub blake_round_sigma: BlakeRoundSigmaElements,
+    pub blake_2_b_round: Blake2bRoundElements,
+    pub blake_2_b_g: Blake2bGElements,
+    pub blake_2_b_round_sigma: Blake2bRoundSigmaElements,
     pub triple_xor_32: TripleXor32Elements,
     pub poseidon_aggregator: PoseidonAggregatorElements,
     pub poseidon_3_partial_rounds_chain: Poseidon3PartialRoundsChainElements,
@@ -336,6 +359,9 @@ pub impl CairoInteractionElementsImpl of CairoInteractionElementsTrait {
             blake_round: LookupElementsImpl::draw(ref channel),
             blake_g: LookupElementsImpl::draw(ref channel),
             blake_round_sigma: LookupElementsImpl::draw(ref channel),
+            blake_2_b_round: LookupElementsImpl::draw(ref channel),
+            blake_2_b_g: LookupElementsImpl::draw(ref channel),
+            blake_2_b_round_sigma: LookupElementsImpl::draw(ref channel),
             triple_xor_32: LookupElementsImpl::draw(ref channel),
             poseidon_aggregator: LookupElementsImpl::draw(ref channel),
             poseidon_3_partial_rounds_chain: LookupElementsImpl::draw(ref channel),
@@ -366,6 +392,7 @@ pub struct CairoAir {
     opcodes: OpcodeComponents,
     verify_instruction: components::verify_instruction::Component,
     blake_context: BlakeContextComponents,
+    blake2b_context: Blake2bContextComponents,
     builtins: BuiltinComponents,
     pedersen_context: PedersenContextComponents,
     poseidon_context: PoseidonContextComponents,
@@ -399,6 +426,10 @@ pub impl CairoAirNewImpl of CairoAirNewTrait {
 
         let blake_context_component = BlakeContextComponentsImpl::new(
             cairo_claim.blake_context, interaction_elements, interaction_claim.blake_context,
+        );
+
+        let blake2b_context_component = Blake2bContextComponentsImpl::new(
+            cairo_claim.blake2b_context, interaction_elements, interaction_claim.blake2b_context,
         );
 
         let builtins_components = BuiltinComponentsImpl::new(
@@ -501,6 +532,7 @@ pub impl CairoAirNewImpl of CairoAirNewTrait {
             opcodes: opcode_components,
             verify_instruction: verifyinstruction_component,
             blake_context: blake_context_component,
+            blake2b_context: blake2b_context_component,
             builtins: builtins_components,
             pedersen_context: pedersen_context_components,
             poseidon_context: poseidon_context_components,
@@ -549,6 +581,7 @@ pub impl CairoAirImpl of Air<CairoAir> {
             opcodes,
             verify_instruction,
             blake_context,
+            blake2b_context,
             builtins,
             pedersen_context,
             poseidon_context,
@@ -582,6 +615,15 @@ pub impl CairoAirImpl of Air<CairoAir> {
                 point,
             );
         blake_context
+            .evaluate_constraints_at_point(
+                ref sum,
+                ref preprocessed_mask_values,
+                ref trace_mask_values,
+                ref interaction_trace_mask_values,
+                random_coeff,
+                point,
+            );
+        blake2b_context
             .evaluate_constraints_at_point(
                 ref sum,
                 ref preprocessed_mask_values,
@@ -716,6 +758,7 @@ pub struct CairoAir {
     opcodes: OpcodeComponents,
     verify_instruction: components::verify_instruction::Component,
     blake_context: BlakeContextComponents,
+    blake2b_context: Blake2bContextComponents,
     builtins: BuiltinComponents,
     memory_address_to_id: components::memory_address_to_id::Component,
     memory_id_to_value: (
@@ -747,6 +790,10 @@ pub impl CairoAirNewImpl of CairoAirNewTrait {
 
         let blake_context_component = BlakeContextComponentsImpl::new(
             cairo_claim.blake_context, interaction_elements, interaction_claim.blake_context,
+        );
+
+        let blake2b_context_component = Blake2bContextComponentsImpl::new(
+            cairo_claim.blake2b_context, interaction_elements, interaction_claim.blake2b_context,
         );
 
         let builtins_components = BuiltinComponentsImpl::new(
@@ -841,6 +888,7 @@ pub impl CairoAirNewImpl of CairoAirNewTrait {
             opcodes: opcode_components,
             verify_instruction: verifyinstruction_component,
             blake_context: blake_context_component,
+            blake2b_context: blake2b_context_component,
             builtins: builtins_components,
             memory_address_to_id: memory_address_to_id_component,
             memory_id_to_value: (memory_id_to_value_components, small_memory_id_to_value_component),
@@ -888,6 +936,7 @@ pub impl CairoAirImpl of Air<CairoAir> {
             opcodes,
             verify_instruction,
             blake_context,
+            blake2b_context,
             builtins,
             memory_address_to_id,
             memory_id_to_value,
@@ -919,6 +968,15 @@ pub impl CairoAirImpl of Air<CairoAir> {
                 point,
             );
         blake_context
+            .evaluate_constraints_at_point(
+                ref sum,
+                ref preprocessed_mask_values,
+                ref trace_mask_values,
+                ref interaction_trace_mask_values,
+                random_coeff,
+                point,
+            );
+        blake2b_context
             .evaluate_constraints_at_point(
                 ref sum,
                 ref preprocessed_mask_values,
@@ -1035,6 +1093,7 @@ pub struct CairoAir {
     opcodes: OpcodeComponents,
     verify_instruction: components::verify_instruction::Component,
     blake_context: BlakeContextComponents,
+    blake2b_context: Blake2bContextComponents,
     builtins: BuiltinComponents,
     poseidon_context: PoseidonContextComponents,
     memory_address_to_id: components::memory_address_to_id::Component,
@@ -1067,6 +1126,10 @@ pub impl CairoAirNewImpl of CairoAirNewTrait {
 
         let blake_context_component = BlakeContextComponentsImpl::new(
             cairo_claim.blake_context, interaction_elements, interaction_claim.blake_context,
+        );
+
+        let blake2b_context_component = Blake2bContextComponentsImpl::new(
+            cairo_claim.blake2b_context, interaction_elements, interaction_claim.blake2b_context,
         );
 
         let builtins_components = BuiltinComponentsImpl::new(
@@ -1165,6 +1228,7 @@ pub impl CairoAirNewImpl of CairoAirNewTrait {
             opcodes: opcode_components,
             verify_instruction: verifyinstruction_component,
             blake_context: blake_context_component,
+            blake2b_context: blake2b_context_component,
             builtins: builtins_components,
             poseidon_context: poseidon_context_components,
             memory_address_to_id: memory_address_to_id_component,
@@ -1213,6 +1277,7 @@ pub impl CairoAirImpl of Air<CairoAir> {
             opcodes,
             verify_instruction,
             blake_context,
+            blake2b_context,
             builtins,
             poseidon_context,
             memory_address_to_id,
@@ -1245,6 +1310,15 @@ pub impl CairoAirImpl of Air<CairoAir> {
                 point,
             );
         blake_context
+            .evaluate_constraints_at_point(
+                ref sum,
+                ref preprocessed_mask_values,
+                ref trace_mask_values,
+                ref interaction_trace_mask_values,
+                random_coeff,
+                point,
+            );
+        blake2b_context
             .evaluate_constraints_at_point(
                 ref sum,
                 ref preprocessed_mask_values,

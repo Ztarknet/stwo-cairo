@@ -4,6 +4,7 @@ use serde::{Deserialize, Serialize};
 
 pub mod air;
 pub mod blake;
+pub mod blake2b;
 pub mod builtins_air;
 pub mod components;
 pub mod opcodes_air;

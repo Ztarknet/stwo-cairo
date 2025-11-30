@@ -13,6 +13,9 @@ use stwo_cairo_common::preprocessed_columns::preprocessed_trace::MAX_SEQUENCE_LO
 use tracing::{span, Level};
 
 use super::blake_context::{BlakeContextClaimGenerator, BlakeContextInteractionClaimGenerator};
+use super::blake2b_context::{
+    Blake2bContextClaimGenerator, Blake2bContextInteractionClaimGenerator,
+};
 use super::builtins::{BuiltinsClaimGenerator, BuiltinsInteractionClaimGenerator};
 use super::opcodes::{OpcodesClaimGenerator, OpcodesInteractionClaimGenerator};
 use super::range_checks::{RangeChecksClaimGenerator, RangeChecksInteractionClaimGenerator};
@@ -127,6 +130,7 @@ pub struct CairoClaimGenerator {
     // Internal components.
     verify_instruction_trace_generator: verify_instruction::ClaimGenerator,
     blake_context_trace_generator: BlakeContextClaimGenerator,
+    blake2b_context_trace_generator: Blake2bContextClaimGenerator,
     builtins: BuiltinsClaimGenerator,
     pedersen_context_trace_generator: PedersenContextClaimGenerator,
     poseidon_context_trace_generator: PoseidonContextClaimGenerator,
@@ -197,13 +201,15 @@ impl CairoClaimGenerator {
             final_state,
         };
 
-        let blake_context_trace_generator = BlakeContextClaimGenerator::new(memory);
+        let blake_context_trace_generator = BlakeContextClaimGenerator::new(memory.clone());
+        let blake2b_context_trace_generator = Blake2bContextClaimGenerator::new(memory);
 
         Self {
             public_data,
             opcodes,
             verify_instruction_trace_generator,
             blake_context_trace_generator,
+            blake2b_context_trace_generator,
             builtins,
             pedersen_context_trace_generator,
             poseidon_context_trace_generator,
@@ -244,6 +250,18 @@ impl CairoClaimGenerator {
             );
         let (blake_context_claim, blake_context_interaction_gen) =
             self.blake_context_trace_generator.write_trace(
+                tree_builder,
+                &self.memory_address_to_id_trace_generator,
+                &self.memory_id_to_value_trace_generator,
+                &self.range_checks_trace_generator,
+                &self.verify_bitwise_xor_4_trace_generator,
+                &self.verify_bitwise_xor_7_trace_generator,
+                &self.verify_bitwise_xor_8_trace_generator,
+                &self.verify_bitwise_xor_8_b_trace_generator,
+                &self.verify_bitwise_xor_9_trace_generator,
+            );
+        let (blake2b_context_claim, blake2b_context_interaction_gen) =
+            self.blake2b_context_trace_generator.write_trace(
                 tree_builder,
                 &self.memory_address_to_id_trace_generator,
                 &self.memory_id_to_value_trace_generator,
@@ -322,6 +340,7 @@ impl CairoClaimGenerator {
                 opcodes: opcodes_claim,
                 verify_instruction: verify_instruction_claim,
                 blake_context: blake_context_claim,
+                blake2b_context: blake2b_context_claim,
                 builtins: builtins_claim,
                 pedersen_context: pedersen_context_claim,
                 poseidon_context: poseidon_context_claim,
@@ -338,6 +357,7 @@ impl CairoClaimGenerator {
                 opcodes_interaction_gen,
                 verify_instruction_interaction_gen,
                 blake_context_interaction_gen,
+                blake2b_context_interaction_gen,
                 builtins_interaction_gen,
                 pedersen_context_interaction_gen,
                 poseidon_context_interaction_gen,
@@ -358,6 +378,7 @@ pub struct CairoInteractionClaimGenerator {
     opcodes_interaction_gen: OpcodesInteractionClaimGenerator,
     verify_instruction_interaction_gen: verify_instruction::InteractionClaimGenerator,
     blake_context_interaction_gen: BlakeContextInteractionClaimGenerator,
+    blake2b_context_interaction_gen: Blake2bContextInteractionClaimGenerator,
     builtins_interaction_gen: BuiltinsInteractionClaimGenerator,
     pedersen_context_interaction_gen: PedersenContextInteractionClaimGenerator,
     poseidon_context_interaction_gen: PoseidonContextInteractionClaimGenerator,
@@ -392,6 +413,9 @@ impl CairoInteractionClaimGenerator {
             );
         let blake_context_interaction_claim = self
             .blake_context_interaction_gen
+            .write_interaction_trace(tree_builder, interaction_elements);
+        let blake2b_context_interaction_claim = self
+            .blake2b_context_interaction_gen
             .write_interaction_trace(tree_builder, interaction_elements);
         let builtins_interaction_claims = self
             .builtins_interaction_gen
@@ -443,6 +467,7 @@ impl CairoInteractionClaimGenerator {
             opcodes: opcodes_interaction_claims,
             verify_instruction: verify_instruction_interaction_claim,
             blake_context: blake_context_interaction_claim,
+            blake2b_context: blake2b_context_interaction_claim,
             builtins: builtins_interaction_claims,
             pedersen_context: pedersen_context_interaction_claim,
             poseidon_context: poseidon_context_interaction_claim,

@@ -20,6 +20,9 @@ use stwo_constraint_framework::preprocessed_columns::PreProcessedColumnId;
 use stwo_constraint_framework::{Relation, TraceLocationAllocator};
 
 use super::blake::air::{BlakeContextClaim, BlakeContextComponents, BlakeContextInteractionClaim};
+use super::blake2b::air::{
+    Blake2bContextClaim, Blake2bContextComponents, Blake2bContextInteractionClaim,
+};
 use super::builtins_air::{BuiltinComponents, BuiltinsClaim, BuiltinsInteractionClaim};
 use super::components::indented_component_display;
 use super::opcodes_air::{OpcodeClaim, OpcodeComponents, OpcodeInteractionClaim};
@@ -112,6 +115,7 @@ pub struct CairoClaim {
     pub opcodes: OpcodeClaim,
     pub verify_instruction: verify_instruction::Claim,
     pub blake_context: BlakeContextClaim,
+    pub blake2b_context: Blake2bContextClaim,
     pub builtins: BuiltinsClaim,
     pub pedersen_context: PedersenContextClaim,
     pub poseidon_context: PoseidonContextClaim,
@@ -133,6 +137,7 @@ impl CairoClaim {
             opcodes,
             verify_instruction,
             blake_context,
+            blake2b_context,
             builtins,
             pedersen_context,
             poseidon_context,
@@ -149,6 +154,7 @@ impl CairoClaim {
         opcodes.mix_into(channel);
         verify_instruction.mix_into(channel);
         blake_context.mix_into(channel);
+        blake2b_context.mix_into(channel);
         builtins.mix_into(channel);
         pedersen_context.mix_into(channel);
         poseidon_context.mix_into(channel);
@@ -169,6 +175,7 @@ impl CairoClaim {
             self.opcodes.log_sizes(),
             self.verify_instruction.log_sizes(),
             self.blake_context.log_sizes(),
+            self.blake2b_context.log_sizes(),
             self.builtins.log_sizes(),
             self.pedersen_context.log_sizes(),
             self.poseidon_context.log_sizes(),
@@ -191,6 +198,7 @@ impl CairoClaim {
             opcodes,
             verify_instruction,
             blake_context,
+            blake2b_context,
             builtins,
             pedersen_context,
             poseidon_context,
@@ -211,6 +219,7 @@ impl CairoClaim {
         opcodes.accumulate_relation_uses(relation_uses);
         builtins.accumulate_relation_uses(relation_uses);
         blake_context.accumulate_relation_uses(relation_uses);
+        blake2b_context.accumulate_relation_uses(relation_uses);
         pedersen_context.accumulate_relation_uses(relation_uses);
         poseidon_context.accumulate_relation_uses(relation_uses);
         accumulate_relation_uses(
@@ -582,6 +591,9 @@ pub struct CairoInteractionElements {
     pub blake_round: relations::BlakeRound,
     pub blake_g: relations::BlakeG,
     pub blake_sigma: relations::BlakeRoundSigma,
+    pub blake_2_b_round: relations::Blake2bRound,
+    pub blake_2_b_g: relations::Blake2bG,
+    pub blake_2_b_sigma: relations::Blake2bRoundSigma,
     pub triple_xor_32: relations::TripleXor32,
     pub poseidon_aggregator: relations::PoseidonAggregator,
     pub poseidon_3_partial_rounds_chain: relations::Poseidon3PartialRoundsChain,
@@ -610,6 +622,9 @@ impl CairoInteractionElements {
             blake_round: relations::BlakeRound::draw(channel),
             blake_g: relations::BlakeG::draw(channel),
             blake_sigma: relations::BlakeRoundSigma::draw(channel),
+            blake_2_b_round: relations::Blake2bRound::draw(channel),
+            blake_2_b_g: relations::Blake2bG::draw(channel),
+            blake_2_b_sigma: relations::Blake2bRoundSigma::draw(channel),
             triple_xor_32: relations::TripleXor32::draw(channel),
             poseidon_aggregator: relations::PoseidonAggregator::draw(channel),
             poseidon_3_partial_rounds_chain: relations::Poseidon3PartialRoundsChain::draw(channel),
@@ -638,6 +653,7 @@ pub struct CairoInteractionClaim {
     pub opcodes: OpcodeInteractionClaim,
     pub verify_instruction: verify_instruction::InteractionClaim,
     pub blake_context: BlakeContextInteractionClaim,
+    pub blake2b_context: Blake2bContextInteractionClaim,
     pub builtins: BuiltinsInteractionClaim,
     pub pedersen_context: PedersenContextInteractionClaim,
     pub poseidon_context: PoseidonContextInteractionClaim,
@@ -655,6 +671,7 @@ impl CairoInteractionClaim {
         self.opcodes.mix_into(channel);
         self.verify_instruction.mix_into(channel);
         self.blake_context.mix_into(channel);
+        self.blake2b_context.mix_into(channel);
         self.builtins.mix_into(channel);
         self.pedersen_context.mix_into(channel);
         self.poseidon_context.mix_into(channel);
@@ -682,6 +699,7 @@ pub fn lookup_sum(
     sum += interaction_claim.opcodes.sum();
     sum += interaction_claim.verify_instruction.claimed_sum;
     sum += interaction_claim.blake_context.sum();
+    sum += interaction_claim.blake2b_context.sum();
     sum += interaction_claim.builtins.sum();
     sum += interaction_claim.pedersen_context.sum();
     sum += interaction_claim.poseidon_context.sum();
@@ -701,6 +719,7 @@ pub struct CairoComponents {
     pub opcodes: OpcodeComponents,
     pub verify_instruction: verify_instruction::Component,
     pub blake_context: BlakeContextComponents,
+    pub blake2b_context: Blake2bContextComponents,
     pub builtins: BuiltinComponents,
     pub pedersen_context: PedersenContextComponents,
     pub poseidon_context: PoseidonContextComponents,
@@ -758,6 +777,12 @@ impl CairoComponents {
             &cairo_claim.blake_context,
             interaction_elements,
             &interaction_claim.blake_context,
+        );
+        let blake2b_context = Blake2bContextComponents::new(
+            tree_span_provider,
+            &cairo_claim.blake2b_context,
+            interaction_elements,
+            &interaction_claim.blake2b_context,
         );
         let builtin_components = BuiltinComponents::new(
             tree_span_provider,
@@ -874,6 +899,7 @@ impl CairoComponents {
             opcodes: opcode_components,
             verify_instruction: verify_instruction_component,
             blake_context,
+            blake2b_context,
             builtins: builtin_components,
             pedersen_context,
             poseidon_context,
@@ -896,6 +922,7 @@ impl CairoComponents {
             self.opcodes.provers(),
             [&self.verify_instruction as &dyn ComponentProver<SimdBackend>,],
             self.blake_context.provers(),
+            self.blake2b_context.provers(),
             self.builtins.provers(),
             self.pedersen_context.provers(),
             self.poseidon_context.provers(),
@@ -935,6 +962,7 @@ impl std::fmt::Display for CairoComponents {
             indented_component_display(&self.verify_instruction)
         )?;
         writeln!(f, "BlakeContext: {}", self.blake_context)?;
+        writeln!(f, "Blake2bContext: {}", self.blake2b_context)?;
         writeln!(f, "Builtins: {}", self.builtins)?;
         writeln!(f, "PedersenContext: {}", self.pedersen_context)?;
         writeln!(f, "PoseidonContext: {}", self.poseidon_context)?;

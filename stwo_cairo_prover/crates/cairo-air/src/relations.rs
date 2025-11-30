@@ -1,6 +1,9 @@
 #![allow(non_camel_case_types)]
 use stwo_constraint_framework::relation;
 
+relation!(Blake2bG, 20);
+relation!(Blake2bRound, 35);
+relation!(Blake2bRoundSigma, 17);
 relation!(BlakeG, 20);
 relation!(BlakeRound, 35);
 relation!(BlakeRoundSigma, 17);
