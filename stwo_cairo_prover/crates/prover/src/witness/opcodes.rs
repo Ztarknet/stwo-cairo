@@ -102,7 +102,11 @@ impl OpcodesClaimGenerator {
                 input.casm_states_by_opcode.blake_compress_opcode,
             ));
         }
-        if !input.casm_states_by_opcode.blake2b_compress_opcode.is_empty() {
+        if !input
+            .casm_states_by_opcode
+            .blake2b_compress_opcode
+            .is_empty()
+        {
             blake_2_b.push(blake_2_b_compress_opcode::ClaimGenerator::new(
                 input.casm_states_by_opcode.blake2b_compress_opcode,
             ));

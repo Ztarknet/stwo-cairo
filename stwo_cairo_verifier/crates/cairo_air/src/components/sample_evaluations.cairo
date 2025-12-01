@@ -1,4 +1,4 @@
-// AIR version 91d09dfe
+// AIR version 91d09dfe-dirty
 use stwo_verifier_core::fields::m31::M31;
 pub const ADD_AP_OPCODE_SAMPLE_EVAL_RESULT: [M31; 4] = [
     M31 { inner: 243099712 }, M31 { inner: 2111907600 }, M31 { inner: 156811844 },
@@ -33,8 +33,8 @@ pub const BITWISE_BUILTIN_SAMPLE_EVAL_RESULT: [M31; 4] = [
     M31 { inner: 33289382 },
 ];
 pub const BLAKE_2_B_COMPRESS_OPCODE_SAMPLE_EVAL_RESULT: [M31; 4] = [
-    M31 { inner: 1686945376 }, M31 { inner: 2063780681 }, M31 { inner: 1070690043 },
-    M31 { inner: 1062733907 },
+    M31 { inner: 1835810120 }, M31 { inner: 1382339028 }, M31 { inner: 1564157172 },
+    M31 { inner: 1526188352 },
 ];
 pub const BLAKE_2_B_G_SAMPLE_EVAL_RESULT: [M31; 4] = [
     M31 { inner: 720983715 }, M31 { inner: 885860744 }, M31 { inner: 302853935 },

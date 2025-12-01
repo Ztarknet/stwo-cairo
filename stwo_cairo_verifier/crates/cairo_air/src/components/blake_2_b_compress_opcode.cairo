@@ -937,7 +937,7 @@ pub impl CairoComponentImpl of CairoComponent<Component> {
             .blake_2_b_round_lookup_elements
             .combine_qm31(
                 [
-                    seq, qm31_const::<10, 0, 0, 0>(), blake_2_b_round_output_limb_0_col92,
+                    seq, qm31_const::<12, 0, 0, 0>(), blake_2_b_round_output_limb_0_col92,
                     blake_2_b_round_output_limb_1_col93, blake_2_b_round_output_limb_2_col94,
                     blake_2_b_round_output_limb_3_col95, blake_2_b_round_output_limb_4_col96,
                     blake_2_b_round_output_limb_5_col97, blake_2_b_round_output_limb_6_col98,

@@ -11,7 +11,7 @@ use super::preprocessed_trace::PreProcessedColumn;
 use super::preprocessed_utils::pad;
 use crate::prover_types::cpu::M31;
 
-pub const N_BLAKE2B_ROUNDS: usize = 10;
+pub const N_BLAKE2B_ROUNDS: usize = 12;
 pub const N_BLAKE2B_SIGMA_COLS: usize = 16;
 
 pub const BLAKE2B_SIGMA: [[u32; N_BLAKE2B_SIGMA_COLS]; N_BLAKE2B_ROUNDS] = [
@@ -25,6 +25,9 @@ pub const BLAKE2B_SIGMA: [[u32; N_BLAKE2B_SIGMA_COLS]; N_BLAKE2B_ROUNDS] = [
     [13, 11, 7, 14, 12, 1, 3, 9, 5, 0, 15, 4, 8, 6, 2, 10],
     [6, 15, 14, 9, 11, 3, 0, 8, 12, 2, 13, 7, 1, 4, 10, 5],
     [10, 2, 8, 4, 7, 6, 1, 5, 15, 11, 9, 14, 3, 12, 13, 0],
+    // Rounds 10-11 repeat the pattern from rounds 0-1 (blake2b uses 12 rounds)
+    [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15],
+    [14, 10, 4, 8, 9, 15, 13, 6, 1, 12, 0, 2, 11, 7, 5, 3],
 ];
 
 pub const BLAKE2B_SIGMA_TABLE: &str = "blake2b_sigma";

@@ -1,5 +1,5 @@
 {
-  "air_version": "91d09dfe",
+  "air_version": "91d09dfe-dirty",
   "air_fns": {
     "memory_address_to_id": {
       "trace_type": "Memory",
@@ -2435,7 +2435,7 @@
         "memory_id_to_big": 20,
         "range_check_7_2_5": 17,
         "verify_bitwise_xor_8": 4,
-        "blake_2_b_round": 10,
+        "blake_2_b_round": 12,
         "triple_xor_32": 8
       },
       "padding_type": "Enabler",
@@ -2462,7 +2462,7 @@
         "verify_bitwise_xor_9": 256
       },
       "rows_upper_bound": {
-        "blake_2_b_round": 10,
+        "blake_2_b_round": 12,
         "blake_2_b_g": 128,
         "triple_xor_32": 8
       },

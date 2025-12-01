@@ -97,7 +97,7 @@ impl FrameworkEval for Eval {
     fn evaluate<E: EvalAtRow>(&self, mut eval: E) -> E {
         let M31_0 = E::F::from(M31::from(0));
         let M31_1 = E::F::from(M31::from(1));
-        let M31_10 = E::F::from(M31::from(10));
+        let M31_12 = E::F::from(M31::from(12));
         let M31_15470 = E::F::from(M31::from(15470));
         let M31_2 = E::F::from(M31::from(2));
         let M31_23520 = E::F::from(M31::from(23520));
@@ -461,7 +461,7 @@ impl FrameworkEval for Eval {
             E::EF::one(),
             &[
                 seq.clone(),
-                M31_10.clone(),
+                M31_12.clone(),
                 blake_2_b_round_output_limb_0_col92.clone(),
                 blake_2_b_round_output_limb_1_col93.clone(),
                 blake_2_b_round_output_limb_2_col94.clone(),

@@ -198,6 +198,30 @@ mod tests {
     }
 
     #[test]
+    fn test_round_sigma_rounds_10_11() {
+        // Test rounds 10 and 11 (blake2b uses 12 rounds, rounds 10-11 repeat sigma[0-1])
+        let input =
+            unsafe { PackedM31::from_simd_unchecked(u32x16::from_slice(&[10, 11].repeat(8))) };
+
+        // Round 10 = sigma[0] = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15]
+        let exp0 = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15];
+        // Round 11 = sigma[1] = [14, 10, 4, 8, 9, 15, 13, 6, 1, 12, 0, 2, 11, 7, 5, 3]
+        let exp1 = [14, 10, 4, 8, 9, 15, 13, 6, 1, 12, 0, 2, 11, 7, 5, 3];
+
+        let expected: [PackedM31; 16] = unsafe {
+            from_fn(|i| {
+                PackedM31::from_simd_unchecked(u32x16::from_slice(&[exp0[i], exp1[i]].repeat(8)))
+            })
+        };
+
+        let actual = PackedBlake2bRoundSigma::deduce_output(input);
+
+        for (expected, actual) in expected.iter().zip(actual.iter()) {
+            assert_eq!(expected.to_array(), actual.to_array());
+        }
+    }
+
+    #[test]
     fn test_blake2b_round() {
         let state0 = [
             1589929985, 669959787, 3341104026, 828450965, 1955226293, 542713244, 3587648250,

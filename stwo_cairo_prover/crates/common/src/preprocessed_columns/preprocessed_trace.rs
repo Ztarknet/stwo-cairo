@@ -75,9 +75,16 @@ impl PreProcessedTrace {
         let blake2b_sigma = (0..N_BLAKE2B_SIGMA_COLS)
             .map(|x| Box::new(Blake2bSigma::new(x)) as Box<dyn PreProcessedColumn>);
 
-        let columns = chain!(seq, bitwise_xor, range_check, poseidon_keys, blake_sigma, blake2b_sigma)
-            .sorted_by_key(|column| std::cmp::Reverse(column.log_size()))
-            .collect();
+        let columns = chain!(
+            seq,
+            bitwise_xor,
+            range_check,
+            poseidon_keys,
+            blake_sigma,
+            blake2b_sigma
+        )
+        .sorted_by_key(|column| std::cmp::Reverse(column.log_size()))
+        .collect();
 
         Self { columns }
     }
