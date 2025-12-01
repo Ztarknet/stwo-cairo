@@ -4,8 +4,9 @@
 use cairo_air::components::blake_2_b_compress_opcode::{Claim, InteractionClaim, N_TRACE_COLUMNS};
 
 use crate::witness::components::{
-    blake_2_b_round, memory_address_to_id, memory_id_to_big, range_check_7_2_5, triple_xor_32,
-    verify_bitwise_xor_8, verify_instruction,
+    blake_2_b_round, memory_address_to_id, memory_id_to_big, range_check_4_3, range_check_6,
+    range_check_7_2_5, triple_xor_64, verify_bitwise_xor_8, verify_bitwise_xor_8_b,
+    verify_instruction,
 };
 use crate::witness::prelude::*;
 
@@ -29,9 +30,12 @@ impl ClaimGenerator {
         memory_id_to_big_state: &memory_id_to_big::ClaimGenerator,
         verify_instruction_state: &verify_instruction::ClaimGenerator,
         range_check_7_2_5_state: &range_check_7_2_5::ClaimGenerator,
+        range_check_4_3_state: &range_check_4_3::ClaimGenerator,
+        range_check_6_state: &range_check_6::ClaimGenerator,
         verify_bitwise_xor_8_state: &verify_bitwise_xor_8::ClaimGenerator,
+        verify_bitwise_xor_8_b_state: &verify_bitwise_xor_8_b::ClaimGenerator,
         blake_2_b_round_state: &mut blake_2_b_round::ClaimGenerator,
-        triple_xor_32_state: &mut triple_xor_32::ClaimGenerator,
+        triple_xor_64_state: &mut triple_xor_64::ClaimGenerator,
     ) -> (Claim, InteractionClaimGenerator) {
         let n_rows = self.inputs.len();
         assert_ne!(n_rows, 0);
@@ -47,9 +51,12 @@ impl ClaimGenerator {
             memory_id_to_big_state,
             verify_instruction_state,
             range_check_7_2_5_state,
+            range_check_4_3_state,
+            range_check_6_state,
             verify_bitwise_xor_8_state,
+            verify_bitwise_xor_8_b_state,
             blake_2_b_round_state,
-            triple_xor_32_state,
+            triple_xor_64_state,
         );
         sub_component_inputs
             .verify_instruction
@@ -76,10 +83,28 @@ impl ClaimGenerator {
                 range_check_7_2_5_state.add_packed_inputs(inputs);
             });
         sub_component_inputs
+            .range_check_4_3
+            .iter()
+            .for_each(|inputs| {
+                range_check_4_3_state.add_packed_inputs(inputs);
+            });
+        sub_component_inputs
+            .range_check_6
+            .iter()
+            .for_each(|inputs| {
+                range_check_6_state.add_packed_inputs(inputs);
+            });
+        sub_component_inputs
             .verify_bitwise_xor_8
             .iter()
             .for_each(|inputs| {
                 verify_bitwise_xor_8_state.add_packed_inputs(inputs);
+            });
+        sub_component_inputs
+            .verify_bitwise_xor_8_b
+            .iter()
+            .for_each(|inputs| {
+                verify_bitwise_xor_8_b_state.add_packed_inputs(inputs);
             });
         sub_component_inputs
             .blake_2_b_round
@@ -88,10 +113,10 @@ impl ClaimGenerator {
                 blake_2_b_round_state.add_packed_inputs(inputs);
             });
         sub_component_inputs
-            .triple_xor_32
+            .triple_xor_64
             .iter()
             .for_each(|inputs| {
-                triple_xor_32_state.add_packed_inputs(inputs);
+                triple_xor_64_state.add_packed_inputs(inputs);
             });
         tree_builder.extend_evals(trace.to_evals());
 
@@ -112,9 +137,12 @@ struct SubComponentInputs {
     memory_address_to_id: [Vec<memory_address_to_id::PackedInputType>; 20],
     memory_id_to_big: [Vec<memory_id_to_big::PackedInputType>; 20],
     range_check_7_2_5: [Vec<range_check_7_2_5::PackedInputType>; 17],
+    range_check_4_3: [Vec<range_check_4_3::PackedInputType>; 17],
+    range_check_6: [Vec<range_check_6::PackedInputType>; 17],
     verify_bitwise_xor_8: [Vec<verify_bitwise_xor_8::PackedInputType>; 4],
+    verify_bitwise_xor_8_b: [Vec<verify_bitwise_xor_8_b::PackedInputType>; 4],
     blake_2_b_round: [Vec<blake_2_b_round::PackedInputType>; 12],
-    triple_xor_32: [Vec<triple_xor_32::PackedInputType>; 8],
+    triple_xor_64: [Vec<triple_xor_64::PackedInputType>; 8],
 }
 
 #[allow(clippy::useless_conversion)]
@@ -128,9 +156,12 @@ fn write_trace_simd(
     memory_id_to_big_state: &memory_id_to_big::ClaimGenerator,
     verify_instruction_state: &verify_instruction::ClaimGenerator,
     range_check_7_2_5_state: &range_check_7_2_5::ClaimGenerator,
+    range_check_4_3_state: &range_check_4_3::ClaimGenerator,
+    range_check_6_state: &range_check_6::ClaimGenerator,
     verify_bitwise_xor_8_state: &verify_bitwise_xor_8::ClaimGenerator,
+    verify_bitwise_xor_8_b_state: &verify_bitwise_xor_8_b::ClaimGenerator,
     blake_2_b_round_state: &mut blake_2_b_round::ClaimGenerator,
-    triple_xor_32_state: &mut triple_xor_32::ClaimGenerator,
+    triple_xor_64_state: &mut triple_xor_64::ClaimGenerator,
 ) -> (
     ComponentTrace<N_TRACE_COLUMNS>,
     LookupData,
@@ -150,43 +181,64 @@ fn write_trace_simd(
     let M31_1 = PackedM31::broadcast(M31::from(1));
     let M31_10 = PackedM31::broadcast(M31::from(10));
     let M31_11 = PackedM31::broadcast(M31::from(11));
+    let M31_11070 = PackedM31::broadcast(M31::from(11070));
     let M31_12 = PackedM31::broadcast(M31::from(12));
+    let M31_1214 = PackedM31::broadcast(M31::from(1214));
     let M31_127 = PackedM31::broadcast(M31::from(127));
     let M31_128 = PackedM31::broadcast(M31::from(128));
+    let M31_130 = PackedM31::broadcast(M31::from(130));
     let M31_134217728 = PackedM31::broadcast(M31::from(134217728));
     let M31_14 = PackedM31::broadcast(M31::from(14));
+    let M31_14065 = PackedM31::broadcast(M31::from(14065));
     let M31_15470 = PackedM31::broadcast(M31::from(15470));
     let M31_16 = PackedM31::broadcast(M31::from(16));
+    let M31_17044 = PackedM31::broadcast(M31::from(17044));
+    let M31_173 = PackedM31::broadcast(M31::from(173));
     let M31_2 = PackedM31::broadcast(M31::from(2));
     let M31_2048 = PackedM31::broadcast(M31::from(2048));
+    let M31_209 = PackedM31::broadcast(M31::from(209));
+    let M31_230 = PackedM31::broadcast(M31::from(230));
     let M31_23520 = PackedM31::broadcast(M31::from(23520));
+    let M31_24349 = PackedM31::broadcast(M31::from(24349));
     let M31_256 = PackedM31::broadcast(M31::from(256));
     let M31_262144 = PackedM31::broadcast(M31::from(262144));
     let M31_26764 = PackedM31::broadcast(M31::from(26764));
     let M31_27145 = PackedM31::broadcast(M31::from(27145));
+    let M31_27679 = PackedM31::broadcast(M31::from(27679));
     let M31_3 = PackedM31::broadcast(M31::from(3));
     let M31_32 = PackedM31::broadcast(M31::from(32));
     let M31_32768 = PackedM31::broadcast(M31::from(32768));
+    let M31_33994 = PackedM31::broadcast(M31::from(33994));
     let M31_39685 = PackedM31::broadcast(M31::from(39685));
     let M31_4 = PackedM31::broadcast(M31::from(4));
     let M31_42319 = PackedM31::broadcast(M31::from(42319));
+    let M31_42811 = PackedM31::broadcast(M31::from(42811));
     let M31_44677 = PackedM31::broadcast(M31::from(44677));
     let M31_47975 = PackedM31::broadcast(M31::from(47975));
+    let M31_48491 = PackedM31::broadcast(M31::from(48491));
+    let M31_4990 = PackedM31::broadcast(M31::from(4990));
     let M31_5 = PackedM31::broadcast(M31::from(5));
     let M31_512 = PackedM31::broadcast(M31::from(512));
+    let M31_51464 = PackedM31::broadcast(M31::from(51464));
     let M31_52505 = PackedM31::broadcast(M31::from(52505));
     let M31_55723 = PackedM31::broadcast(M31::from(55723));
     let M31_57468 = PackedM31::broadcast(M31::from(57468));
     let M31_58983 = PackedM31::broadcast(M31::from(58983));
     let M31_6 = PackedM31::broadcast(M31::from(6));
     let M31_62322 = PackedM31::broadcast(M31::from(62322));
+    let M31_62396 = PackedM31::broadcast(M31::from(62396));
     let M31_62778 = PackedM31::broadcast(M31::from(62778));
+    let M31_63531 = PackedM31::broadcast(M31::from(63531));
     let M31_64 = PackedM31::broadcast(M31::from(64));
+    let M31_64321 = PackedM31::broadcast(M31::from(64321));
+    let M31_65172 = PackedM31::broadcast(M31::from(65172));
     let M31_7 = PackedM31::broadcast(M31::from(7));
     let M31_8 = PackedM31::broadcast(M31::from(8));
     let M31_8067 = PackedM31::broadcast(M31::from(8067));
     let M31_81 = PackedM31::broadcast(M31::from(81));
+    let M31_8192 = PackedM31::broadcast(M31::from(8192));
     let M31_82 = PackedM31::broadcast(M31::from(82));
+    let M31_8569 = PackedM31::broadcast(M31::from(8569));
     let M31_9 = PackedM31::broadcast(M31::from(9));
     let M31_9812 = PackedM31::broadcast(M31::from(9812));
     let UInt16_0 = PackedUInt16::broadcast(UInt16::from(0));
@@ -194,8 +246,12 @@ fn write_trace_simd(
     let UInt16_11 = PackedUInt16::broadcast(UInt16::from(11));
     let UInt16_127 = PackedUInt16::broadcast(UInt16::from(127));
     let UInt16_13 = PackedUInt16::broadcast(UInt16::from(13));
+    let UInt16_130 = PackedUInt16::broadcast(UInt16::from(130));
     let UInt16_14 = PackedUInt16::broadcast(UInt16::from(14));
+    let UInt16_173 = PackedUInt16::broadcast(UInt16::from(173));
     let UInt16_2 = PackedUInt16::broadcast(UInt16::from(2));
+    let UInt16_209 = PackedUInt16::broadcast(UInt16::from(209));
+    let UInt16_230 = PackedUInt16::broadcast(UInt16::from(230));
     let UInt16_3 = PackedUInt16::broadcast(UInt16::from(3));
     let UInt16_31 = PackedUInt16::broadcast(UInt16::from(31));
     let UInt16_4 = PackedUInt16::broadcast(UInt16::from(4));
@@ -206,12 +262,12 @@ fn write_trace_simd(
     let UInt16_81 = PackedUInt16::broadcast(UInt16::from(81));
     let UInt16_82 = PackedUInt16::broadcast(UInt16::from(82));
     let UInt16_9 = PackedUInt16::broadcast(UInt16::from(9));
-    let UInt32_1013904242 = PackedUInt32::broadcast(UInt32::from(1013904242));
-    let UInt32_1541459225 = PackedUInt32::broadcast(UInt32::from(1541459225));
-    let UInt32_1779033703 = PackedUInt32::broadcast(UInt32::from(1779033703));
-    let UInt32_2600822924 = PackedUInt32::broadcast(UInt32::from(2600822924));
-    let UInt32_2773480762 = PackedUInt32::broadcast(UInt32::from(2773480762));
-    let UInt32_3144134277 = PackedUInt32::broadcast(UInt32::from(3144134277));
+    let UInt64_11170449401992604703 = PackedUInt64::broadcast(UInt64::from(11170449401992604703));
+    let UInt64_11912009170470909681 = PackedUInt64::broadcast(UInt64::from(11912009170470909681));
+    let UInt64_13503953896175478587 = PackedUInt64::broadcast(UInt64::from(13503953896175478587));
+    let UInt64_4354685564936845355 = PackedUInt64::broadcast(UInt64::from(4354685564936845355));
+    let UInt64_6620516959819538809 = PackedUInt64::broadcast(UInt64::from(6620516959819538809));
+    let UInt64_7640891576956012808 = PackedUInt64::broadcast(UInt64::from(7640891576956012808));
     let seq = Seq::new(log_size);
     let enabler_col = Enabler::new(n_rows);
 
@@ -696,7 +752,7 @@ fn write_trace_simd(
                     + (((M31_1) - (dst_base_fp_col6)) * (input_ap_col1)));
                 *row[31] = mem_dst_base_col31;
 
-                // Read U 32.
+                // Read U 64.
 
                 let memory_address_to_id_value_tmp_3530f_31 = memory_address_to_id_state
                     .deduce_output(
@@ -707,72 +763,109 @@ fn write_trace_simd(
                 let tmp_3530f_33 =
                     ((PackedUInt16::from_m31(memory_id_to_big_value_tmp_3530f_32.get_m31(1)))
                         >> (UInt16_7));
-                let low_16_bits_col32 = ((((memory_id_to_big_value_tmp_3530f_32.get_m31(1))
+                let tmp_3530f_34 =
+                    ((PackedUInt16::from_m31(memory_id_to_big_value_tmp_3530f_32.get_m31(3)))
+                        >> (UInt16_5));
+                let tmp_3530f_35 =
+                    ((PackedUInt16::from_m31(memory_id_to_big_value_tmp_3530f_32.get_m31(5)))
+                        >> (UInt16_3));
+                let u16_0_col32 = ((((memory_id_to_big_value_tmp_3530f_32.get_m31(1))
                     - ((tmp_3530f_33.as_m31()) * (M31_128)))
                     * (M31_512))
                     + (memory_id_to_big_value_tmp_3530f_32.get_m31(0)));
-                *row[32] = low_16_bits_col32;
-                let high_16_bits_col33 = ((((memory_id_to_big_value_tmp_3530f_32.get_m31(3))
+                *row[32] = u16_0_col32;
+                let u16_1_col33 = (((((memory_id_to_big_value_tmp_3530f_32.get_m31(3))
+                    - ((tmp_3530f_34.as_m31()) * (M31_32)))
                     * (M31_2048))
                     + ((memory_id_to_big_value_tmp_3530f_32.get_m31(2)) * (M31_4)))
                     + (tmp_3530f_33.as_m31()));
-                *row[33] = high_16_bits_col33;
-                let expected_word_tmp_3530f_34 =
-                    PackedUInt32::from_limbs([low_16_bits_col32, high_16_bits_col33]);
+                *row[33] = u16_1_col33;
+                let u16_2_col34 = (((((memory_id_to_big_value_tmp_3530f_32.get_m31(5))
+                    - ((tmp_3530f_35.as_m31()) * (M31_8)))
+                    * (M31_8192))
+                    + ((memory_id_to_big_value_tmp_3530f_32.get_m31(4)) * (M31_16)))
+                    + (tmp_3530f_34.as_m31()));
+                *row[34] = u16_2_col34;
+                let u16_3_col35 = ((((memory_id_to_big_value_tmp_3530f_32.get_m31(7))
+                    * (M31_32768))
+                    + ((memory_id_to_big_value_tmp_3530f_32.get_m31(6)) * (M31_64)))
+                    + (tmp_3530f_35.as_m31()));
+                *row[35] = u16_3_col35;
+                let expected_word_low_tmp_3530f_36 =
+                    PackedUInt32::from_limbs([u16_0_col32, u16_1_col33]);
+                let expected_word_high_tmp_3530f_37 =
+                    PackedUInt32::from_limbs([u16_2_col34, u16_3_col35]);
+                let expected_word_tmp_3530f_38 =
+                    PackedUInt64::from_limbs([u16_0_col32, u16_1_col33, u16_2_col34, u16_3_col35]);
 
-                // Verify U 32.
+                // Verify U 64.
 
-                let low_7_ms_bits_tmp_3530f_35 = ((expected_word_tmp_3530f_34.low()) >> (UInt16_9));
-                let low_7_ms_bits_col34 = low_7_ms_bits_tmp_3530f_35.as_m31();
-                *row[34] = low_7_ms_bits_col34;
-                let high_14_ms_bits_tmp_3530f_36 =
-                    ((expected_word_tmp_3530f_34.high()) >> (UInt16_2));
-                let high_14_ms_bits_col35 = high_14_ms_bits_tmp_3530f_36.as_m31();
-                *row[35] = high_14_ms_bits_col35;
-                let high_2_ls_bits_tmp_3530f_37 =
-                    ((high_16_bits_col33) - ((high_14_ms_bits_col35) * (M31_4)));
-                let high_5_ms_bits_tmp_3530f_38 = ((high_14_ms_bits_tmp_3530f_36) >> (UInt16_9));
-                let high_5_ms_bits_col36 = high_5_ms_bits_tmp_3530f_38.as_m31();
-                *row[36] = high_5_ms_bits_col36;
-                *sub_component_inputs.range_check_7_2_5[0] = [
-                    low_7_ms_bits_col34,
-                    high_2_ls_bits_tmp_3530f_37,
-                    high_5_ms_bits_col36,
-                ];
-                *lookup_data.range_check_7_2_5_0 = [
-                    low_7_ms_bits_col34,
-                    high_2_ls_bits_tmp_3530f_37,
-                    high_5_ms_bits_col36,
-                ];
+                let u16_0_7_ms_tmp_3530f_39 =
+                    ((expected_word_tmp_3530f_38.low().low()) >> (UInt16_9));
+                let u16_0_7_ms_col36 = u16_0_7_ms_tmp_3530f_39.as_m31();
+                *row[36] = u16_0_7_ms_col36;
+                let u16_1_14_ms_tmp_3530f_40 =
+                    ((expected_word_tmp_3530f_38.low().high()) >> (UInt16_2));
+                let u16_1_14_ms_col37 = u16_1_14_ms_tmp_3530f_40.as_m31();
+                *row[37] = u16_1_14_ms_col37;
+                let u16_1_2_ls_tmp_3530f_41 = ((u16_1_col33) - ((u16_1_14_ms_col37) * (M31_4)));
+                let u16_1_5_ms_tmp_3530f_42 = ((u16_1_14_ms_tmp_3530f_40) >> (UInt16_9));
+                let u16_1_5_ms_col38 = u16_1_5_ms_tmp_3530f_42.as_m31();
+                *row[38] = u16_1_5_ms_col38;
+                let u16_2_12_ms_tmp_3530f_43 =
+                    ((expected_word_tmp_3530f_38.high().low()) >> (UInt16_4));
+                let u16_2_12_ms_col39 = u16_2_12_ms_tmp_3530f_43.as_m31();
+                *row[39] = u16_2_12_ms_col39;
+                let u16_2_4_ls_tmp_3530f_44 = ((u16_2_col34) - ((u16_2_12_ms_col39) * (M31_16)));
+                let u16_2_3_ms_tmp_3530f_45 = ((u16_2_12_ms_tmp_3530f_43) >> (UInt16_9));
+                let u16_2_3_ms_col40 = u16_2_3_ms_tmp_3530f_45.as_m31();
+                *row[40] = u16_2_3_ms_col40;
+                let u16_3_10_ms_tmp_3530f_46 =
+                    ((expected_word_tmp_3530f_38.high().high()) >> (UInt16_6));
+                let u16_3_10_ms_col41 = u16_3_10_ms_tmp_3530f_46.as_m31();
+                *row[41] = u16_3_10_ms_col41;
+                let u16_3_6_ls_tmp_3530f_47 = ((u16_3_col35) - ((u16_3_10_ms_col41) * (M31_64)));
+                let u16_3_1_ms_tmp_3530f_48 = ((u16_3_10_ms_tmp_3530f_46) >> (UInt16_9));
+                let u16_3_1_ms_col42 = u16_3_1_ms_tmp_3530f_48.as_m31();
+                *row[42] = u16_3_1_ms_col42;
+                *sub_component_inputs.range_check_7_2_5[0] =
+                    [u16_0_7_ms_col36, u16_1_2_ls_tmp_3530f_41, u16_1_5_ms_col38];
+                *lookup_data.range_check_7_2_5_0 =
+                    [u16_0_7_ms_col36, u16_1_2_ls_tmp_3530f_41, u16_1_5_ms_col38];
+                *sub_component_inputs.range_check_4_3[0] =
+                    [u16_2_4_ls_tmp_3530f_44, u16_2_3_ms_col40];
+                *lookup_data.range_check_4_3_0 = [u16_2_4_ls_tmp_3530f_44, u16_2_3_ms_col40];
+                *sub_component_inputs.range_check_6[0] = [u16_3_6_ls_tmp_3530f_47];
+                *lookup_data.range_check_6_0 = [u16_3_6_ls_tmp_3530f_47];
 
                 // Mem Verify.
 
                 // Read Id.
 
-                let memory_address_to_id_value_tmp_3530f_39 = memory_address_to_id_state
+                let memory_address_to_id_value_tmp_3530f_49 = memory_address_to_id_state
                     .deduce_output(
                         ((mem_dst_base_col31) + (decode_instruction_472fe_output_tmp_3530f_9.0[0])),
                     );
-                let dst_id_col37 = memory_address_to_id_value_tmp_3530f_39;
-                *row[37] = dst_id_col37;
+                let dst_id_col43 = memory_address_to_id_value_tmp_3530f_49;
+                *row[43] = dst_id_col43;
                 *sub_component_inputs.memory_address_to_id[3] =
                     ((mem_dst_base_col31) + (decode_instruction_472fe_output_tmp_3530f_9.0[0]));
                 *lookup_data.memory_address_to_id_3 = [
                     ((mem_dst_base_col31) + (decode_instruction_472fe_output_tmp_3530f_9.0[0])),
-                    dst_id_col37,
+                    dst_id_col43,
                 ];
 
-                *sub_component_inputs.memory_id_to_big[3] = dst_id_col37;
+                *sub_component_inputs.memory_id_to_big[3] = dst_id_col43;
                 *lookup_data.memory_id_to_big_3 = [
-                    dst_id_col37,
-                    ((low_16_bits_col32) - ((low_7_ms_bits_col34) * (M31_512))),
-                    ((low_7_ms_bits_col34) + ((high_2_ls_bits_tmp_3530f_37) * (M31_128))),
-                    ((high_14_ms_bits_col35) - ((high_5_ms_bits_col36) * (M31_512))),
-                    high_5_ms_bits_col36,
-                    M31_0,
-                    M31_0,
-                    M31_0,
-                    M31_0,
+                    dst_id_col43,
+                    ((u16_0_col32) - ((u16_0_7_ms_col36) * (M31_512))),
+                    ((u16_0_7_ms_col36) + ((u16_1_2_ls_tmp_3530f_41) * (M31_128))),
+                    ((u16_1_14_ms_col37) - ((u16_1_5_ms_col38) * (M31_512))),
+                    ((u16_1_5_ms_col38) + ((u16_2_4_ls_tmp_3530f_44) * (M31_32))),
+                    ((u16_2_12_ms_col39) - ((u16_2_3_ms_col40) * (M31_512))),
+                    ((u16_2_3_ms_col40) + ((u16_3_6_ls_tmp_3530f_47) * (M31_8))),
+                    ((u16_3_10_ms_col41) - ((u16_3_1_ms_col42) * (M31_512))),
+                    u16_3_1_ms_col42,
                     M31_0,
                     M31_0,
                     M31_0,
@@ -795,9 +888,9 @@ fn write_trace_simd(
                     M31_0,
                 ];
 
-                let read_u_32_output_tmp_3530f_41 = expected_word_tmp_3530f_34;
+                let read_u_64_output_tmp_3530f_51 = expected_word_tmp_3530f_38;
 
-                let decode_blake_2_b_opcode_output_tmp_3530f_42 = (
+                let decode_blake_2_b_opcode_output_tmp_3530f_52 = (
                     [
                         ((((op0_limb_0_col13) + ((op0_limb_1_col14) * (M31_512)))
                             + ((op0_limb_2_col15) * (M31_262144)))
@@ -809,7 +902,7 @@ fn write_trace_simd(
                             + ((ap_limb_2_col28) * (M31_262144)))
                             + ((ap_limb_3_col29) * (M31_134217728))),
                     ],
-                    read_u_32_output_tmp_3530f_41,
+                    read_u_64_output_tmp_3530f_51,
                     [
                         PackedBool::from_m31(ap_update_add_1_col9),
                         PackedBool::from_m31(((opcode_extension_col10) - (M31_4))),
@@ -818,176 +911,116 @@ fn write_trace_simd(
 
                 // Create Blake 2 B Round Input.
 
-                // Read U 32.
+                // Read U 64.
 
-                let memory_address_to_id_value_tmp_3530f_43 = memory_address_to_id_state
-                    .deduce_output(decode_blake_2_b_opcode_output_tmp_3530f_42.0[0]);
-                let memory_id_to_big_value_tmp_3530f_44 =
-                    memory_id_to_big_state.deduce_output(memory_address_to_id_value_tmp_3530f_43);
-                let tmp_3530f_45 =
-                    ((PackedUInt16::from_m31(memory_id_to_big_value_tmp_3530f_44.get_m31(1)))
+                let memory_address_to_id_value_tmp_3530f_53 = memory_address_to_id_state
+                    .deduce_output(decode_blake_2_b_opcode_output_tmp_3530f_52.0[0]);
+                let memory_id_to_big_value_tmp_3530f_54 =
+                    memory_id_to_big_state.deduce_output(memory_address_to_id_value_tmp_3530f_53);
+                let tmp_3530f_55 =
+                    ((PackedUInt16::from_m31(memory_id_to_big_value_tmp_3530f_54.get_m31(1)))
                         >> (UInt16_7));
-                let low_16_bits_col38 = ((((memory_id_to_big_value_tmp_3530f_44.get_m31(1))
-                    - ((tmp_3530f_45.as_m31()) * (M31_128)))
-                    * (M31_512))
-                    + (memory_id_to_big_value_tmp_3530f_44.get_m31(0)));
-                *row[38] = low_16_bits_col38;
-                let high_16_bits_col39 = ((((memory_id_to_big_value_tmp_3530f_44.get_m31(3))
-                    * (M31_2048))
-                    + ((memory_id_to_big_value_tmp_3530f_44.get_m31(2)) * (M31_4)))
-                    + (tmp_3530f_45.as_m31()));
-                *row[39] = high_16_bits_col39;
-                let expected_word_tmp_3530f_46 =
-                    PackedUInt32::from_limbs([low_16_bits_col38, high_16_bits_col39]);
-
-                // Verify U 32.
-
-                let low_7_ms_bits_tmp_3530f_47 = ((expected_word_tmp_3530f_46.low()) >> (UInt16_9));
-                let low_7_ms_bits_col40 = low_7_ms_bits_tmp_3530f_47.as_m31();
-                *row[40] = low_7_ms_bits_col40;
-                let high_14_ms_bits_tmp_3530f_48 =
-                    ((expected_word_tmp_3530f_46.high()) >> (UInt16_2));
-                let high_14_ms_bits_col41 = high_14_ms_bits_tmp_3530f_48.as_m31();
-                *row[41] = high_14_ms_bits_col41;
-                let high_2_ls_bits_tmp_3530f_49 =
-                    ((high_16_bits_col39) - ((high_14_ms_bits_col41) * (M31_4)));
-                let high_5_ms_bits_tmp_3530f_50 = ((high_14_ms_bits_tmp_3530f_48) >> (UInt16_9));
-                let high_5_ms_bits_col42 = high_5_ms_bits_tmp_3530f_50.as_m31();
-                *row[42] = high_5_ms_bits_col42;
-                *sub_component_inputs.range_check_7_2_5[1] = [
-                    low_7_ms_bits_col40,
-                    high_2_ls_bits_tmp_3530f_49,
-                    high_5_ms_bits_col42,
-                ];
-                *lookup_data.range_check_7_2_5_1 = [
-                    low_7_ms_bits_col40,
-                    high_2_ls_bits_tmp_3530f_49,
-                    high_5_ms_bits_col42,
-                ];
-
-                // Mem Verify.
-
-                // Read Id.
-
-                let memory_address_to_id_value_tmp_3530f_51 = memory_address_to_id_state
-                    .deduce_output(decode_blake_2_b_opcode_output_tmp_3530f_42.0[0]);
-                let state_0_id_col43 = memory_address_to_id_value_tmp_3530f_51;
-                *row[43] = state_0_id_col43;
-                *sub_component_inputs.memory_address_to_id[4] =
-                    decode_blake_2_b_opcode_output_tmp_3530f_42.0[0];
-                *lookup_data.memory_address_to_id_4 = [
-                    decode_blake_2_b_opcode_output_tmp_3530f_42.0[0],
-                    state_0_id_col43,
-                ];
-
-                *sub_component_inputs.memory_id_to_big[4] = state_0_id_col43;
-                *lookup_data.memory_id_to_big_4 = [
-                    state_0_id_col43,
-                    ((low_16_bits_col38) - ((low_7_ms_bits_col40) * (M31_512))),
-                    ((low_7_ms_bits_col40) + ((high_2_ls_bits_tmp_3530f_49) * (M31_128))),
-                    ((high_14_ms_bits_col41) - ((high_5_ms_bits_col42) * (M31_512))),
-                    high_5_ms_bits_col42,
-                    M31_0,
-                    M31_0,
-                    M31_0,
-                    M31_0,
-                    M31_0,
-                    M31_0,
-                    M31_0,
-                    M31_0,
-                    M31_0,
-                    M31_0,
-                    M31_0,
-                    M31_0,
-                    M31_0,
-                    M31_0,
-                    M31_0,
-                    M31_0,
-                    M31_0,
-                    M31_0,
-                    M31_0,
-                    M31_0,
-                    M31_0,
-                    M31_0,
-                    M31_0,
-                    M31_0,
-                ];
-
-                let read_u_32_output_tmp_3530f_53 = expected_word_tmp_3530f_46;
-
-                // Read U 32.
-
-                let memory_address_to_id_value_tmp_3530f_54 = memory_address_to_id_state
-                    .deduce_output(((decode_blake_2_b_opcode_output_tmp_3530f_42.0[0]) + (M31_1)));
-                let memory_id_to_big_value_tmp_3530f_55 =
-                    memory_id_to_big_state.deduce_output(memory_address_to_id_value_tmp_3530f_54);
                 let tmp_3530f_56 =
-                    ((PackedUInt16::from_m31(memory_id_to_big_value_tmp_3530f_55.get_m31(1)))
-                        >> (UInt16_7));
-                let low_16_bits_col44 = ((((memory_id_to_big_value_tmp_3530f_55.get_m31(1))
-                    - ((tmp_3530f_56.as_m31()) * (M31_128)))
+                    ((PackedUInt16::from_m31(memory_id_to_big_value_tmp_3530f_54.get_m31(3)))
+                        >> (UInt16_5));
+                let tmp_3530f_57 =
+                    ((PackedUInt16::from_m31(memory_id_to_big_value_tmp_3530f_54.get_m31(5)))
+                        >> (UInt16_3));
+                let u16_0_col44 = ((((memory_id_to_big_value_tmp_3530f_54.get_m31(1))
+                    - ((tmp_3530f_55.as_m31()) * (M31_128)))
                     * (M31_512))
-                    + (memory_id_to_big_value_tmp_3530f_55.get_m31(0)));
-                *row[44] = low_16_bits_col44;
-                let high_16_bits_col45 = ((((memory_id_to_big_value_tmp_3530f_55.get_m31(3))
+                    + (memory_id_to_big_value_tmp_3530f_54.get_m31(0)));
+                *row[44] = u16_0_col44;
+                let u16_1_col45 = (((((memory_id_to_big_value_tmp_3530f_54.get_m31(3))
+                    - ((tmp_3530f_56.as_m31()) * (M31_32)))
                     * (M31_2048))
-                    + ((memory_id_to_big_value_tmp_3530f_55.get_m31(2)) * (M31_4)))
+                    + ((memory_id_to_big_value_tmp_3530f_54.get_m31(2)) * (M31_4)))
+                    + (tmp_3530f_55.as_m31()));
+                *row[45] = u16_1_col45;
+                let u16_2_col46 = (((((memory_id_to_big_value_tmp_3530f_54.get_m31(5))
+                    - ((tmp_3530f_57.as_m31()) * (M31_8)))
+                    * (M31_8192))
+                    + ((memory_id_to_big_value_tmp_3530f_54.get_m31(4)) * (M31_16)))
                     + (tmp_3530f_56.as_m31()));
-                *row[45] = high_16_bits_col45;
-                let expected_word_tmp_3530f_57 =
-                    PackedUInt32::from_limbs([low_16_bits_col44, high_16_bits_col45]);
+                *row[46] = u16_2_col46;
+                let u16_3_col47 = ((((memory_id_to_big_value_tmp_3530f_54.get_m31(7))
+                    * (M31_32768))
+                    + ((memory_id_to_big_value_tmp_3530f_54.get_m31(6)) * (M31_64)))
+                    + (tmp_3530f_57.as_m31()));
+                *row[47] = u16_3_col47;
+                let expected_word_low_tmp_3530f_58 =
+                    PackedUInt32::from_limbs([u16_0_col44, u16_1_col45]);
+                let expected_word_high_tmp_3530f_59 =
+                    PackedUInt32::from_limbs([u16_2_col46, u16_3_col47]);
+                let expected_word_tmp_3530f_60 =
+                    PackedUInt64::from_limbs([u16_0_col44, u16_1_col45, u16_2_col46, u16_3_col47]);
 
-                // Verify U 32.
+                // Verify U 64.
 
-                let low_7_ms_bits_tmp_3530f_58 = ((expected_word_tmp_3530f_57.low()) >> (UInt16_9));
-                let low_7_ms_bits_col46 = low_7_ms_bits_tmp_3530f_58.as_m31();
-                *row[46] = low_7_ms_bits_col46;
-                let high_14_ms_bits_tmp_3530f_59 =
-                    ((expected_word_tmp_3530f_57.high()) >> (UInt16_2));
-                let high_14_ms_bits_col47 = high_14_ms_bits_tmp_3530f_59.as_m31();
-                *row[47] = high_14_ms_bits_col47;
-                let high_2_ls_bits_tmp_3530f_60 =
-                    ((high_16_bits_col45) - ((high_14_ms_bits_col47) * (M31_4)));
-                let high_5_ms_bits_tmp_3530f_61 = ((high_14_ms_bits_tmp_3530f_59) >> (UInt16_9));
-                let high_5_ms_bits_col48 = high_5_ms_bits_tmp_3530f_61.as_m31();
-                *row[48] = high_5_ms_bits_col48;
-                *sub_component_inputs.range_check_7_2_5[2] = [
-                    low_7_ms_bits_col46,
-                    high_2_ls_bits_tmp_3530f_60,
-                    high_5_ms_bits_col48,
-                ];
-                *lookup_data.range_check_7_2_5_2 = [
-                    low_7_ms_bits_col46,
-                    high_2_ls_bits_tmp_3530f_60,
-                    high_5_ms_bits_col48,
-                ];
+                let u16_0_7_ms_tmp_3530f_61 =
+                    ((expected_word_tmp_3530f_60.low().low()) >> (UInt16_9));
+                let u16_0_7_ms_col48 = u16_0_7_ms_tmp_3530f_61.as_m31();
+                *row[48] = u16_0_7_ms_col48;
+                let u16_1_14_ms_tmp_3530f_62 =
+                    ((expected_word_tmp_3530f_60.low().high()) >> (UInt16_2));
+                let u16_1_14_ms_col49 = u16_1_14_ms_tmp_3530f_62.as_m31();
+                *row[49] = u16_1_14_ms_col49;
+                let u16_1_2_ls_tmp_3530f_63 = ((u16_1_col45) - ((u16_1_14_ms_col49) * (M31_4)));
+                let u16_1_5_ms_tmp_3530f_64 = ((u16_1_14_ms_tmp_3530f_62) >> (UInt16_9));
+                let u16_1_5_ms_col50 = u16_1_5_ms_tmp_3530f_64.as_m31();
+                *row[50] = u16_1_5_ms_col50;
+                let u16_2_12_ms_tmp_3530f_65 =
+                    ((expected_word_tmp_3530f_60.high().low()) >> (UInt16_4));
+                let u16_2_12_ms_col51 = u16_2_12_ms_tmp_3530f_65.as_m31();
+                *row[51] = u16_2_12_ms_col51;
+                let u16_2_4_ls_tmp_3530f_66 = ((u16_2_col46) - ((u16_2_12_ms_col51) * (M31_16)));
+                let u16_2_3_ms_tmp_3530f_67 = ((u16_2_12_ms_tmp_3530f_65) >> (UInt16_9));
+                let u16_2_3_ms_col52 = u16_2_3_ms_tmp_3530f_67.as_m31();
+                *row[52] = u16_2_3_ms_col52;
+                let u16_3_10_ms_tmp_3530f_68 =
+                    ((expected_word_tmp_3530f_60.high().high()) >> (UInt16_6));
+                let u16_3_10_ms_col53 = u16_3_10_ms_tmp_3530f_68.as_m31();
+                *row[53] = u16_3_10_ms_col53;
+                let u16_3_6_ls_tmp_3530f_69 = ((u16_3_col47) - ((u16_3_10_ms_col53) * (M31_64)));
+                let u16_3_1_ms_tmp_3530f_70 = ((u16_3_10_ms_tmp_3530f_68) >> (UInt16_9));
+                let u16_3_1_ms_col54 = u16_3_1_ms_tmp_3530f_70.as_m31();
+                *row[54] = u16_3_1_ms_col54;
+                *sub_component_inputs.range_check_7_2_5[1] =
+                    [u16_0_7_ms_col48, u16_1_2_ls_tmp_3530f_63, u16_1_5_ms_col50];
+                *lookup_data.range_check_7_2_5_1 =
+                    [u16_0_7_ms_col48, u16_1_2_ls_tmp_3530f_63, u16_1_5_ms_col50];
+                *sub_component_inputs.range_check_4_3[1] =
+                    [u16_2_4_ls_tmp_3530f_66, u16_2_3_ms_col52];
+                *lookup_data.range_check_4_3_1 = [u16_2_4_ls_tmp_3530f_66, u16_2_3_ms_col52];
+                *sub_component_inputs.range_check_6[1] = [u16_3_6_ls_tmp_3530f_69];
+                *lookup_data.range_check_6_1 = [u16_3_6_ls_tmp_3530f_69];
 
                 // Mem Verify.
 
                 // Read Id.
 
-                let memory_address_to_id_value_tmp_3530f_62 = memory_address_to_id_state
-                    .deduce_output(((decode_blake_2_b_opcode_output_tmp_3530f_42.0[0]) + (M31_1)));
-                let state_1_id_col49 = memory_address_to_id_value_tmp_3530f_62;
-                *row[49] = state_1_id_col49;
-                *sub_component_inputs.memory_address_to_id[5] =
-                    ((decode_blake_2_b_opcode_output_tmp_3530f_42.0[0]) + (M31_1));
-                *lookup_data.memory_address_to_id_5 = [
-                    ((decode_blake_2_b_opcode_output_tmp_3530f_42.0[0]) + (M31_1)),
-                    state_1_id_col49,
+                let memory_address_to_id_value_tmp_3530f_71 = memory_address_to_id_state
+                    .deduce_output(decode_blake_2_b_opcode_output_tmp_3530f_52.0[0]);
+                let state_0_id_col55 = memory_address_to_id_value_tmp_3530f_71;
+                *row[55] = state_0_id_col55;
+                *sub_component_inputs.memory_address_to_id[4] =
+                    decode_blake_2_b_opcode_output_tmp_3530f_52.0[0];
+                *lookup_data.memory_address_to_id_4 = [
+                    decode_blake_2_b_opcode_output_tmp_3530f_52.0[0],
+                    state_0_id_col55,
                 ];
 
-                *sub_component_inputs.memory_id_to_big[5] = state_1_id_col49;
-                *lookup_data.memory_id_to_big_5 = [
-                    state_1_id_col49,
-                    ((low_16_bits_col44) - ((low_7_ms_bits_col46) * (M31_512))),
-                    ((low_7_ms_bits_col46) + ((high_2_ls_bits_tmp_3530f_60) * (M31_128))),
-                    ((high_14_ms_bits_col47) - ((high_5_ms_bits_col48) * (M31_512))),
-                    high_5_ms_bits_col48,
-                    M31_0,
-                    M31_0,
-                    M31_0,
-                    M31_0,
+                *sub_component_inputs.memory_id_to_big[4] = state_0_id_col55;
+                *lookup_data.memory_id_to_big_4 = [
+                    state_0_id_col55,
+                    ((u16_0_col44) - ((u16_0_7_ms_col48) * (M31_512))),
+                    ((u16_0_7_ms_col48) + ((u16_1_2_ls_tmp_3530f_63) * (M31_128))),
+                    ((u16_1_14_ms_col49) - ((u16_1_5_ms_col50) * (M31_512))),
+                    ((u16_1_5_ms_col50) + ((u16_2_4_ls_tmp_3530f_66) * (M31_32))),
+                    ((u16_2_12_ms_col51) - ((u16_2_3_ms_col52) * (M31_512))),
+                    ((u16_2_3_ms_col52) + ((u16_3_6_ls_tmp_3530f_69) * (M31_8))),
+                    ((u16_3_10_ms_col53) - ((u16_3_1_ms_col54) * (M31_512))),
+                    u16_3_1_ms_col54,
                     M31_0,
                     M31_0,
                     M31_0,
@@ -1010,373 +1043,664 @@ fn write_trace_simd(
                     M31_0,
                 ];
 
-                let read_u_32_output_tmp_3530f_64 = expected_word_tmp_3530f_57;
+                let read_u_64_output_tmp_3530f_73 = expected_word_tmp_3530f_60;
 
-                // Read U 32.
+                // Read U 64.
 
-                let memory_address_to_id_value_tmp_3530f_65 = memory_address_to_id_state
-                    .deduce_output(((decode_blake_2_b_opcode_output_tmp_3530f_42.0[0]) + (M31_2)));
-                let memory_id_to_big_value_tmp_3530f_66 =
-                    memory_id_to_big_state.deduce_output(memory_address_to_id_value_tmp_3530f_65);
-                let tmp_3530f_67 =
-                    ((PackedUInt16::from_m31(memory_id_to_big_value_tmp_3530f_66.get_m31(1)))
+                let memory_address_to_id_value_tmp_3530f_74 = memory_address_to_id_state
+                    .deduce_output(((decode_blake_2_b_opcode_output_tmp_3530f_52.0[0]) + (M31_1)));
+                let memory_id_to_big_value_tmp_3530f_75 =
+                    memory_id_to_big_state.deduce_output(memory_address_to_id_value_tmp_3530f_74);
+                let tmp_3530f_76 =
+                    ((PackedUInt16::from_m31(memory_id_to_big_value_tmp_3530f_75.get_m31(1)))
                         >> (UInt16_7));
-                let low_16_bits_col50 = ((((memory_id_to_big_value_tmp_3530f_66.get_m31(1))
-                    - ((tmp_3530f_67.as_m31()) * (M31_128)))
-                    * (M31_512))
-                    + (memory_id_to_big_value_tmp_3530f_66.get_m31(0)));
-                *row[50] = low_16_bits_col50;
-                let high_16_bits_col51 = ((((memory_id_to_big_value_tmp_3530f_66.get_m31(3))
-                    * (M31_2048))
-                    + ((memory_id_to_big_value_tmp_3530f_66.get_m31(2)) * (M31_4)))
-                    + (tmp_3530f_67.as_m31()));
-                *row[51] = high_16_bits_col51;
-                let expected_word_tmp_3530f_68 =
-                    PackedUInt32::from_limbs([low_16_bits_col50, high_16_bits_col51]);
-
-                // Verify U 32.
-
-                let low_7_ms_bits_tmp_3530f_69 = ((expected_word_tmp_3530f_68.low()) >> (UInt16_9));
-                let low_7_ms_bits_col52 = low_7_ms_bits_tmp_3530f_69.as_m31();
-                *row[52] = low_7_ms_bits_col52;
-                let high_14_ms_bits_tmp_3530f_70 =
-                    ((expected_word_tmp_3530f_68.high()) >> (UInt16_2));
-                let high_14_ms_bits_col53 = high_14_ms_bits_tmp_3530f_70.as_m31();
-                *row[53] = high_14_ms_bits_col53;
-                let high_2_ls_bits_tmp_3530f_71 =
-                    ((high_16_bits_col51) - ((high_14_ms_bits_col53) * (M31_4)));
-                let high_5_ms_bits_tmp_3530f_72 = ((high_14_ms_bits_tmp_3530f_70) >> (UInt16_9));
-                let high_5_ms_bits_col54 = high_5_ms_bits_tmp_3530f_72.as_m31();
-                *row[54] = high_5_ms_bits_col54;
-                *sub_component_inputs.range_check_7_2_5[3] = [
-                    low_7_ms_bits_col52,
-                    high_2_ls_bits_tmp_3530f_71,
-                    high_5_ms_bits_col54,
-                ];
-                *lookup_data.range_check_7_2_5_3 = [
-                    low_7_ms_bits_col52,
-                    high_2_ls_bits_tmp_3530f_71,
-                    high_5_ms_bits_col54,
-                ];
-
-                // Mem Verify.
-
-                // Read Id.
-
-                let memory_address_to_id_value_tmp_3530f_73 = memory_address_to_id_state
-                    .deduce_output(((decode_blake_2_b_opcode_output_tmp_3530f_42.0[0]) + (M31_2)));
-                let state_2_id_col55 = memory_address_to_id_value_tmp_3530f_73;
-                *row[55] = state_2_id_col55;
-                *sub_component_inputs.memory_address_to_id[6] =
-                    ((decode_blake_2_b_opcode_output_tmp_3530f_42.0[0]) + (M31_2));
-                *lookup_data.memory_address_to_id_6 = [
-                    ((decode_blake_2_b_opcode_output_tmp_3530f_42.0[0]) + (M31_2)),
-                    state_2_id_col55,
-                ];
-
-                *sub_component_inputs.memory_id_to_big[6] = state_2_id_col55;
-                *lookup_data.memory_id_to_big_6 = [
-                    state_2_id_col55,
-                    ((low_16_bits_col50) - ((low_7_ms_bits_col52) * (M31_512))),
-                    ((low_7_ms_bits_col52) + ((high_2_ls_bits_tmp_3530f_71) * (M31_128))),
-                    ((high_14_ms_bits_col53) - ((high_5_ms_bits_col54) * (M31_512))),
-                    high_5_ms_bits_col54,
-                    M31_0,
-                    M31_0,
-                    M31_0,
-                    M31_0,
-                    M31_0,
-                    M31_0,
-                    M31_0,
-                    M31_0,
-                    M31_0,
-                    M31_0,
-                    M31_0,
-                    M31_0,
-                    M31_0,
-                    M31_0,
-                    M31_0,
-                    M31_0,
-                    M31_0,
-                    M31_0,
-                    M31_0,
-                    M31_0,
-                    M31_0,
-                    M31_0,
-                    M31_0,
-                    M31_0,
-                ];
-
-                let read_u_32_output_tmp_3530f_75 = expected_word_tmp_3530f_68;
-
-                // Read U 32.
-
-                let memory_address_to_id_value_tmp_3530f_76 = memory_address_to_id_state
-                    .deduce_output(((decode_blake_2_b_opcode_output_tmp_3530f_42.0[0]) + (M31_3)));
-                let memory_id_to_big_value_tmp_3530f_77 =
-                    memory_id_to_big_state.deduce_output(memory_address_to_id_value_tmp_3530f_76);
+                let tmp_3530f_77 =
+                    ((PackedUInt16::from_m31(memory_id_to_big_value_tmp_3530f_75.get_m31(3)))
+                        >> (UInt16_5));
                 let tmp_3530f_78 =
-                    ((PackedUInt16::from_m31(memory_id_to_big_value_tmp_3530f_77.get_m31(1)))
-                        >> (UInt16_7));
-                let low_16_bits_col56 = ((((memory_id_to_big_value_tmp_3530f_77.get_m31(1))
-                    - ((tmp_3530f_78.as_m31()) * (M31_128)))
+                    ((PackedUInt16::from_m31(memory_id_to_big_value_tmp_3530f_75.get_m31(5)))
+                        >> (UInt16_3));
+                let u16_0_col56 = ((((memory_id_to_big_value_tmp_3530f_75.get_m31(1))
+                    - ((tmp_3530f_76.as_m31()) * (M31_128)))
                     * (M31_512))
-                    + (memory_id_to_big_value_tmp_3530f_77.get_m31(0)));
-                *row[56] = low_16_bits_col56;
-                let high_16_bits_col57 = ((((memory_id_to_big_value_tmp_3530f_77.get_m31(3))
+                    + (memory_id_to_big_value_tmp_3530f_75.get_m31(0)));
+                *row[56] = u16_0_col56;
+                let u16_1_col57 = (((((memory_id_to_big_value_tmp_3530f_75.get_m31(3))
+                    - ((tmp_3530f_77.as_m31()) * (M31_32)))
                     * (M31_2048))
-                    + ((memory_id_to_big_value_tmp_3530f_77.get_m31(2)) * (M31_4)))
+                    + ((memory_id_to_big_value_tmp_3530f_75.get_m31(2)) * (M31_4)))
+                    + (tmp_3530f_76.as_m31()));
+                *row[57] = u16_1_col57;
+                let u16_2_col58 = (((((memory_id_to_big_value_tmp_3530f_75.get_m31(5))
+                    - ((tmp_3530f_78.as_m31()) * (M31_8)))
+                    * (M31_8192))
+                    + ((memory_id_to_big_value_tmp_3530f_75.get_m31(4)) * (M31_16)))
+                    + (tmp_3530f_77.as_m31()));
+                *row[58] = u16_2_col58;
+                let u16_3_col59 = ((((memory_id_to_big_value_tmp_3530f_75.get_m31(7))
+                    * (M31_32768))
+                    + ((memory_id_to_big_value_tmp_3530f_75.get_m31(6)) * (M31_64)))
                     + (tmp_3530f_78.as_m31()));
-                *row[57] = high_16_bits_col57;
-                let expected_word_tmp_3530f_79 =
-                    PackedUInt32::from_limbs([low_16_bits_col56, high_16_bits_col57]);
+                *row[59] = u16_3_col59;
+                let expected_word_low_tmp_3530f_79 =
+                    PackedUInt32::from_limbs([u16_0_col56, u16_1_col57]);
+                let expected_word_high_tmp_3530f_80 =
+                    PackedUInt32::from_limbs([u16_2_col58, u16_3_col59]);
+                let expected_word_tmp_3530f_81 =
+                    PackedUInt64::from_limbs([u16_0_col56, u16_1_col57, u16_2_col58, u16_3_col59]);
 
-                // Verify U 32.
+                // Verify U 64.
 
-                let low_7_ms_bits_tmp_3530f_80 = ((expected_word_tmp_3530f_79.low()) >> (UInt16_9));
-                let low_7_ms_bits_col58 = low_7_ms_bits_tmp_3530f_80.as_m31();
-                *row[58] = low_7_ms_bits_col58;
-                let high_14_ms_bits_tmp_3530f_81 =
-                    ((expected_word_tmp_3530f_79.high()) >> (UInt16_2));
-                let high_14_ms_bits_col59 = high_14_ms_bits_tmp_3530f_81.as_m31();
-                *row[59] = high_14_ms_bits_col59;
-                let high_2_ls_bits_tmp_3530f_82 =
-                    ((high_16_bits_col57) - ((high_14_ms_bits_col59) * (M31_4)));
-                let high_5_ms_bits_tmp_3530f_83 = ((high_14_ms_bits_tmp_3530f_81) >> (UInt16_9));
-                let high_5_ms_bits_col60 = high_5_ms_bits_tmp_3530f_83.as_m31();
-                *row[60] = high_5_ms_bits_col60;
-                *sub_component_inputs.range_check_7_2_5[4] = [
-                    low_7_ms_bits_col58,
-                    high_2_ls_bits_tmp_3530f_82,
-                    high_5_ms_bits_col60,
-                ];
-                *lookup_data.range_check_7_2_5_4 = [
-                    low_7_ms_bits_col58,
-                    high_2_ls_bits_tmp_3530f_82,
-                    high_5_ms_bits_col60,
-                ];
-
-                // Mem Verify.
-
-                // Read Id.
-
-                let memory_address_to_id_value_tmp_3530f_84 = memory_address_to_id_state
-                    .deduce_output(((decode_blake_2_b_opcode_output_tmp_3530f_42.0[0]) + (M31_3)));
-                let state_3_id_col61 = memory_address_to_id_value_tmp_3530f_84;
-                *row[61] = state_3_id_col61;
-                *sub_component_inputs.memory_address_to_id[7] =
-                    ((decode_blake_2_b_opcode_output_tmp_3530f_42.0[0]) + (M31_3));
-                *lookup_data.memory_address_to_id_7 = [
-                    ((decode_blake_2_b_opcode_output_tmp_3530f_42.0[0]) + (M31_3)),
-                    state_3_id_col61,
-                ];
-
-                *sub_component_inputs.memory_id_to_big[7] = state_3_id_col61;
-                *lookup_data.memory_id_to_big_7 = [
-                    state_3_id_col61,
-                    ((low_16_bits_col56) - ((low_7_ms_bits_col58) * (M31_512))),
-                    ((low_7_ms_bits_col58) + ((high_2_ls_bits_tmp_3530f_82) * (M31_128))),
-                    ((high_14_ms_bits_col59) - ((high_5_ms_bits_col60) * (M31_512))),
-                    high_5_ms_bits_col60,
-                    M31_0,
-                    M31_0,
-                    M31_0,
-                    M31_0,
-                    M31_0,
-                    M31_0,
-                    M31_0,
-                    M31_0,
-                    M31_0,
-                    M31_0,
-                    M31_0,
-                    M31_0,
-                    M31_0,
-                    M31_0,
-                    M31_0,
-                    M31_0,
-                    M31_0,
-                    M31_0,
-                    M31_0,
-                    M31_0,
-                    M31_0,
-                    M31_0,
-                    M31_0,
-                    M31_0,
-                ];
-
-                let read_u_32_output_tmp_3530f_86 = expected_word_tmp_3530f_79;
-
-                // Read U 32.
-
-                let memory_address_to_id_value_tmp_3530f_87 = memory_address_to_id_state
-                    .deduce_output(((decode_blake_2_b_opcode_output_tmp_3530f_42.0[0]) + (M31_4)));
-                let memory_id_to_big_value_tmp_3530f_88 =
-                    memory_id_to_big_state.deduce_output(memory_address_to_id_value_tmp_3530f_87);
-                let tmp_3530f_89 =
-                    ((PackedUInt16::from_m31(memory_id_to_big_value_tmp_3530f_88.get_m31(1)))
-                        >> (UInt16_7));
-                let low_16_bits_col62 = ((((memory_id_to_big_value_tmp_3530f_88.get_m31(1))
-                    - ((tmp_3530f_89.as_m31()) * (M31_128)))
-                    * (M31_512))
-                    + (memory_id_to_big_value_tmp_3530f_88.get_m31(0)));
-                *row[62] = low_16_bits_col62;
-                let high_16_bits_col63 = ((((memory_id_to_big_value_tmp_3530f_88.get_m31(3))
-                    * (M31_2048))
-                    + ((memory_id_to_big_value_tmp_3530f_88.get_m31(2)) * (M31_4)))
-                    + (tmp_3530f_89.as_m31()));
-                *row[63] = high_16_bits_col63;
-                let expected_word_tmp_3530f_90 =
-                    PackedUInt32::from_limbs([low_16_bits_col62, high_16_bits_col63]);
-
-                // Verify U 32.
-
-                let low_7_ms_bits_tmp_3530f_91 = ((expected_word_tmp_3530f_90.low()) >> (UInt16_9));
-                let low_7_ms_bits_col64 = low_7_ms_bits_tmp_3530f_91.as_m31();
-                *row[64] = low_7_ms_bits_col64;
-                let high_14_ms_bits_tmp_3530f_92 =
-                    ((expected_word_tmp_3530f_90.high()) >> (UInt16_2));
-                let high_14_ms_bits_col65 = high_14_ms_bits_tmp_3530f_92.as_m31();
-                *row[65] = high_14_ms_bits_col65;
-                let high_2_ls_bits_tmp_3530f_93 =
-                    ((high_16_bits_col63) - ((high_14_ms_bits_col65) * (M31_4)));
-                let high_5_ms_bits_tmp_3530f_94 = ((high_14_ms_bits_tmp_3530f_92) >> (UInt16_9));
-                let high_5_ms_bits_col66 = high_5_ms_bits_tmp_3530f_94.as_m31();
-                *row[66] = high_5_ms_bits_col66;
-                *sub_component_inputs.range_check_7_2_5[5] = [
-                    low_7_ms_bits_col64,
-                    high_2_ls_bits_tmp_3530f_93,
-                    high_5_ms_bits_col66,
-                ];
-                *lookup_data.range_check_7_2_5_5 = [
-                    low_7_ms_bits_col64,
-                    high_2_ls_bits_tmp_3530f_93,
-                    high_5_ms_bits_col66,
-                ];
+                let u16_0_7_ms_tmp_3530f_82 =
+                    ((expected_word_tmp_3530f_81.low().low()) >> (UInt16_9));
+                let u16_0_7_ms_col60 = u16_0_7_ms_tmp_3530f_82.as_m31();
+                *row[60] = u16_0_7_ms_col60;
+                let u16_1_14_ms_tmp_3530f_83 =
+                    ((expected_word_tmp_3530f_81.low().high()) >> (UInt16_2));
+                let u16_1_14_ms_col61 = u16_1_14_ms_tmp_3530f_83.as_m31();
+                *row[61] = u16_1_14_ms_col61;
+                let u16_1_2_ls_tmp_3530f_84 = ((u16_1_col57) - ((u16_1_14_ms_col61) * (M31_4)));
+                let u16_1_5_ms_tmp_3530f_85 = ((u16_1_14_ms_tmp_3530f_83) >> (UInt16_9));
+                let u16_1_5_ms_col62 = u16_1_5_ms_tmp_3530f_85.as_m31();
+                *row[62] = u16_1_5_ms_col62;
+                let u16_2_12_ms_tmp_3530f_86 =
+                    ((expected_word_tmp_3530f_81.high().low()) >> (UInt16_4));
+                let u16_2_12_ms_col63 = u16_2_12_ms_tmp_3530f_86.as_m31();
+                *row[63] = u16_2_12_ms_col63;
+                let u16_2_4_ls_tmp_3530f_87 = ((u16_2_col58) - ((u16_2_12_ms_col63) * (M31_16)));
+                let u16_2_3_ms_tmp_3530f_88 = ((u16_2_12_ms_tmp_3530f_86) >> (UInt16_9));
+                let u16_2_3_ms_col64 = u16_2_3_ms_tmp_3530f_88.as_m31();
+                *row[64] = u16_2_3_ms_col64;
+                let u16_3_10_ms_tmp_3530f_89 =
+                    ((expected_word_tmp_3530f_81.high().high()) >> (UInt16_6));
+                let u16_3_10_ms_col65 = u16_3_10_ms_tmp_3530f_89.as_m31();
+                *row[65] = u16_3_10_ms_col65;
+                let u16_3_6_ls_tmp_3530f_90 = ((u16_3_col59) - ((u16_3_10_ms_col65) * (M31_64)));
+                let u16_3_1_ms_tmp_3530f_91 = ((u16_3_10_ms_tmp_3530f_89) >> (UInt16_9));
+                let u16_3_1_ms_col66 = u16_3_1_ms_tmp_3530f_91.as_m31();
+                *row[66] = u16_3_1_ms_col66;
+                *sub_component_inputs.range_check_7_2_5[2] =
+                    [u16_0_7_ms_col60, u16_1_2_ls_tmp_3530f_84, u16_1_5_ms_col62];
+                *lookup_data.range_check_7_2_5_2 =
+                    [u16_0_7_ms_col60, u16_1_2_ls_tmp_3530f_84, u16_1_5_ms_col62];
+                *sub_component_inputs.range_check_4_3[2] =
+                    [u16_2_4_ls_tmp_3530f_87, u16_2_3_ms_col64];
+                *lookup_data.range_check_4_3_2 = [u16_2_4_ls_tmp_3530f_87, u16_2_3_ms_col64];
+                *sub_component_inputs.range_check_6[2] = [u16_3_6_ls_tmp_3530f_90];
+                *lookup_data.range_check_6_2 = [u16_3_6_ls_tmp_3530f_90];
 
                 // Mem Verify.
 
                 // Read Id.
+
+                let memory_address_to_id_value_tmp_3530f_92 = memory_address_to_id_state
+                    .deduce_output(((decode_blake_2_b_opcode_output_tmp_3530f_52.0[0]) + (M31_1)));
+                let state_1_id_col67 = memory_address_to_id_value_tmp_3530f_92;
+                *row[67] = state_1_id_col67;
+                *sub_component_inputs.memory_address_to_id[5] =
+                    ((decode_blake_2_b_opcode_output_tmp_3530f_52.0[0]) + (M31_1));
+                *lookup_data.memory_address_to_id_5 = [
+                    ((decode_blake_2_b_opcode_output_tmp_3530f_52.0[0]) + (M31_1)),
+                    state_1_id_col67,
+                ];
+
+                *sub_component_inputs.memory_id_to_big[5] = state_1_id_col67;
+                *lookup_data.memory_id_to_big_5 = [
+                    state_1_id_col67,
+                    ((u16_0_col56) - ((u16_0_7_ms_col60) * (M31_512))),
+                    ((u16_0_7_ms_col60) + ((u16_1_2_ls_tmp_3530f_84) * (M31_128))),
+                    ((u16_1_14_ms_col61) - ((u16_1_5_ms_col62) * (M31_512))),
+                    ((u16_1_5_ms_col62) + ((u16_2_4_ls_tmp_3530f_87) * (M31_32))),
+                    ((u16_2_12_ms_col63) - ((u16_2_3_ms_col64) * (M31_512))),
+                    ((u16_2_3_ms_col64) + ((u16_3_6_ls_tmp_3530f_90) * (M31_8))),
+                    ((u16_3_10_ms_col65) - ((u16_3_1_ms_col66) * (M31_512))),
+                    u16_3_1_ms_col66,
+                    M31_0,
+                    M31_0,
+                    M31_0,
+                    M31_0,
+                    M31_0,
+                    M31_0,
+                    M31_0,
+                    M31_0,
+                    M31_0,
+                    M31_0,
+                    M31_0,
+                    M31_0,
+                    M31_0,
+                    M31_0,
+                    M31_0,
+                    M31_0,
+                    M31_0,
+                    M31_0,
+                    M31_0,
+                    M31_0,
+                ];
+
+                let read_u_64_output_tmp_3530f_94 = expected_word_tmp_3530f_81;
+
+                // Read U 64.
 
                 let memory_address_to_id_value_tmp_3530f_95 = memory_address_to_id_state
-                    .deduce_output(((decode_blake_2_b_opcode_output_tmp_3530f_42.0[0]) + (M31_4)));
-                let state_4_id_col67 = memory_address_to_id_value_tmp_3530f_95;
-                *row[67] = state_4_id_col67;
-                *sub_component_inputs.memory_address_to_id[8] =
-                    ((decode_blake_2_b_opcode_output_tmp_3530f_42.0[0]) + (M31_4));
-                *lookup_data.memory_address_to_id_8 = [
-                    ((decode_blake_2_b_opcode_output_tmp_3530f_42.0[0]) + (M31_4)),
-                    state_4_id_col67,
-                ];
-
-                *sub_component_inputs.memory_id_to_big[8] = state_4_id_col67;
-                *lookup_data.memory_id_to_big_8 = [
-                    state_4_id_col67,
-                    ((low_16_bits_col62) - ((low_7_ms_bits_col64) * (M31_512))),
-                    ((low_7_ms_bits_col64) + ((high_2_ls_bits_tmp_3530f_93) * (M31_128))),
-                    ((high_14_ms_bits_col65) - ((high_5_ms_bits_col66) * (M31_512))),
-                    high_5_ms_bits_col66,
-                    M31_0,
-                    M31_0,
-                    M31_0,
-                    M31_0,
-                    M31_0,
-                    M31_0,
-                    M31_0,
-                    M31_0,
-                    M31_0,
-                    M31_0,
-                    M31_0,
-                    M31_0,
-                    M31_0,
-                    M31_0,
-                    M31_0,
-                    M31_0,
-                    M31_0,
-                    M31_0,
-                    M31_0,
-                    M31_0,
-                    M31_0,
-                    M31_0,
-                    M31_0,
-                    M31_0,
-                ];
-
-                let read_u_32_output_tmp_3530f_97 = expected_word_tmp_3530f_90;
-
-                // Read U 32.
-
-                let memory_address_to_id_value_tmp_3530f_98 = memory_address_to_id_state
-                    .deduce_output(((decode_blake_2_b_opcode_output_tmp_3530f_42.0[0]) + (M31_5)));
-                let memory_id_to_big_value_tmp_3530f_99 =
-                    memory_id_to_big_state.deduce_output(memory_address_to_id_value_tmp_3530f_98);
-                let tmp_3530f_100 =
-                    ((PackedUInt16::from_m31(memory_id_to_big_value_tmp_3530f_99.get_m31(1)))
+                    .deduce_output(((decode_blake_2_b_opcode_output_tmp_3530f_52.0[0]) + (M31_2)));
+                let memory_id_to_big_value_tmp_3530f_96 =
+                    memory_id_to_big_state.deduce_output(memory_address_to_id_value_tmp_3530f_95);
+                let tmp_3530f_97 =
+                    ((PackedUInt16::from_m31(memory_id_to_big_value_tmp_3530f_96.get_m31(1)))
                         >> (UInt16_7));
-                let low_16_bits_col68 = ((((memory_id_to_big_value_tmp_3530f_99.get_m31(1))
-                    - ((tmp_3530f_100.as_m31()) * (M31_128)))
+                let tmp_3530f_98 =
+                    ((PackedUInt16::from_m31(memory_id_to_big_value_tmp_3530f_96.get_m31(3)))
+                        >> (UInt16_5));
+                let tmp_3530f_99 =
+                    ((PackedUInt16::from_m31(memory_id_to_big_value_tmp_3530f_96.get_m31(5)))
+                        >> (UInt16_3));
+                let u16_0_col68 = ((((memory_id_to_big_value_tmp_3530f_96.get_m31(1))
+                    - ((tmp_3530f_97.as_m31()) * (M31_128)))
                     * (M31_512))
-                    + (memory_id_to_big_value_tmp_3530f_99.get_m31(0)));
-                *row[68] = low_16_bits_col68;
-                let high_16_bits_col69 = ((((memory_id_to_big_value_tmp_3530f_99.get_m31(3))
+                    + (memory_id_to_big_value_tmp_3530f_96.get_m31(0)));
+                *row[68] = u16_0_col68;
+                let u16_1_col69 = (((((memory_id_to_big_value_tmp_3530f_96.get_m31(3))
+                    - ((tmp_3530f_98.as_m31()) * (M31_32)))
                     * (M31_2048))
-                    + ((memory_id_to_big_value_tmp_3530f_99.get_m31(2)) * (M31_4)))
-                    + (tmp_3530f_100.as_m31()));
-                *row[69] = high_16_bits_col69;
-                let expected_word_tmp_3530f_101 =
-                    PackedUInt32::from_limbs([low_16_bits_col68, high_16_bits_col69]);
+                    + ((memory_id_to_big_value_tmp_3530f_96.get_m31(2)) * (M31_4)))
+                    + (tmp_3530f_97.as_m31()));
+                *row[69] = u16_1_col69;
+                let u16_2_col70 = (((((memory_id_to_big_value_tmp_3530f_96.get_m31(5))
+                    - ((tmp_3530f_99.as_m31()) * (M31_8)))
+                    * (M31_8192))
+                    + ((memory_id_to_big_value_tmp_3530f_96.get_m31(4)) * (M31_16)))
+                    + (tmp_3530f_98.as_m31()));
+                *row[70] = u16_2_col70;
+                let u16_3_col71 = ((((memory_id_to_big_value_tmp_3530f_96.get_m31(7))
+                    * (M31_32768))
+                    + ((memory_id_to_big_value_tmp_3530f_96.get_m31(6)) * (M31_64)))
+                    + (tmp_3530f_99.as_m31()));
+                *row[71] = u16_3_col71;
+                let expected_word_low_tmp_3530f_100 =
+                    PackedUInt32::from_limbs([u16_0_col68, u16_1_col69]);
+                let expected_word_high_tmp_3530f_101 =
+                    PackedUInt32::from_limbs([u16_2_col70, u16_3_col71]);
+                let expected_word_tmp_3530f_102 =
+                    PackedUInt64::from_limbs([u16_0_col68, u16_1_col69, u16_2_col70, u16_3_col71]);
 
-                // Verify U 32.
+                // Verify U 64.
 
-                let low_7_ms_bits_tmp_3530f_102 =
-                    ((expected_word_tmp_3530f_101.low()) >> (UInt16_9));
-                let low_7_ms_bits_col70 = low_7_ms_bits_tmp_3530f_102.as_m31();
-                *row[70] = low_7_ms_bits_col70;
-                let high_14_ms_bits_tmp_3530f_103 =
-                    ((expected_word_tmp_3530f_101.high()) >> (UInt16_2));
-                let high_14_ms_bits_col71 = high_14_ms_bits_tmp_3530f_103.as_m31();
-                *row[71] = high_14_ms_bits_col71;
-                let high_2_ls_bits_tmp_3530f_104 =
-                    ((high_16_bits_col69) - ((high_14_ms_bits_col71) * (M31_4)));
-                let high_5_ms_bits_tmp_3530f_105 = ((high_14_ms_bits_tmp_3530f_103) >> (UInt16_9));
-                let high_5_ms_bits_col72 = high_5_ms_bits_tmp_3530f_105.as_m31();
-                *row[72] = high_5_ms_bits_col72;
+                let u16_0_7_ms_tmp_3530f_103 =
+                    ((expected_word_tmp_3530f_102.low().low()) >> (UInt16_9));
+                let u16_0_7_ms_col72 = u16_0_7_ms_tmp_3530f_103.as_m31();
+                *row[72] = u16_0_7_ms_col72;
+                let u16_1_14_ms_tmp_3530f_104 =
+                    ((expected_word_tmp_3530f_102.low().high()) >> (UInt16_2));
+                let u16_1_14_ms_col73 = u16_1_14_ms_tmp_3530f_104.as_m31();
+                *row[73] = u16_1_14_ms_col73;
+                let u16_1_2_ls_tmp_3530f_105 = ((u16_1_col69) - ((u16_1_14_ms_col73) * (M31_4)));
+                let u16_1_5_ms_tmp_3530f_106 = ((u16_1_14_ms_tmp_3530f_104) >> (UInt16_9));
+                let u16_1_5_ms_col74 = u16_1_5_ms_tmp_3530f_106.as_m31();
+                *row[74] = u16_1_5_ms_col74;
+                let u16_2_12_ms_tmp_3530f_107 =
+                    ((expected_word_tmp_3530f_102.high().low()) >> (UInt16_4));
+                let u16_2_12_ms_col75 = u16_2_12_ms_tmp_3530f_107.as_m31();
+                *row[75] = u16_2_12_ms_col75;
+                let u16_2_4_ls_tmp_3530f_108 = ((u16_2_col70) - ((u16_2_12_ms_col75) * (M31_16)));
+                let u16_2_3_ms_tmp_3530f_109 = ((u16_2_12_ms_tmp_3530f_107) >> (UInt16_9));
+                let u16_2_3_ms_col76 = u16_2_3_ms_tmp_3530f_109.as_m31();
+                *row[76] = u16_2_3_ms_col76;
+                let u16_3_10_ms_tmp_3530f_110 =
+                    ((expected_word_tmp_3530f_102.high().high()) >> (UInt16_6));
+                let u16_3_10_ms_col77 = u16_3_10_ms_tmp_3530f_110.as_m31();
+                *row[77] = u16_3_10_ms_col77;
+                let u16_3_6_ls_tmp_3530f_111 = ((u16_3_col71) - ((u16_3_10_ms_col77) * (M31_64)));
+                let u16_3_1_ms_tmp_3530f_112 = ((u16_3_10_ms_tmp_3530f_110) >> (UInt16_9));
+                let u16_3_1_ms_col78 = u16_3_1_ms_tmp_3530f_112.as_m31();
+                *row[78] = u16_3_1_ms_col78;
+                *sub_component_inputs.range_check_7_2_5[3] =
+                    [u16_0_7_ms_col72, u16_1_2_ls_tmp_3530f_105, u16_1_5_ms_col74];
+                *lookup_data.range_check_7_2_5_3 =
+                    [u16_0_7_ms_col72, u16_1_2_ls_tmp_3530f_105, u16_1_5_ms_col74];
+                *sub_component_inputs.range_check_4_3[3] =
+                    [u16_2_4_ls_tmp_3530f_108, u16_2_3_ms_col76];
+                *lookup_data.range_check_4_3_3 = [u16_2_4_ls_tmp_3530f_108, u16_2_3_ms_col76];
+                *sub_component_inputs.range_check_6[3] = [u16_3_6_ls_tmp_3530f_111];
+                *lookup_data.range_check_6_3 = [u16_3_6_ls_tmp_3530f_111];
+
+                // Mem Verify.
+
+                // Read Id.
+
+                let memory_address_to_id_value_tmp_3530f_113 = memory_address_to_id_state
+                    .deduce_output(((decode_blake_2_b_opcode_output_tmp_3530f_52.0[0]) + (M31_2)));
+                let state_2_id_col79 = memory_address_to_id_value_tmp_3530f_113;
+                *row[79] = state_2_id_col79;
+                *sub_component_inputs.memory_address_to_id[6] =
+                    ((decode_blake_2_b_opcode_output_tmp_3530f_52.0[0]) + (M31_2));
+                *lookup_data.memory_address_to_id_6 = [
+                    ((decode_blake_2_b_opcode_output_tmp_3530f_52.0[0]) + (M31_2)),
+                    state_2_id_col79,
+                ];
+
+                *sub_component_inputs.memory_id_to_big[6] = state_2_id_col79;
+                *lookup_data.memory_id_to_big_6 = [
+                    state_2_id_col79,
+                    ((u16_0_col68) - ((u16_0_7_ms_col72) * (M31_512))),
+                    ((u16_0_7_ms_col72) + ((u16_1_2_ls_tmp_3530f_105) * (M31_128))),
+                    ((u16_1_14_ms_col73) - ((u16_1_5_ms_col74) * (M31_512))),
+                    ((u16_1_5_ms_col74) + ((u16_2_4_ls_tmp_3530f_108) * (M31_32))),
+                    ((u16_2_12_ms_col75) - ((u16_2_3_ms_col76) * (M31_512))),
+                    ((u16_2_3_ms_col76) + ((u16_3_6_ls_tmp_3530f_111) * (M31_8))),
+                    ((u16_3_10_ms_col77) - ((u16_3_1_ms_col78) * (M31_512))),
+                    u16_3_1_ms_col78,
+                    M31_0,
+                    M31_0,
+                    M31_0,
+                    M31_0,
+                    M31_0,
+                    M31_0,
+                    M31_0,
+                    M31_0,
+                    M31_0,
+                    M31_0,
+                    M31_0,
+                    M31_0,
+                    M31_0,
+                    M31_0,
+                    M31_0,
+                    M31_0,
+                    M31_0,
+                    M31_0,
+                    M31_0,
+                    M31_0,
+                ];
+
+                let read_u_64_output_tmp_3530f_115 = expected_word_tmp_3530f_102;
+
+                // Read U 64.
+
+                let memory_address_to_id_value_tmp_3530f_116 = memory_address_to_id_state
+                    .deduce_output(((decode_blake_2_b_opcode_output_tmp_3530f_52.0[0]) + (M31_3)));
+                let memory_id_to_big_value_tmp_3530f_117 =
+                    memory_id_to_big_state.deduce_output(memory_address_to_id_value_tmp_3530f_116);
+                let tmp_3530f_118 =
+                    ((PackedUInt16::from_m31(memory_id_to_big_value_tmp_3530f_117.get_m31(1)))
+                        >> (UInt16_7));
+                let tmp_3530f_119 =
+                    ((PackedUInt16::from_m31(memory_id_to_big_value_tmp_3530f_117.get_m31(3)))
+                        >> (UInt16_5));
+                let tmp_3530f_120 =
+                    ((PackedUInt16::from_m31(memory_id_to_big_value_tmp_3530f_117.get_m31(5)))
+                        >> (UInt16_3));
+                let u16_0_col80 = ((((memory_id_to_big_value_tmp_3530f_117.get_m31(1))
+                    - ((tmp_3530f_118.as_m31()) * (M31_128)))
+                    * (M31_512))
+                    + (memory_id_to_big_value_tmp_3530f_117.get_m31(0)));
+                *row[80] = u16_0_col80;
+                let u16_1_col81 = (((((memory_id_to_big_value_tmp_3530f_117.get_m31(3))
+                    - ((tmp_3530f_119.as_m31()) * (M31_32)))
+                    * (M31_2048))
+                    + ((memory_id_to_big_value_tmp_3530f_117.get_m31(2)) * (M31_4)))
+                    + (tmp_3530f_118.as_m31()));
+                *row[81] = u16_1_col81;
+                let u16_2_col82 = (((((memory_id_to_big_value_tmp_3530f_117.get_m31(5))
+                    - ((tmp_3530f_120.as_m31()) * (M31_8)))
+                    * (M31_8192))
+                    + ((memory_id_to_big_value_tmp_3530f_117.get_m31(4)) * (M31_16)))
+                    + (tmp_3530f_119.as_m31()));
+                *row[82] = u16_2_col82;
+                let u16_3_col83 = ((((memory_id_to_big_value_tmp_3530f_117.get_m31(7))
+                    * (M31_32768))
+                    + ((memory_id_to_big_value_tmp_3530f_117.get_m31(6)) * (M31_64)))
+                    + (tmp_3530f_120.as_m31()));
+                *row[83] = u16_3_col83;
+                let expected_word_low_tmp_3530f_121 =
+                    PackedUInt32::from_limbs([u16_0_col80, u16_1_col81]);
+                let expected_word_high_tmp_3530f_122 =
+                    PackedUInt32::from_limbs([u16_2_col82, u16_3_col83]);
+                let expected_word_tmp_3530f_123 =
+                    PackedUInt64::from_limbs([u16_0_col80, u16_1_col81, u16_2_col82, u16_3_col83]);
+
+                // Verify U 64.
+
+                let u16_0_7_ms_tmp_3530f_124 =
+                    ((expected_word_tmp_3530f_123.low().low()) >> (UInt16_9));
+                let u16_0_7_ms_col84 = u16_0_7_ms_tmp_3530f_124.as_m31();
+                *row[84] = u16_0_7_ms_col84;
+                let u16_1_14_ms_tmp_3530f_125 =
+                    ((expected_word_tmp_3530f_123.low().high()) >> (UInt16_2));
+                let u16_1_14_ms_col85 = u16_1_14_ms_tmp_3530f_125.as_m31();
+                *row[85] = u16_1_14_ms_col85;
+                let u16_1_2_ls_tmp_3530f_126 = ((u16_1_col81) - ((u16_1_14_ms_col85) * (M31_4)));
+                let u16_1_5_ms_tmp_3530f_127 = ((u16_1_14_ms_tmp_3530f_125) >> (UInt16_9));
+                let u16_1_5_ms_col86 = u16_1_5_ms_tmp_3530f_127.as_m31();
+                *row[86] = u16_1_5_ms_col86;
+                let u16_2_12_ms_tmp_3530f_128 =
+                    ((expected_word_tmp_3530f_123.high().low()) >> (UInt16_4));
+                let u16_2_12_ms_col87 = u16_2_12_ms_tmp_3530f_128.as_m31();
+                *row[87] = u16_2_12_ms_col87;
+                let u16_2_4_ls_tmp_3530f_129 = ((u16_2_col82) - ((u16_2_12_ms_col87) * (M31_16)));
+                let u16_2_3_ms_tmp_3530f_130 = ((u16_2_12_ms_tmp_3530f_128) >> (UInt16_9));
+                let u16_2_3_ms_col88 = u16_2_3_ms_tmp_3530f_130.as_m31();
+                *row[88] = u16_2_3_ms_col88;
+                let u16_3_10_ms_tmp_3530f_131 =
+                    ((expected_word_tmp_3530f_123.high().high()) >> (UInt16_6));
+                let u16_3_10_ms_col89 = u16_3_10_ms_tmp_3530f_131.as_m31();
+                *row[89] = u16_3_10_ms_col89;
+                let u16_3_6_ls_tmp_3530f_132 = ((u16_3_col83) - ((u16_3_10_ms_col89) * (M31_64)));
+                let u16_3_1_ms_tmp_3530f_133 = ((u16_3_10_ms_tmp_3530f_131) >> (UInt16_9));
+                let u16_3_1_ms_col90 = u16_3_1_ms_tmp_3530f_133.as_m31();
+                *row[90] = u16_3_1_ms_col90;
+                *sub_component_inputs.range_check_7_2_5[4] =
+                    [u16_0_7_ms_col84, u16_1_2_ls_tmp_3530f_126, u16_1_5_ms_col86];
+                *lookup_data.range_check_7_2_5_4 =
+                    [u16_0_7_ms_col84, u16_1_2_ls_tmp_3530f_126, u16_1_5_ms_col86];
+                *sub_component_inputs.range_check_4_3[4] =
+                    [u16_2_4_ls_tmp_3530f_129, u16_2_3_ms_col88];
+                *lookup_data.range_check_4_3_4 = [u16_2_4_ls_tmp_3530f_129, u16_2_3_ms_col88];
+                *sub_component_inputs.range_check_6[4] = [u16_3_6_ls_tmp_3530f_132];
+                *lookup_data.range_check_6_4 = [u16_3_6_ls_tmp_3530f_132];
+
+                // Mem Verify.
+
+                // Read Id.
+
+                let memory_address_to_id_value_tmp_3530f_134 = memory_address_to_id_state
+                    .deduce_output(((decode_blake_2_b_opcode_output_tmp_3530f_52.0[0]) + (M31_3)));
+                let state_3_id_col91 = memory_address_to_id_value_tmp_3530f_134;
+                *row[91] = state_3_id_col91;
+                *sub_component_inputs.memory_address_to_id[7] =
+                    ((decode_blake_2_b_opcode_output_tmp_3530f_52.0[0]) + (M31_3));
+                *lookup_data.memory_address_to_id_7 = [
+                    ((decode_blake_2_b_opcode_output_tmp_3530f_52.0[0]) + (M31_3)),
+                    state_3_id_col91,
+                ];
+
+                *sub_component_inputs.memory_id_to_big[7] = state_3_id_col91;
+                *lookup_data.memory_id_to_big_7 = [
+                    state_3_id_col91,
+                    ((u16_0_col80) - ((u16_0_7_ms_col84) * (M31_512))),
+                    ((u16_0_7_ms_col84) + ((u16_1_2_ls_tmp_3530f_126) * (M31_128))),
+                    ((u16_1_14_ms_col85) - ((u16_1_5_ms_col86) * (M31_512))),
+                    ((u16_1_5_ms_col86) + ((u16_2_4_ls_tmp_3530f_129) * (M31_32))),
+                    ((u16_2_12_ms_col87) - ((u16_2_3_ms_col88) * (M31_512))),
+                    ((u16_2_3_ms_col88) + ((u16_3_6_ls_tmp_3530f_132) * (M31_8))),
+                    ((u16_3_10_ms_col89) - ((u16_3_1_ms_col90) * (M31_512))),
+                    u16_3_1_ms_col90,
+                    M31_0,
+                    M31_0,
+                    M31_0,
+                    M31_0,
+                    M31_0,
+                    M31_0,
+                    M31_0,
+                    M31_0,
+                    M31_0,
+                    M31_0,
+                    M31_0,
+                    M31_0,
+                    M31_0,
+                    M31_0,
+                    M31_0,
+                    M31_0,
+                    M31_0,
+                    M31_0,
+                    M31_0,
+                    M31_0,
+                ];
+
+                let read_u_64_output_tmp_3530f_136 = expected_word_tmp_3530f_123;
+
+                // Read U 64.
+
+                let memory_address_to_id_value_tmp_3530f_137 = memory_address_to_id_state
+                    .deduce_output(((decode_blake_2_b_opcode_output_tmp_3530f_52.0[0]) + (M31_4)));
+                let memory_id_to_big_value_tmp_3530f_138 =
+                    memory_id_to_big_state.deduce_output(memory_address_to_id_value_tmp_3530f_137);
+                let tmp_3530f_139 =
+                    ((PackedUInt16::from_m31(memory_id_to_big_value_tmp_3530f_138.get_m31(1)))
+                        >> (UInt16_7));
+                let tmp_3530f_140 =
+                    ((PackedUInt16::from_m31(memory_id_to_big_value_tmp_3530f_138.get_m31(3)))
+                        >> (UInt16_5));
+                let tmp_3530f_141 =
+                    ((PackedUInt16::from_m31(memory_id_to_big_value_tmp_3530f_138.get_m31(5)))
+                        >> (UInt16_3));
+                let u16_0_col92 = ((((memory_id_to_big_value_tmp_3530f_138.get_m31(1))
+                    - ((tmp_3530f_139.as_m31()) * (M31_128)))
+                    * (M31_512))
+                    + (memory_id_to_big_value_tmp_3530f_138.get_m31(0)));
+                *row[92] = u16_0_col92;
+                let u16_1_col93 = (((((memory_id_to_big_value_tmp_3530f_138.get_m31(3))
+                    - ((tmp_3530f_140.as_m31()) * (M31_32)))
+                    * (M31_2048))
+                    + ((memory_id_to_big_value_tmp_3530f_138.get_m31(2)) * (M31_4)))
+                    + (tmp_3530f_139.as_m31()));
+                *row[93] = u16_1_col93;
+                let u16_2_col94 = (((((memory_id_to_big_value_tmp_3530f_138.get_m31(5))
+                    - ((tmp_3530f_141.as_m31()) * (M31_8)))
+                    * (M31_8192))
+                    + ((memory_id_to_big_value_tmp_3530f_138.get_m31(4)) * (M31_16)))
+                    + (tmp_3530f_140.as_m31()));
+                *row[94] = u16_2_col94;
+                let u16_3_col95 = ((((memory_id_to_big_value_tmp_3530f_138.get_m31(7))
+                    * (M31_32768))
+                    + ((memory_id_to_big_value_tmp_3530f_138.get_m31(6)) * (M31_64)))
+                    + (tmp_3530f_141.as_m31()));
+                *row[95] = u16_3_col95;
+                let expected_word_low_tmp_3530f_142 =
+                    PackedUInt32::from_limbs([u16_0_col92, u16_1_col93]);
+                let expected_word_high_tmp_3530f_143 =
+                    PackedUInt32::from_limbs([u16_2_col94, u16_3_col95]);
+                let expected_word_tmp_3530f_144 =
+                    PackedUInt64::from_limbs([u16_0_col92, u16_1_col93, u16_2_col94, u16_3_col95]);
+
+                // Verify U 64.
+
+                let u16_0_7_ms_tmp_3530f_145 =
+                    ((expected_word_tmp_3530f_144.low().low()) >> (UInt16_9));
+                let u16_0_7_ms_col96 = u16_0_7_ms_tmp_3530f_145.as_m31();
+                *row[96] = u16_0_7_ms_col96;
+                let u16_1_14_ms_tmp_3530f_146 =
+                    ((expected_word_tmp_3530f_144.low().high()) >> (UInt16_2));
+                let u16_1_14_ms_col97 = u16_1_14_ms_tmp_3530f_146.as_m31();
+                *row[97] = u16_1_14_ms_col97;
+                let u16_1_2_ls_tmp_3530f_147 = ((u16_1_col93) - ((u16_1_14_ms_col97) * (M31_4)));
+                let u16_1_5_ms_tmp_3530f_148 = ((u16_1_14_ms_tmp_3530f_146) >> (UInt16_9));
+                let u16_1_5_ms_col98 = u16_1_5_ms_tmp_3530f_148.as_m31();
+                *row[98] = u16_1_5_ms_col98;
+                let u16_2_12_ms_tmp_3530f_149 =
+                    ((expected_word_tmp_3530f_144.high().low()) >> (UInt16_4));
+                let u16_2_12_ms_col99 = u16_2_12_ms_tmp_3530f_149.as_m31();
+                *row[99] = u16_2_12_ms_col99;
+                let u16_2_4_ls_tmp_3530f_150 = ((u16_2_col94) - ((u16_2_12_ms_col99) * (M31_16)));
+                let u16_2_3_ms_tmp_3530f_151 = ((u16_2_12_ms_tmp_3530f_149) >> (UInt16_9));
+                let u16_2_3_ms_col100 = u16_2_3_ms_tmp_3530f_151.as_m31();
+                *row[100] = u16_2_3_ms_col100;
+                let u16_3_10_ms_tmp_3530f_152 =
+                    ((expected_word_tmp_3530f_144.high().high()) >> (UInt16_6));
+                let u16_3_10_ms_col101 = u16_3_10_ms_tmp_3530f_152.as_m31();
+                *row[101] = u16_3_10_ms_col101;
+                let u16_3_6_ls_tmp_3530f_153 = ((u16_3_col95) - ((u16_3_10_ms_col101) * (M31_64)));
+                let u16_3_1_ms_tmp_3530f_154 = ((u16_3_10_ms_tmp_3530f_152) >> (UInt16_9));
+                let u16_3_1_ms_col102 = u16_3_1_ms_tmp_3530f_154.as_m31();
+                *row[102] = u16_3_1_ms_col102;
+                *sub_component_inputs.range_check_7_2_5[5] =
+                    [u16_0_7_ms_col96, u16_1_2_ls_tmp_3530f_147, u16_1_5_ms_col98];
+                *lookup_data.range_check_7_2_5_5 =
+                    [u16_0_7_ms_col96, u16_1_2_ls_tmp_3530f_147, u16_1_5_ms_col98];
+                *sub_component_inputs.range_check_4_3[5] =
+                    [u16_2_4_ls_tmp_3530f_150, u16_2_3_ms_col100];
+                *lookup_data.range_check_4_3_5 = [u16_2_4_ls_tmp_3530f_150, u16_2_3_ms_col100];
+                *sub_component_inputs.range_check_6[5] = [u16_3_6_ls_tmp_3530f_153];
+                *lookup_data.range_check_6_5 = [u16_3_6_ls_tmp_3530f_153];
+
+                // Mem Verify.
+
+                // Read Id.
+
+                let memory_address_to_id_value_tmp_3530f_155 = memory_address_to_id_state
+                    .deduce_output(((decode_blake_2_b_opcode_output_tmp_3530f_52.0[0]) + (M31_4)));
+                let state_4_id_col103 = memory_address_to_id_value_tmp_3530f_155;
+                *row[103] = state_4_id_col103;
+                *sub_component_inputs.memory_address_to_id[8] =
+                    ((decode_blake_2_b_opcode_output_tmp_3530f_52.0[0]) + (M31_4));
+                *lookup_data.memory_address_to_id_8 = [
+                    ((decode_blake_2_b_opcode_output_tmp_3530f_52.0[0]) + (M31_4)),
+                    state_4_id_col103,
+                ];
+
+                *sub_component_inputs.memory_id_to_big[8] = state_4_id_col103;
+                *lookup_data.memory_id_to_big_8 = [
+                    state_4_id_col103,
+                    ((u16_0_col92) - ((u16_0_7_ms_col96) * (M31_512))),
+                    ((u16_0_7_ms_col96) + ((u16_1_2_ls_tmp_3530f_147) * (M31_128))),
+                    ((u16_1_14_ms_col97) - ((u16_1_5_ms_col98) * (M31_512))),
+                    ((u16_1_5_ms_col98) + ((u16_2_4_ls_tmp_3530f_150) * (M31_32))),
+                    ((u16_2_12_ms_col99) - ((u16_2_3_ms_col100) * (M31_512))),
+                    ((u16_2_3_ms_col100) + ((u16_3_6_ls_tmp_3530f_153) * (M31_8))),
+                    ((u16_3_10_ms_col101) - ((u16_3_1_ms_col102) * (M31_512))),
+                    u16_3_1_ms_col102,
+                    M31_0,
+                    M31_0,
+                    M31_0,
+                    M31_0,
+                    M31_0,
+                    M31_0,
+                    M31_0,
+                    M31_0,
+                    M31_0,
+                    M31_0,
+                    M31_0,
+                    M31_0,
+                    M31_0,
+                    M31_0,
+                    M31_0,
+                    M31_0,
+                    M31_0,
+                    M31_0,
+                    M31_0,
+                    M31_0,
+                ];
+
+                let read_u_64_output_tmp_3530f_157 = expected_word_tmp_3530f_144;
+
+                // Read U 64.
+
+                let memory_address_to_id_value_tmp_3530f_158 = memory_address_to_id_state
+                    .deduce_output(((decode_blake_2_b_opcode_output_tmp_3530f_52.0[0]) + (M31_5)));
+                let memory_id_to_big_value_tmp_3530f_159 =
+                    memory_id_to_big_state.deduce_output(memory_address_to_id_value_tmp_3530f_158);
+                let tmp_3530f_160 =
+                    ((PackedUInt16::from_m31(memory_id_to_big_value_tmp_3530f_159.get_m31(1)))
+                        >> (UInt16_7));
+                let tmp_3530f_161 =
+                    ((PackedUInt16::from_m31(memory_id_to_big_value_tmp_3530f_159.get_m31(3)))
+                        >> (UInt16_5));
+                let tmp_3530f_162 =
+                    ((PackedUInt16::from_m31(memory_id_to_big_value_tmp_3530f_159.get_m31(5)))
+                        >> (UInt16_3));
+                let u16_0_col104 = ((((memory_id_to_big_value_tmp_3530f_159.get_m31(1))
+                    - ((tmp_3530f_160.as_m31()) * (M31_128)))
+                    * (M31_512))
+                    + (memory_id_to_big_value_tmp_3530f_159.get_m31(0)));
+                *row[104] = u16_0_col104;
+                let u16_1_col105 = (((((memory_id_to_big_value_tmp_3530f_159.get_m31(3))
+                    - ((tmp_3530f_161.as_m31()) * (M31_32)))
+                    * (M31_2048))
+                    + ((memory_id_to_big_value_tmp_3530f_159.get_m31(2)) * (M31_4)))
+                    + (tmp_3530f_160.as_m31()));
+                *row[105] = u16_1_col105;
+                let u16_2_col106 = (((((memory_id_to_big_value_tmp_3530f_159.get_m31(5))
+                    - ((tmp_3530f_162.as_m31()) * (M31_8)))
+                    * (M31_8192))
+                    + ((memory_id_to_big_value_tmp_3530f_159.get_m31(4)) * (M31_16)))
+                    + (tmp_3530f_161.as_m31()));
+                *row[106] = u16_2_col106;
+                let u16_3_col107 = ((((memory_id_to_big_value_tmp_3530f_159.get_m31(7))
+                    * (M31_32768))
+                    + ((memory_id_to_big_value_tmp_3530f_159.get_m31(6)) * (M31_64)))
+                    + (tmp_3530f_162.as_m31()));
+                *row[107] = u16_3_col107;
+                let expected_word_low_tmp_3530f_163 =
+                    PackedUInt32::from_limbs([u16_0_col104, u16_1_col105]);
+                let expected_word_high_tmp_3530f_164 =
+                    PackedUInt32::from_limbs([u16_2_col106, u16_3_col107]);
+                let expected_word_tmp_3530f_165 = PackedUInt64::from_limbs([
+                    u16_0_col104,
+                    u16_1_col105,
+                    u16_2_col106,
+                    u16_3_col107,
+                ]);
+
+                // Verify U 64.
+
+                let u16_0_7_ms_tmp_3530f_166 =
+                    ((expected_word_tmp_3530f_165.low().low()) >> (UInt16_9));
+                let u16_0_7_ms_col108 = u16_0_7_ms_tmp_3530f_166.as_m31();
+                *row[108] = u16_0_7_ms_col108;
+                let u16_1_14_ms_tmp_3530f_167 =
+                    ((expected_word_tmp_3530f_165.low().high()) >> (UInt16_2));
+                let u16_1_14_ms_col109 = u16_1_14_ms_tmp_3530f_167.as_m31();
+                *row[109] = u16_1_14_ms_col109;
+                let u16_1_2_ls_tmp_3530f_168 = ((u16_1_col105) - ((u16_1_14_ms_col109) * (M31_4)));
+                let u16_1_5_ms_tmp_3530f_169 = ((u16_1_14_ms_tmp_3530f_167) >> (UInt16_9));
+                let u16_1_5_ms_col110 = u16_1_5_ms_tmp_3530f_169.as_m31();
+                *row[110] = u16_1_5_ms_col110;
+                let u16_2_12_ms_tmp_3530f_170 =
+                    ((expected_word_tmp_3530f_165.high().low()) >> (UInt16_4));
+                let u16_2_12_ms_col111 = u16_2_12_ms_tmp_3530f_170.as_m31();
+                *row[111] = u16_2_12_ms_col111;
+                let u16_2_4_ls_tmp_3530f_171 = ((u16_2_col106) - ((u16_2_12_ms_col111) * (M31_16)));
+                let u16_2_3_ms_tmp_3530f_172 = ((u16_2_12_ms_tmp_3530f_170) >> (UInt16_9));
+                let u16_2_3_ms_col112 = u16_2_3_ms_tmp_3530f_172.as_m31();
+                *row[112] = u16_2_3_ms_col112;
+                let u16_3_10_ms_tmp_3530f_173 =
+                    ((expected_word_tmp_3530f_165.high().high()) >> (UInt16_6));
+                let u16_3_10_ms_col113 = u16_3_10_ms_tmp_3530f_173.as_m31();
+                *row[113] = u16_3_10_ms_col113;
+                let u16_3_6_ls_tmp_3530f_174 = ((u16_3_col107) - ((u16_3_10_ms_col113) * (M31_64)));
+                let u16_3_1_ms_tmp_3530f_175 = ((u16_3_10_ms_tmp_3530f_173) >> (UInt16_9));
+                let u16_3_1_ms_col114 = u16_3_1_ms_tmp_3530f_175.as_m31();
+                *row[114] = u16_3_1_ms_col114;
                 *sub_component_inputs.range_check_7_2_5[6] = [
-                    low_7_ms_bits_col70,
-                    high_2_ls_bits_tmp_3530f_104,
-                    high_5_ms_bits_col72,
+                    u16_0_7_ms_col108,
+                    u16_1_2_ls_tmp_3530f_168,
+                    u16_1_5_ms_col110,
                 ];
                 *lookup_data.range_check_7_2_5_6 = [
-                    low_7_ms_bits_col70,
-                    high_2_ls_bits_tmp_3530f_104,
-                    high_5_ms_bits_col72,
+                    u16_0_7_ms_col108,
+                    u16_1_2_ls_tmp_3530f_168,
+                    u16_1_5_ms_col110,
                 ];
+                *sub_component_inputs.range_check_4_3[6] =
+                    [u16_2_4_ls_tmp_3530f_171, u16_2_3_ms_col112];
+                *lookup_data.range_check_4_3_6 = [u16_2_4_ls_tmp_3530f_171, u16_2_3_ms_col112];
+                *sub_component_inputs.range_check_6[6] = [u16_3_6_ls_tmp_3530f_174];
+                *lookup_data.range_check_6_6 = [u16_3_6_ls_tmp_3530f_174];
 
                 // Mem Verify.
 
                 // Read Id.
 
-                let memory_address_to_id_value_tmp_3530f_106 = memory_address_to_id_state
-                    .deduce_output(((decode_blake_2_b_opcode_output_tmp_3530f_42.0[0]) + (M31_5)));
-                let state_5_id_col73 = memory_address_to_id_value_tmp_3530f_106;
-                *row[73] = state_5_id_col73;
+                let memory_address_to_id_value_tmp_3530f_176 = memory_address_to_id_state
+                    .deduce_output(((decode_blake_2_b_opcode_output_tmp_3530f_52.0[0]) + (M31_5)));
+                let state_5_id_col115 = memory_address_to_id_value_tmp_3530f_176;
+                *row[115] = state_5_id_col115;
                 *sub_component_inputs.memory_address_to_id[9] =
-                    ((decode_blake_2_b_opcode_output_tmp_3530f_42.0[0]) + (M31_5));
+                    ((decode_blake_2_b_opcode_output_tmp_3530f_52.0[0]) + (M31_5));
                 *lookup_data.memory_address_to_id_9 = [
-                    ((decode_blake_2_b_opcode_output_tmp_3530f_42.0[0]) + (M31_5)),
-                    state_5_id_col73,
+                    ((decode_blake_2_b_opcode_output_tmp_3530f_52.0[0]) + (M31_5)),
+                    state_5_id_col115,
                 ];
 
-                *sub_component_inputs.memory_id_to_big[9] = state_5_id_col73;
+                *sub_component_inputs.memory_id_to_big[9] = state_5_id_col115;
                 *lookup_data.memory_id_to_big_9 = [
-                    state_5_id_col73,
-                    ((low_16_bits_col68) - ((low_7_ms_bits_col70) * (M31_512))),
-                    ((low_7_ms_bits_col70) + ((high_2_ls_bits_tmp_3530f_104) * (M31_128))),
-                    ((high_14_ms_bits_col71) - ((high_5_ms_bits_col72) * (M31_512))),
-                    high_5_ms_bits_col72,
-                    M31_0,
-                    M31_0,
-                    M31_0,
-                    M31_0,
+                    state_5_id_col115,
+                    ((u16_0_col104) - ((u16_0_7_ms_col108) * (M31_512))),
+                    ((u16_0_7_ms_col108) + ((u16_1_2_ls_tmp_3530f_168) * (M31_128))),
+                    ((u16_1_14_ms_col109) - ((u16_1_5_ms_col110) * (M31_512))),
+                    ((u16_1_5_ms_col110) + ((u16_2_4_ls_tmp_3530f_171) * (M31_32))),
+                    ((u16_2_12_ms_col111) - ((u16_2_3_ms_col112) * (M31_512))),
+                    ((u16_2_3_ms_col112) + ((u16_3_6_ls_tmp_3530f_174) * (M31_8))),
+                    ((u16_3_10_ms_col113) - ((u16_3_1_ms_col114) * (M31_512))),
+                    u16_3_1_ms_col114,
                     M31_0,
                     M31_0,
                     M31_0,
@@ -1399,82 +1723,128 @@ fn write_trace_simd(
                     M31_0,
                 ];
 
-                let read_u_32_output_tmp_3530f_108 = expected_word_tmp_3530f_101;
+                let read_u_64_output_tmp_3530f_178 = expected_word_tmp_3530f_165;
 
-                // Read U 32.
+                // Read U 64.
 
-                let memory_address_to_id_value_tmp_3530f_109 = memory_address_to_id_state
-                    .deduce_output(((decode_blake_2_b_opcode_output_tmp_3530f_42.0[0]) + (M31_6)));
-                let memory_id_to_big_value_tmp_3530f_110 =
-                    memory_id_to_big_state.deduce_output(memory_address_to_id_value_tmp_3530f_109);
-                let tmp_3530f_111 =
-                    ((PackedUInt16::from_m31(memory_id_to_big_value_tmp_3530f_110.get_m31(1)))
+                let memory_address_to_id_value_tmp_3530f_179 = memory_address_to_id_state
+                    .deduce_output(((decode_blake_2_b_opcode_output_tmp_3530f_52.0[0]) + (M31_6)));
+                let memory_id_to_big_value_tmp_3530f_180 =
+                    memory_id_to_big_state.deduce_output(memory_address_to_id_value_tmp_3530f_179);
+                let tmp_3530f_181 =
+                    ((PackedUInt16::from_m31(memory_id_to_big_value_tmp_3530f_180.get_m31(1)))
                         >> (UInt16_7));
-                let low_16_bits_col74 = ((((memory_id_to_big_value_tmp_3530f_110.get_m31(1))
-                    - ((tmp_3530f_111.as_m31()) * (M31_128)))
+                let tmp_3530f_182 =
+                    ((PackedUInt16::from_m31(memory_id_to_big_value_tmp_3530f_180.get_m31(3)))
+                        >> (UInt16_5));
+                let tmp_3530f_183 =
+                    ((PackedUInt16::from_m31(memory_id_to_big_value_tmp_3530f_180.get_m31(5)))
+                        >> (UInt16_3));
+                let u16_0_col116 = ((((memory_id_to_big_value_tmp_3530f_180.get_m31(1))
+                    - ((tmp_3530f_181.as_m31()) * (M31_128)))
                     * (M31_512))
-                    + (memory_id_to_big_value_tmp_3530f_110.get_m31(0)));
-                *row[74] = low_16_bits_col74;
-                let high_16_bits_col75 = ((((memory_id_to_big_value_tmp_3530f_110.get_m31(3))
+                    + (memory_id_to_big_value_tmp_3530f_180.get_m31(0)));
+                *row[116] = u16_0_col116;
+                let u16_1_col117 = (((((memory_id_to_big_value_tmp_3530f_180.get_m31(3))
+                    - ((tmp_3530f_182.as_m31()) * (M31_32)))
                     * (M31_2048))
-                    + ((memory_id_to_big_value_tmp_3530f_110.get_m31(2)) * (M31_4)))
-                    + (tmp_3530f_111.as_m31()));
-                *row[75] = high_16_bits_col75;
-                let expected_word_tmp_3530f_112 =
-                    PackedUInt32::from_limbs([low_16_bits_col74, high_16_bits_col75]);
+                    + ((memory_id_to_big_value_tmp_3530f_180.get_m31(2)) * (M31_4)))
+                    + (tmp_3530f_181.as_m31()));
+                *row[117] = u16_1_col117;
+                let u16_2_col118 = (((((memory_id_to_big_value_tmp_3530f_180.get_m31(5))
+                    - ((tmp_3530f_183.as_m31()) * (M31_8)))
+                    * (M31_8192))
+                    + ((memory_id_to_big_value_tmp_3530f_180.get_m31(4)) * (M31_16)))
+                    + (tmp_3530f_182.as_m31()));
+                *row[118] = u16_2_col118;
+                let u16_3_col119 = ((((memory_id_to_big_value_tmp_3530f_180.get_m31(7))
+                    * (M31_32768))
+                    + ((memory_id_to_big_value_tmp_3530f_180.get_m31(6)) * (M31_64)))
+                    + (tmp_3530f_183.as_m31()));
+                *row[119] = u16_3_col119;
+                let expected_word_low_tmp_3530f_184 =
+                    PackedUInt32::from_limbs([u16_0_col116, u16_1_col117]);
+                let expected_word_high_tmp_3530f_185 =
+                    PackedUInt32::from_limbs([u16_2_col118, u16_3_col119]);
+                let expected_word_tmp_3530f_186 = PackedUInt64::from_limbs([
+                    u16_0_col116,
+                    u16_1_col117,
+                    u16_2_col118,
+                    u16_3_col119,
+                ]);
 
-                // Verify U 32.
+                // Verify U 64.
 
-                let low_7_ms_bits_tmp_3530f_113 =
-                    ((expected_word_tmp_3530f_112.low()) >> (UInt16_9));
-                let low_7_ms_bits_col76 = low_7_ms_bits_tmp_3530f_113.as_m31();
-                *row[76] = low_7_ms_bits_col76;
-                let high_14_ms_bits_tmp_3530f_114 =
-                    ((expected_word_tmp_3530f_112.high()) >> (UInt16_2));
-                let high_14_ms_bits_col77 = high_14_ms_bits_tmp_3530f_114.as_m31();
-                *row[77] = high_14_ms_bits_col77;
-                let high_2_ls_bits_tmp_3530f_115 =
-                    ((high_16_bits_col75) - ((high_14_ms_bits_col77) * (M31_4)));
-                let high_5_ms_bits_tmp_3530f_116 = ((high_14_ms_bits_tmp_3530f_114) >> (UInt16_9));
-                let high_5_ms_bits_col78 = high_5_ms_bits_tmp_3530f_116.as_m31();
-                *row[78] = high_5_ms_bits_col78;
+                let u16_0_7_ms_tmp_3530f_187 =
+                    ((expected_word_tmp_3530f_186.low().low()) >> (UInt16_9));
+                let u16_0_7_ms_col120 = u16_0_7_ms_tmp_3530f_187.as_m31();
+                *row[120] = u16_0_7_ms_col120;
+                let u16_1_14_ms_tmp_3530f_188 =
+                    ((expected_word_tmp_3530f_186.low().high()) >> (UInt16_2));
+                let u16_1_14_ms_col121 = u16_1_14_ms_tmp_3530f_188.as_m31();
+                *row[121] = u16_1_14_ms_col121;
+                let u16_1_2_ls_tmp_3530f_189 = ((u16_1_col117) - ((u16_1_14_ms_col121) * (M31_4)));
+                let u16_1_5_ms_tmp_3530f_190 = ((u16_1_14_ms_tmp_3530f_188) >> (UInt16_9));
+                let u16_1_5_ms_col122 = u16_1_5_ms_tmp_3530f_190.as_m31();
+                *row[122] = u16_1_5_ms_col122;
+                let u16_2_12_ms_tmp_3530f_191 =
+                    ((expected_word_tmp_3530f_186.high().low()) >> (UInt16_4));
+                let u16_2_12_ms_col123 = u16_2_12_ms_tmp_3530f_191.as_m31();
+                *row[123] = u16_2_12_ms_col123;
+                let u16_2_4_ls_tmp_3530f_192 = ((u16_2_col118) - ((u16_2_12_ms_col123) * (M31_16)));
+                let u16_2_3_ms_tmp_3530f_193 = ((u16_2_12_ms_tmp_3530f_191) >> (UInt16_9));
+                let u16_2_3_ms_col124 = u16_2_3_ms_tmp_3530f_193.as_m31();
+                *row[124] = u16_2_3_ms_col124;
+                let u16_3_10_ms_tmp_3530f_194 =
+                    ((expected_word_tmp_3530f_186.high().high()) >> (UInt16_6));
+                let u16_3_10_ms_col125 = u16_3_10_ms_tmp_3530f_194.as_m31();
+                *row[125] = u16_3_10_ms_col125;
+                let u16_3_6_ls_tmp_3530f_195 = ((u16_3_col119) - ((u16_3_10_ms_col125) * (M31_64)));
+                let u16_3_1_ms_tmp_3530f_196 = ((u16_3_10_ms_tmp_3530f_194) >> (UInt16_9));
+                let u16_3_1_ms_col126 = u16_3_1_ms_tmp_3530f_196.as_m31();
+                *row[126] = u16_3_1_ms_col126;
                 *sub_component_inputs.range_check_7_2_5[7] = [
-                    low_7_ms_bits_col76,
-                    high_2_ls_bits_tmp_3530f_115,
-                    high_5_ms_bits_col78,
+                    u16_0_7_ms_col120,
+                    u16_1_2_ls_tmp_3530f_189,
+                    u16_1_5_ms_col122,
                 ];
                 *lookup_data.range_check_7_2_5_7 = [
-                    low_7_ms_bits_col76,
-                    high_2_ls_bits_tmp_3530f_115,
-                    high_5_ms_bits_col78,
+                    u16_0_7_ms_col120,
+                    u16_1_2_ls_tmp_3530f_189,
+                    u16_1_5_ms_col122,
                 ];
+                *sub_component_inputs.range_check_4_3[7] =
+                    [u16_2_4_ls_tmp_3530f_192, u16_2_3_ms_col124];
+                *lookup_data.range_check_4_3_7 = [u16_2_4_ls_tmp_3530f_192, u16_2_3_ms_col124];
+                *sub_component_inputs.range_check_6[7] = [u16_3_6_ls_tmp_3530f_195];
+                *lookup_data.range_check_6_7 = [u16_3_6_ls_tmp_3530f_195];
 
                 // Mem Verify.
 
                 // Read Id.
 
-                let memory_address_to_id_value_tmp_3530f_117 = memory_address_to_id_state
-                    .deduce_output(((decode_blake_2_b_opcode_output_tmp_3530f_42.0[0]) + (M31_6)));
-                let state_6_id_col79 = memory_address_to_id_value_tmp_3530f_117;
-                *row[79] = state_6_id_col79;
+                let memory_address_to_id_value_tmp_3530f_197 = memory_address_to_id_state
+                    .deduce_output(((decode_blake_2_b_opcode_output_tmp_3530f_52.0[0]) + (M31_6)));
+                let state_6_id_col127 = memory_address_to_id_value_tmp_3530f_197;
+                *row[127] = state_6_id_col127;
                 *sub_component_inputs.memory_address_to_id[10] =
-                    ((decode_blake_2_b_opcode_output_tmp_3530f_42.0[0]) + (M31_6));
+                    ((decode_blake_2_b_opcode_output_tmp_3530f_52.0[0]) + (M31_6));
                 *lookup_data.memory_address_to_id_10 = [
-                    ((decode_blake_2_b_opcode_output_tmp_3530f_42.0[0]) + (M31_6)),
-                    state_6_id_col79,
+                    ((decode_blake_2_b_opcode_output_tmp_3530f_52.0[0]) + (M31_6)),
+                    state_6_id_col127,
                 ];
 
-                *sub_component_inputs.memory_id_to_big[10] = state_6_id_col79;
+                *sub_component_inputs.memory_id_to_big[10] = state_6_id_col127;
                 *lookup_data.memory_id_to_big_10 = [
-                    state_6_id_col79,
-                    ((low_16_bits_col74) - ((low_7_ms_bits_col76) * (M31_512))),
-                    ((low_7_ms_bits_col76) + ((high_2_ls_bits_tmp_3530f_115) * (M31_128))),
-                    ((high_14_ms_bits_col77) - ((high_5_ms_bits_col78) * (M31_512))),
-                    high_5_ms_bits_col78,
-                    M31_0,
-                    M31_0,
-                    M31_0,
-                    M31_0,
+                    state_6_id_col127,
+                    ((u16_0_col116) - ((u16_0_7_ms_col120) * (M31_512))),
+                    ((u16_0_7_ms_col120) + ((u16_1_2_ls_tmp_3530f_189) * (M31_128))),
+                    ((u16_1_14_ms_col121) - ((u16_1_5_ms_col122) * (M31_512))),
+                    ((u16_1_5_ms_col122) + ((u16_2_4_ls_tmp_3530f_192) * (M31_32))),
+                    ((u16_2_12_ms_col123) - ((u16_2_3_ms_col124) * (M31_512))),
+                    ((u16_2_3_ms_col124) + ((u16_3_6_ls_tmp_3530f_195) * (M31_8))),
+                    ((u16_3_10_ms_col125) - ((u16_3_1_ms_col126) * (M31_512))),
+                    u16_3_1_ms_col126,
                     M31_0,
                     M31_0,
                     M31_0,
@@ -1497,82 +1867,128 @@ fn write_trace_simd(
                     M31_0,
                 ];
 
-                let read_u_32_output_tmp_3530f_119 = expected_word_tmp_3530f_112;
+                let read_u_64_output_tmp_3530f_199 = expected_word_tmp_3530f_186;
 
-                // Read U 32.
+                // Read U 64.
 
-                let memory_address_to_id_value_tmp_3530f_120 = memory_address_to_id_state
-                    .deduce_output(((decode_blake_2_b_opcode_output_tmp_3530f_42.0[0]) + (M31_7)));
-                let memory_id_to_big_value_tmp_3530f_121 =
-                    memory_id_to_big_state.deduce_output(memory_address_to_id_value_tmp_3530f_120);
-                let tmp_3530f_122 =
-                    ((PackedUInt16::from_m31(memory_id_to_big_value_tmp_3530f_121.get_m31(1)))
+                let memory_address_to_id_value_tmp_3530f_200 = memory_address_to_id_state
+                    .deduce_output(((decode_blake_2_b_opcode_output_tmp_3530f_52.0[0]) + (M31_7)));
+                let memory_id_to_big_value_tmp_3530f_201 =
+                    memory_id_to_big_state.deduce_output(memory_address_to_id_value_tmp_3530f_200);
+                let tmp_3530f_202 =
+                    ((PackedUInt16::from_m31(memory_id_to_big_value_tmp_3530f_201.get_m31(1)))
                         >> (UInt16_7));
-                let low_16_bits_col80 = ((((memory_id_to_big_value_tmp_3530f_121.get_m31(1))
-                    - ((tmp_3530f_122.as_m31()) * (M31_128)))
+                let tmp_3530f_203 =
+                    ((PackedUInt16::from_m31(memory_id_to_big_value_tmp_3530f_201.get_m31(3)))
+                        >> (UInt16_5));
+                let tmp_3530f_204 =
+                    ((PackedUInt16::from_m31(memory_id_to_big_value_tmp_3530f_201.get_m31(5)))
+                        >> (UInt16_3));
+                let u16_0_col128 = ((((memory_id_to_big_value_tmp_3530f_201.get_m31(1))
+                    - ((tmp_3530f_202.as_m31()) * (M31_128)))
                     * (M31_512))
-                    + (memory_id_to_big_value_tmp_3530f_121.get_m31(0)));
-                *row[80] = low_16_bits_col80;
-                let high_16_bits_col81 = ((((memory_id_to_big_value_tmp_3530f_121.get_m31(3))
+                    + (memory_id_to_big_value_tmp_3530f_201.get_m31(0)));
+                *row[128] = u16_0_col128;
+                let u16_1_col129 = (((((memory_id_to_big_value_tmp_3530f_201.get_m31(3))
+                    - ((tmp_3530f_203.as_m31()) * (M31_32)))
                     * (M31_2048))
-                    + ((memory_id_to_big_value_tmp_3530f_121.get_m31(2)) * (M31_4)))
-                    + (tmp_3530f_122.as_m31()));
-                *row[81] = high_16_bits_col81;
-                let expected_word_tmp_3530f_123 =
-                    PackedUInt32::from_limbs([low_16_bits_col80, high_16_bits_col81]);
+                    + ((memory_id_to_big_value_tmp_3530f_201.get_m31(2)) * (M31_4)))
+                    + (tmp_3530f_202.as_m31()));
+                *row[129] = u16_1_col129;
+                let u16_2_col130 = (((((memory_id_to_big_value_tmp_3530f_201.get_m31(5))
+                    - ((tmp_3530f_204.as_m31()) * (M31_8)))
+                    * (M31_8192))
+                    + ((memory_id_to_big_value_tmp_3530f_201.get_m31(4)) * (M31_16)))
+                    + (tmp_3530f_203.as_m31()));
+                *row[130] = u16_2_col130;
+                let u16_3_col131 = ((((memory_id_to_big_value_tmp_3530f_201.get_m31(7))
+                    * (M31_32768))
+                    + ((memory_id_to_big_value_tmp_3530f_201.get_m31(6)) * (M31_64)))
+                    + (tmp_3530f_204.as_m31()));
+                *row[131] = u16_3_col131;
+                let expected_word_low_tmp_3530f_205 =
+                    PackedUInt32::from_limbs([u16_0_col128, u16_1_col129]);
+                let expected_word_high_tmp_3530f_206 =
+                    PackedUInt32::from_limbs([u16_2_col130, u16_3_col131]);
+                let expected_word_tmp_3530f_207 = PackedUInt64::from_limbs([
+                    u16_0_col128,
+                    u16_1_col129,
+                    u16_2_col130,
+                    u16_3_col131,
+                ]);
 
-                // Verify U 32.
+                // Verify U 64.
 
-                let low_7_ms_bits_tmp_3530f_124 =
-                    ((expected_word_tmp_3530f_123.low()) >> (UInt16_9));
-                let low_7_ms_bits_col82 = low_7_ms_bits_tmp_3530f_124.as_m31();
-                *row[82] = low_7_ms_bits_col82;
-                let high_14_ms_bits_tmp_3530f_125 =
-                    ((expected_word_tmp_3530f_123.high()) >> (UInt16_2));
-                let high_14_ms_bits_col83 = high_14_ms_bits_tmp_3530f_125.as_m31();
-                *row[83] = high_14_ms_bits_col83;
-                let high_2_ls_bits_tmp_3530f_126 =
-                    ((high_16_bits_col81) - ((high_14_ms_bits_col83) * (M31_4)));
-                let high_5_ms_bits_tmp_3530f_127 = ((high_14_ms_bits_tmp_3530f_125) >> (UInt16_9));
-                let high_5_ms_bits_col84 = high_5_ms_bits_tmp_3530f_127.as_m31();
-                *row[84] = high_5_ms_bits_col84;
+                let u16_0_7_ms_tmp_3530f_208 =
+                    ((expected_word_tmp_3530f_207.low().low()) >> (UInt16_9));
+                let u16_0_7_ms_col132 = u16_0_7_ms_tmp_3530f_208.as_m31();
+                *row[132] = u16_0_7_ms_col132;
+                let u16_1_14_ms_tmp_3530f_209 =
+                    ((expected_word_tmp_3530f_207.low().high()) >> (UInt16_2));
+                let u16_1_14_ms_col133 = u16_1_14_ms_tmp_3530f_209.as_m31();
+                *row[133] = u16_1_14_ms_col133;
+                let u16_1_2_ls_tmp_3530f_210 = ((u16_1_col129) - ((u16_1_14_ms_col133) * (M31_4)));
+                let u16_1_5_ms_tmp_3530f_211 = ((u16_1_14_ms_tmp_3530f_209) >> (UInt16_9));
+                let u16_1_5_ms_col134 = u16_1_5_ms_tmp_3530f_211.as_m31();
+                *row[134] = u16_1_5_ms_col134;
+                let u16_2_12_ms_tmp_3530f_212 =
+                    ((expected_word_tmp_3530f_207.high().low()) >> (UInt16_4));
+                let u16_2_12_ms_col135 = u16_2_12_ms_tmp_3530f_212.as_m31();
+                *row[135] = u16_2_12_ms_col135;
+                let u16_2_4_ls_tmp_3530f_213 = ((u16_2_col130) - ((u16_2_12_ms_col135) * (M31_16)));
+                let u16_2_3_ms_tmp_3530f_214 = ((u16_2_12_ms_tmp_3530f_212) >> (UInt16_9));
+                let u16_2_3_ms_col136 = u16_2_3_ms_tmp_3530f_214.as_m31();
+                *row[136] = u16_2_3_ms_col136;
+                let u16_3_10_ms_tmp_3530f_215 =
+                    ((expected_word_tmp_3530f_207.high().high()) >> (UInt16_6));
+                let u16_3_10_ms_col137 = u16_3_10_ms_tmp_3530f_215.as_m31();
+                *row[137] = u16_3_10_ms_col137;
+                let u16_3_6_ls_tmp_3530f_216 = ((u16_3_col131) - ((u16_3_10_ms_col137) * (M31_64)));
+                let u16_3_1_ms_tmp_3530f_217 = ((u16_3_10_ms_tmp_3530f_215) >> (UInt16_9));
+                let u16_3_1_ms_col138 = u16_3_1_ms_tmp_3530f_217.as_m31();
+                *row[138] = u16_3_1_ms_col138;
                 *sub_component_inputs.range_check_7_2_5[8] = [
-                    low_7_ms_bits_col82,
-                    high_2_ls_bits_tmp_3530f_126,
-                    high_5_ms_bits_col84,
+                    u16_0_7_ms_col132,
+                    u16_1_2_ls_tmp_3530f_210,
+                    u16_1_5_ms_col134,
                 ];
                 *lookup_data.range_check_7_2_5_8 = [
-                    low_7_ms_bits_col82,
-                    high_2_ls_bits_tmp_3530f_126,
-                    high_5_ms_bits_col84,
+                    u16_0_7_ms_col132,
+                    u16_1_2_ls_tmp_3530f_210,
+                    u16_1_5_ms_col134,
                 ];
+                *sub_component_inputs.range_check_4_3[8] =
+                    [u16_2_4_ls_tmp_3530f_213, u16_2_3_ms_col136];
+                *lookup_data.range_check_4_3_8 = [u16_2_4_ls_tmp_3530f_213, u16_2_3_ms_col136];
+                *sub_component_inputs.range_check_6[8] = [u16_3_6_ls_tmp_3530f_216];
+                *lookup_data.range_check_6_8 = [u16_3_6_ls_tmp_3530f_216];
 
                 // Mem Verify.
 
                 // Read Id.
 
-                let memory_address_to_id_value_tmp_3530f_128 = memory_address_to_id_state
-                    .deduce_output(((decode_blake_2_b_opcode_output_tmp_3530f_42.0[0]) + (M31_7)));
-                let state_7_id_col85 = memory_address_to_id_value_tmp_3530f_128;
-                *row[85] = state_7_id_col85;
+                let memory_address_to_id_value_tmp_3530f_218 = memory_address_to_id_state
+                    .deduce_output(((decode_blake_2_b_opcode_output_tmp_3530f_52.0[0]) + (M31_7)));
+                let state_7_id_col139 = memory_address_to_id_value_tmp_3530f_218;
+                *row[139] = state_7_id_col139;
                 *sub_component_inputs.memory_address_to_id[11] =
-                    ((decode_blake_2_b_opcode_output_tmp_3530f_42.0[0]) + (M31_7));
+                    ((decode_blake_2_b_opcode_output_tmp_3530f_52.0[0]) + (M31_7));
                 *lookup_data.memory_address_to_id_11 = [
-                    ((decode_blake_2_b_opcode_output_tmp_3530f_42.0[0]) + (M31_7)),
-                    state_7_id_col85,
+                    ((decode_blake_2_b_opcode_output_tmp_3530f_52.0[0]) + (M31_7)),
+                    state_7_id_col139,
                 ];
 
-                *sub_component_inputs.memory_id_to_big[11] = state_7_id_col85;
+                *sub_component_inputs.memory_id_to_big[11] = state_7_id_col139;
                 *lookup_data.memory_id_to_big_11 = [
-                    state_7_id_col85,
-                    ((low_16_bits_col80) - ((low_7_ms_bits_col82) * (M31_512))),
-                    ((low_7_ms_bits_col82) + ((high_2_ls_bits_tmp_3530f_126) * (M31_128))),
-                    ((high_14_ms_bits_col83) - ((high_5_ms_bits_col84) * (M31_512))),
-                    high_5_ms_bits_col84,
-                    M31_0,
-                    M31_0,
-                    M31_0,
-                    M31_0,
+                    state_7_id_col139,
+                    ((u16_0_col128) - ((u16_0_7_ms_col132) * (M31_512))),
+                    ((u16_0_7_ms_col132) + ((u16_1_2_ls_tmp_3530f_210) * (M31_128))),
+                    ((u16_1_14_ms_col133) - ((u16_1_5_ms_col134) * (M31_512))),
+                    ((u16_1_5_ms_col134) + ((u16_2_4_ls_tmp_3530f_213) * (M31_32))),
+                    ((u16_2_12_ms_col135) - ((u16_2_3_ms_col136) * (M31_512))),
+                    ((u16_2_3_ms_col136) + ((u16_3_6_ls_tmp_3530f_216) * (M31_8))),
+                    ((u16_3_10_ms_col137) - ((u16_3_1_ms_col138) * (M31_512))),
+                    u16_3_1_ms_col138,
                     M31_0,
                     M31_0,
                     M31_0,
@@ -1595,211 +2011,337 @@ fn write_trace_simd(
                     M31_0,
                 ];
 
-                let read_u_32_output_tmp_3530f_130 = expected_word_tmp_3530f_123;
+                let read_u_64_output_tmp_3530f_220 = expected_word_tmp_3530f_207;
 
                 // Split 16 Low Part Size 8.
 
-                let ms_8_bits_tmp_3530f_131 =
-                    ((decode_blake_2_b_opcode_output_tmp_3530f_42.1.low()) >> (UInt16_8));
-                let ms_8_bits_col86 = ms_8_bits_tmp_3530f_131.as_m31();
-                *row[86] = ms_8_bits_col86;
-                let split_16_low_part_size_8_output_tmp_3530f_132 = [
-                    ((low_16_bits_col32) - ((ms_8_bits_col86) * (M31_256))),
-                    ms_8_bits_col86,
+                let ms_8_bits_tmp_3530f_221 =
+                    ((decode_blake_2_b_opcode_output_tmp_3530f_52.1.low().low()) >> (UInt16_8));
+                let ms_8_bits_col140 = ms_8_bits_tmp_3530f_221.as_m31();
+                *row[140] = ms_8_bits_col140;
+                let split_16_low_part_size_8_output_tmp_3530f_222 = [
+                    ((u16_0_col32) - ((ms_8_bits_col140) * (M31_256))),
+                    ms_8_bits_col140,
                 ];
 
                 // Split 16 Low Part Size 8.
 
-                let ms_8_bits_tmp_3530f_133 =
-                    ((decode_blake_2_b_opcode_output_tmp_3530f_42.1.high()) >> (UInt16_8));
-                let ms_8_bits_col87 = ms_8_bits_tmp_3530f_133.as_m31();
-                *row[87] = ms_8_bits_col87;
-                let split_16_low_part_size_8_output_tmp_3530f_134 = [
-                    ((high_16_bits_col33) - ((ms_8_bits_col87) * (M31_256))),
-                    ms_8_bits_col87,
+                let ms_8_bits_tmp_3530f_223 =
+                    ((decode_blake_2_b_opcode_output_tmp_3530f_52.1.low().high()) >> (UInt16_8));
+                let ms_8_bits_col141 = ms_8_bits_tmp_3530f_223.as_m31();
+                *row[141] = ms_8_bits_col141;
+                let split_16_low_part_size_8_output_tmp_3530f_224 = [
+                    ((u16_1_col33) - ((ms_8_bits_col141) * (M31_256))),
+                    ms_8_bits_col141,
+                ];
+
+                // Split 16 Low Part Size 8.
+
+                let ms_8_bits_tmp_3530f_225 =
+                    ((decode_blake_2_b_opcode_output_tmp_3530f_52.1.high().low()) >> (UInt16_8));
+                let ms_8_bits_col142 = ms_8_bits_tmp_3530f_225.as_m31();
+                *row[142] = ms_8_bits_col142;
+                let split_16_low_part_size_8_output_tmp_3530f_226 = [
+                    ((u16_2_col34) - ((ms_8_bits_col142) * (M31_256))),
+                    ms_8_bits_col142,
+                ];
+
+                // Split 16 Low Part Size 8.
+
+                let ms_8_bits_tmp_3530f_227 =
+                    ((decode_blake_2_b_opcode_output_tmp_3530f_52.1.high().high()) >> (UInt16_8));
+                let ms_8_bits_col143 = ms_8_bits_tmp_3530f_227.as_m31();
+                *row[143] = ms_8_bits_col143;
+                let split_16_low_part_size_8_output_tmp_3530f_228 = [
+                    ((u16_3_col35) - ((ms_8_bits_col143) * (M31_256))),
+                    ms_8_bits_col143,
                 ];
 
                 // Bitwise Xor Num Bits 8.
 
-                let xor_tmp_3530f_135 =
-                    ((PackedUInt16::from_m31(split_16_low_part_size_8_output_tmp_3530f_132[0]))
-                        ^ (UInt16_127));
-                let xor_col88 = xor_tmp_3530f_135.as_m31();
-                *row[88] = xor_col88;
+                let xor_tmp_3530f_229 =
+                    ((PackedUInt16::from_m31(split_16_low_part_size_8_output_tmp_3530f_222[0]))
+                        ^ (UInt16_209));
+                let xor_col144 = xor_tmp_3530f_229.as_m31();
+                *row[144] = xor_col144;
                 *sub_component_inputs.verify_bitwise_xor_8[0] = [
-                    split_16_low_part_size_8_output_tmp_3530f_132[0],
-                    M31_127,
-                    xor_col88,
+                    split_16_low_part_size_8_output_tmp_3530f_222[0],
+                    M31_209,
+                    xor_col144,
                 ];
                 *lookup_data.verify_bitwise_xor_8_0 = [
-                    split_16_low_part_size_8_output_tmp_3530f_132[0],
-                    M31_127,
-                    xor_col88,
+                    split_16_low_part_size_8_output_tmp_3530f_222[0],
+                    M31_209,
+                    xor_col144,
                 ];
 
                 // Bitwise Xor Num Bits 8.
 
-                let xor_tmp_3530f_137 = ((PackedUInt16::from_m31(ms_8_bits_col86)) ^ (UInt16_82));
-                let xor_col89 = xor_tmp_3530f_137.as_m31();
-                *row[89] = xor_col89;
+                let xor_tmp_3530f_231 = ((PackedUInt16::from_m31(ms_8_bits_col140)) ^ (UInt16_130));
+                let xor_col145 = xor_tmp_3530f_231.as_m31();
+                *row[145] = xor_col145;
                 *sub_component_inputs.verify_bitwise_xor_8[1] =
-                    [ms_8_bits_col86, M31_82, xor_col89];
-                *lookup_data.verify_bitwise_xor_8_1 = [ms_8_bits_col86, M31_82, xor_col89];
+                    [ms_8_bits_col140, M31_130, xor_col145];
+                *lookup_data.verify_bitwise_xor_8_1 = [ms_8_bits_col140, M31_130, xor_col145];
 
                 // Bitwise Xor Num Bits 8.
 
-                let xor_tmp_3530f_139 =
-                    ((PackedUInt16::from_m31(split_16_low_part_size_8_output_tmp_3530f_134[0]))
-                        ^ (UInt16_14));
-                let xor_col90 = xor_tmp_3530f_139.as_m31();
-                *row[90] = xor_col90;
+                let xor_tmp_3530f_233 =
+                    ((PackedUInt16::from_m31(split_16_low_part_size_8_output_tmp_3530f_224[0]))
+                        ^ (UInt16_230));
+                let xor_col146 = xor_tmp_3530f_233.as_m31();
+                *row[146] = xor_col146;
                 *sub_component_inputs.verify_bitwise_xor_8[2] = [
-                    split_16_low_part_size_8_output_tmp_3530f_134[0],
-                    M31_14,
-                    xor_col90,
+                    split_16_low_part_size_8_output_tmp_3530f_224[0],
+                    M31_230,
+                    xor_col146,
                 ];
                 *lookup_data.verify_bitwise_xor_8_2 = [
-                    split_16_low_part_size_8_output_tmp_3530f_134[0],
-                    M31_14,
-                    xor_col90,
+                    split_16_low_part_size_8_output_tmp_3530f_224[0],
+                    M31_230,
+                    xor_col146,
                 ];
 
                 // Bitwise Xor Num Bits 8.
 
-                let xor_tmp_3530f_141 = ((PackedUInt16::from_m31(ms_8_bits_col87)) ^ (UInt16_81));
-                let xor_col91 = xor_tmp_3530f_141.as_m31();
-                *row[91] = xor_col91;
+                let xor_tmp_3530f_235 = ((PackedUInt16::from_m31(ms_8_bits_col141)) ^ (UInt16_173));
+                let xor_col147 = xor_tmp_3530f_235.as_m31();
+                *row[147] = xor_col147;
                 *sub_component_inputs.verify_bitwise_xor_8[3] =
-                    [ms_8_bits_col87, M31_81, xor_col91];
-                *lookup_data.verify_bitwise_xor_8_3 = [ms_8_bits_col87, M31_81, xor_col91];
+                    [ms_8_bits_col141, M31_173, xor_col147];
+                *lookup_data.verify_bitwise_xor_8_3 = [ms_8_bits_col141, M31_173, xor_col147];
 
-                let create_blake_2_b_round_input_output_tmp_3530f_143 = [
-                    read_u_32_output_tmp_3530f_53,
-                    read_u_32_output_tmp_3530f_64,
-                    read_u_32_output_tmp_3530f_75,
-                    read_u_32_output_tmp_3530f_86,
-                    read_u_32_output_tmp_3530f_97,
-                    read_u_32_output_tmp_3530f_108,
-                    read_u_32_output_tmp_3530f_119,
-                    read_u_32_output_tmp_3530f_130,
-                    UInt32_1779033703,
-                    UInt32_3144134277,
-                    UInt32_1013904242,
-                    UInt32_2773480762,
-                    PackedUInt32::from_limbs([
-                        ((xor_col88) + ((xor_col89) * (M31_256))),
-                        ((xor_col90) + ((xor_col91) * (M31_256))),
-                    ]),
-                    UInt32_2600822924,
-                    PackedUInt32::from_limbs([
-                        (((decode_blake_2_b_opcode_output_tmp_3530f_42.2[1].as_m31())
-                            * (M31_9812))
-                            + (((M31_1)
-                                - (decode_blake_2_b_opcode_output_tmp_3530f_42.2[1].as_m31()))
-                                * (M31_55723))),
-                        (((decode_blake_2_b_opcode_output_tmp_3530f_42.2[1].as_m31())
-                            * (M31_57468))
-                            + (((M31_1)
-                                - (decode_blake_2_b_opcode_output_tmp_3530f_42.2[1].as_m31()))
-                                * (M31_8067))),
-                    ]),
-                    UInt32_1541459225,
+                // Bitwise Xor Num Bits 8 B.
+
+                let xor_tmp_3530f_237 =
+                    ((PackedUInt16::from_m31(split_16_low_part_size_8_output_tmp_3530f_226[0]))
+                        ^ (UInt16_127));
+                let xor_col148 = xor_tmp_3530f_237.as_m31();
+                *row[148] = xor_col148;
+                *sub_component_inputs.verify_bitwise_xor_8_b[0] = [
+                    split_16_low_part_size_8_output_tmp_3530f_226[0],
+                    M31_127,
+                    xor_col148,
+                ];
+                *lookup_data.verify_bitwise_xor_8_b_0 = [
+                    split_16_low_part_size_8_output_tmp_3530f_226[0],
+                    M31_127,
+                    xor_col148,
+                ];
+
+                // Bitwise Xor Num Bits 8 B.
+
+                let xor_tmp_3530f_239 = ((PackedUInt16::from_m31(ms_8_bits_col142)) ^ (UInt16_82));
+                let xor_col149 = xor_tmp_3530f_239.as_m31();
+                *row[149] = xor_col149;
+                *sub_component_inputs.verify_bitwise_xor_8_b[1] =
+                    [ms_8_bits_col142, M31_82, xor_col149];
+                *lookup_data.verify_bitwise_xor_8_b_1 = [ms_8_bits_col142, M31_82, xor_col149];
+
+                // Bitwise Xor Num Bits 8 B.
+
+                let xor_tmp_3530f_241 =
+                    ((PackedUInt16::from_m31(split_16_low_part_size_8_output_tmp_3530f_228[0]))
+                        ^ (UInt16_14));
+                let xor_col150 = xor_tmp_3530f_241.as_m31();
+                *row[150] = xor_col150;
+                *sub_component_inputs.verify_bitwise_xor_8_b[2] = [
+                    split_16_low_part_size_8_output_tmp_3530f_228[0],
+                    M31_14,
+                    xor_col150,
+                ];
+                *lookup_data.verify_bitwise_xor_8_b_2 = [
+                    split_16_low_part_size_8_output_tmp_3530f_228[0],
+                    M31_14,
+                    xor_col150,
+                ];
+
+                // Bitwise Xor Num Bits 8 B.
+
+                let xor_tmp_3530f_243 = ((PackedUInt16::from_m31(ms_8_bits_col143)) ^ (UInt16_81));
+                let xor_col151 = xor_tmp_3530f_243.as_m31();
+                *row[151] = xor_col151;
+                *sub_component_inputs.verify_bitwise_xor_8_b[3] =
+                    [ms_8_bits_col143, M31_81, xor_col151];
+                *lookup_data.verify_bitwise_xor_8_b_3 = [ms_8_bits_col143, M31_81, xor_col151];
+
+                let state12_low_tmp_3530f_245 = PackedUInt32::from_limbs([
+                    ((xor_col144) + ((xor_col145) * (M31_256))),
+                    ((xor_col146) + ((xor_col147) * (M31_256))),
+                ]);
+                let state12_high_tmp_3530f_246 = PackedUInt32::from_limbs([
+                    ((xor_col148) + ((xor_col149) * (M31_256))),
+                    ((xor_col150) + ((xor_col151) * (M31_256))),
+                ]);
+                let state12_tmp_3530f_247 = PackedUInt64::from_limbs([
+                    state12_low_tmp_3530f_245.low().as_m31(),
+                    state12_low_tmp_3530f_245.high().as_m31(),
+                    state12_high_tmp_3530f_246.low().as_m31(),
+                    state12_high_tmp_3530f_246.high().as_m31(),
+                ]);
+                let state14_low_tmp_3530f_248 = PackedUInt32::from_limbs([
+                    (((decode_blake_2_b_opcode_output_tmp_3530f_52.2[1].as_m31()) * (M31_17044))
+                        + (((M31_1)
+                            - (decode_blake_2_b_opcode_output_tmp_3530f_52.2[1].as_m31()))
+                            * (M31_48491))),
+                    (((decode_blake_2_b_opcode_output_tmp_3530f_52.2[1].as_m31()) * (M31_1214))
+                        + (((M31_1)
+                            - (decode_blake_2_b_opcode_output_tmp_3530f_52.2[1].as_m31()))
+                            * (M31_64321))),
+                ]);
+                let state14_high_tmp_3530f_249 = PackedUInt32::from_limbs([
+                    (((decode_blake_2_b_opcode_output_tmp_3530f_52.2[1].as_m31()) * (M31_9812))
+                        + (((M31_1)
+                            - (decode_blake_2_b_opcode_output_tmp_3530f_52.2[1].as_m31()))
+                            * (M31_55723))),
+                    (((decode_blake_2_b_opcode_output_tmp_3530f_52.2[1].as_m31()) * (M31_57468))
+                        + (((M31_1)
+                            - (decode_blake_2_b_opcode_output_tmp_3530f_52.2[1].as_m31()))
+                            * (M31_8067))),
+                ]);
+                let state14_tmp_3530f_250 = PackedUInt64::from_limbs([
+                    state14_low_tmp_3530f_248.low().as_m31(),
+                    state14_low_tmp_3530f_248.high().as_m31(),
+                    state14_high_tmp_3530f_249.low().as_m31(),
+                    state14_high_tmp_3530f_249.high().as_m31(),
+                ]);
+                let create_blake_2_b_round_input_output_tmp_3530f_251 = [
+                    read_u_64_output_tmp_3530f_73,
+                    read_u_64_output_tmp_3530f_94,
+                    read_u_64_output_tmp_3530f_115,
+                    read_u_64_output_tmp_3530f_136,
+                    read_u_64_output_tmp_3530f_157,
+                    read_u_64_output_tmp_3530f_178,
+                    read_u_64_output_tmp_3530f_199,
+                    read_u_64_output_tmp_3530f_220,
+                    UInt64_7640891576956012808,
+                    UInt64_13503953896175478587,
+                    UInt64_4354685564936845355,
+                    UInt64_11912009170470909681,
+                    state12_tmp_3530f_247,
+                    UInt64_11170449401992604703,
+                    state14_tmp_3530f_250,
+                    UInt64_6620516959819538809,
                 ];
 
                 *lookup_data.blake_2_b_round_0 = [
                     seq,
                     M31_0,
-                    low_16_bits_col38,
-                    high_16_bits_col39,
-                    low_16_bits_col44,
-                    high_16_bits_col45,
-                    low_16_bits_col50,
-                    high_16_bits_col51,
-                    low_16_bits_col56,
-                    high_16_bits_col57,
-                    low_16_bits_col62,
-                    high_16_bits_col63,
-                    low_16_bits_col68,
-                    high_16_bits_col69,
-                    low_16_bits_col74,
-                    high_16_bits_col75,
-                    low_16_bits_col80,
-                    high_16_bits_col81,
+                    u16_0_col44,
+                    u16_1_col45,
+                    u16_2_col46,
+                    u16_3_col47,
+                    u16_0_col56,
+                    u16_1_col57,
+                    u16_2_col58,
+                    u16_3_col59,
+                    u16_0_col68,
+                    u16_1_col69,
+                    u16_2_col70,
+                    u16_3_col71,
+                    u16_0_col80,
+                    u16_1_col81,
+                    u16_2_col82,
+                    u16_3_col83,
+                    u16_0_col92,
+                    u16_1_col93,
+                    u16_2_col94,
+                    u16_3_col95,
+                    u16_0_col104,
+                    u16_1_col105,
+                    u16_2_col106,
+                    u16_3_col107,
+                    u16_0_col116,
+                    u16_1_col117,
+                    u16_2_col118,
+                    u16_3_col119,
+                    u16_0_col128,
+                    u16_1_col129,
+                    u16_2_col130,
+                    u16_3_col131,
+                    M31_51464,
+                    M31_62396,
                     M31_58983,
                     M31_27145,
+                    M31_42811,
+                    M31_33994,
                     M31_44677,
                     M31_47975,
+                    M31_63531,
+                    M31_65172,
                     M31_62322,
                     M31_15470,
+                    M31_14065,
+                    M31_24349,
                     M31_62778,
                     M31_42319,
-                    create_blake_2_b_round_input_output_tmp_3530f_143[12]
-                        .low()
-                        .as_m31(),
-                    create_blake_2_b_round_input_output_tmp_3530f_143[12]
-                        .high()
-                        .as_m31(),
+                    state12_low_tmp_3530f_245.low().as_m31(),
+                    state12_low_tmp_3530f_245.high().as_m31(),
+                    state12_high_tmp_3530f_246.low().as_m31(),
+                    state12_high_tmp_3530f_246.high().as_m31(),
+                    M31_27679,
+                    M31_11070,
                     M31_26764,
                     M31_39685,
-                    create_blake_2_b_round_input_output_tmp_3530f_143[14]
-                        .low()
-                        .as_m31(),
-                    create_blake_2_b_round_input_output_tmp_3530f_143[14]
-                        .high()
-                        .as_m31(),
+                    state14_low_tmp_3530f_248.low().as_m31(),
+                    state14_low_tmp_3530f_248.high().as_m31(),
+                    state14_high_tmp_3530f_249.low().as_m31(),
+                    state14_high_tmp_3530f_249.high().as_m31(),
+                    M31_8569,
+                    M31_4990,
                     M31_52505,
                     M31_23520,
-                    decode_blake_2_b_opcode_output_tmp_3530f_42.0[1],
+                    decode_blake_2_b_opcode_output_tmp_3530f_52.0[1],
                 ];
                 *sub_component_inputs.blake_2_b_round[0] = (
                     seq,
                     M31_0,
                     (
                         [
-                            create_blake_2_b_round_input_output_tmp_3530f_143[0],
-                            create_blake_2_b_round_input_output_tmp_3530f_143[1],
-                            create_blake_2_b_round_input_output_tmp_3530f_143[2],
-                            create_blake_2_b_round_input_output_tmp_3530f_143[3],
-                            create_blake_2_b_round_input_output_tmp_3530f_143[4],
-                            create_blake_2_b_round_input_output_tmp_3530f_143[5],
-                            create_blake_2_b_round_input_output_tmp_3530f_143[6],
-                            create_blake_2_b_round_input_output_tmp_3530f_143[7],
-                            UInt32_1779033703,
-                            UInt32_3144134277,
-                            UInt32_1013904242,
-                            UInt32_2773480762,
-                            create_blake_2_b_round_input_output_tmp_3530f_143[12],
-                            UInt32_2600822924,
-                            create_blake_2_b_round_input_output_tmp_3530f_143[14],
-                            UInt32_1541459225,
+                            create_blake_2_b_round_input_output_tmp_3530f_251[0],
+                            create_blake_2_b_round_input_output_tmp_3530f_251[1],
+                            create_blake_2_b_round_input_output_tmp_3530f_251[2],
+                            create_blake_2_b_round_input_output_tmp_3530f_251[3],
+                            create_blake_2_b_round_input_output_tmp_3530f_251[4],
+                            create_blake_2_b_round_input_output_tmp_3530f_251[5],
+                            create_blake_2_b_round_input_output_tmp_3530f_251[6],
+                            create_blake_2_b_round_input_output_tmp_3530f_251[7],
+                            UInt64_7640891576956012808,
+                            UInt64_13503953896175478587,
+                            UInt64_4354685564936845355,
+                            UInt64_11912009170470909681,
+                            create_blake_2_b_round_input_output_tmp_3530f_251[12],
+                            UInt64_11170449401992604703,
+                            create_blake_2_b_round_input_output_tmp_3530f_251[14],
+                            UInt64_6620516959819538809,
                         ],
-                        decode_blake_2_b_opcode_output_tmp_3530f_42.0[1],
+                        decode_blake_2_b_opcode_output_tmp_3530f_52.0[1],
                     ),
                 );
-                let blake_2_b_round_output_round_0_tmp_3530f_145 = blake_2_b_round_state
+                let blake_2_b_round_output_round_0_tmp_3530f_253 = blake_2_b_round_state
                     .deduce_output((
                         seq,
                         M31_0,
                         (
                             [
-                                create_blake_2_b_round_input_output_tmp_3530f_143[0],
-                                create_blake_2_b_round_input_output_tmp_3530f_143[1],
-                                create_blake_2_b_round_input_output_tmp_3530f_143[2],
-                                create_blake_2_b_round_input_output_tmp_3530f_143[3],
-                                create_blake_2_b_round_input_output_tmp_3530f_143[4],
-                                create_blake_2_b_round_input_output_tmp_3530f_143[5],
-                                create_blake_2_b_round_input_output_tmp_3530f_143[6],
-                                create_blake_2_b_round_input_output_tmp_3530f_143[7],
-                                UInt32_1779033703,
-                                UInt32_3144134277,
-                                UInt32_1013904242,
-                                UInt32_2773480762,
-                                create_blake_2_b_round_input_output_tmp_3530f_143[12],
-                                UInt32_2600822924,
-                                create_blake_2_b_round_input_output_tmp_3530f_143[14],
-                                UInt32_1541459225,
+                                create_blake_2_b_round_input_output_tmp_3530f_251[0],
+                                create_blake_2_b_round_input_output_tmp_3530f_251[1],
+                                create_blake_2_b_round_input_output_tmp_3530f_251[2],
+                                create_blake_2_b_round_input_output_tmp_3530f_251[3],
+                                create_blake_2_b_round_input_output_tmp_3530f_251[4],
+                                create_blake_2_b_round_input_output_tmp_3530f_251[5],
+                                create_blake_2_b_round_input_output_tmp_3530f_251[6],
+                                create_blake_2_b_round_input_output_tmp_3530f_251[7],
+                                UInt64_7640891576956012808,
+                                UInt64_13503953896175478587,
+                                UInt64_4354685564936845355,
+                                UInt64_11912009170470909681,
+                                create_blake_2_b_round_input_output_tmp_3530f_251[12],
+                                UInt64_11170449401992604703,
+                                create_blake_2_b_round_input_output_tmp_3530f_251[14],
+                                UInt64_6620516959819538809,
                             ],
-                            decode_blake_2_b_opcode_output_tmp_3530f_42.0[1],
+                            decode_blake_2_b_opcode_output_tmp_3530f_52.0[1],
                         ),
                     ));
                 *sub_component_inputs.blake_2_b_round[1] = (
@@ -1807,50 +2349,50 @@ fn write_trace_simd(
                     M31_1,
                     (
                         [
-                            blake_2_b_round_output_round_0_tmp_3530f_145.2 .0[0],
-                            blake_2_b_round_output_round_0_tmp_3530f_145.2 .0[1],
-                            blake_2_b_round_output_round_0_tmp_3530f_145.2 .0[2],
-                            blake_2_b_round_output_round_0_tmp_3530f_145.2 .0[3],
-                            blake_2_b_round_output_round_0_tmp_3530f_145.2 .0[4],
-                            blake_2_b_round_output_round_0_tmp_3530f_145.2 .0[5],
-                            blake_2_b_round_output_round_0_tmp_3530f_145.2 .0[6],
-                            blake_2_b_round_output_round_0_tmp_3530f_145.2 .0[7],
-                            blake_2_b_round_output_round_0_tmp_3530f_145.2 .0[8],
-                            blake_2_b_round_output_round_0_tmp_3530f_145.2 .0[9],
-                            blake_2_b_round_output_round_0_tmp_3530f_145.2 .0[10],
-                            blake_2_b_round_output_round_0_tmp_3530f_145.2 .0[11],
-                            blake_2_b_round_output_round_0_tmp_3530f_145.2 .0[12],
-                            blake_2_b_round_output_round_0_tmp_3530f_145.2 .0[13],
-                            blake_2_b_round_output_round_0_tmp_3530f_145.2 .0[14],
-                            blake_2_b_round_output_round_0_tmp_3530f_145.2 .0[15],
+                            blake_2_b_round_output_round_0_tmp_3530f_253.2 .0[0],
+                            blake_2_b_round_output_round_0_tmp_3530f_253.2 .0[1],
+                            blake_2_b_round_output_round_0_tmp_3530f_253.2 .0[2],
+                            blake_2_b_round_output_round_0_tmp_3530f_253.2 .0[3],
+                            blake_2_b_round_output_round_0_tmp_3530f_253.2 .0[4],
+                            blake_2_b_round_output_round_0_tmp_3530f_253.2 .0[5],
+                            blake_2_b_round_output_round_0_tmp_3530f_253.2 .0[6],
+                            blake_2_b_round_output_round_0_tmp_3530f_253.2 .0[7],
+                            blake_2_b_round_output_round_0_tmp_3530f_253.2 .0[8],
+                            blake_2_b_round_output_round_0_tmp_3530f_253.2 .0[9],
+                            blake_2_b_round_output_round_0_tmp_3530f_253.2 .0[10],
+                            blake_2_b_round_output_round_0_tmp_3530f_253.2 .0[11],
+                            blake_2_b_round_output_round_0_tmp_3530f_253.2 .0[12],
+                            blake_2_b_round_output_round_0_tmp_3530f_253.2 .0[13],
+                            blake_2_b_round_output_round_0_tmp_3530f_253.2 .0[14],
+                            blake_2_b_round_output_round_0_tmp_3530f_253.2 .0[15],
                         ],
-                        blake_2_b_round_output_round_0_tmp_3530f_145.2 .1,
+                        blake_2_b_round_output_round_0_tmp_3530f_253.2 .1,
                     ),
                 );
-                let blake_2_b_round_output_round_1_tmp_3530f_146 = blake_2_b_round_state
+                let blake_2_b_round_output_round_1_tmp_3530f_254 = blake_2_b_round_state
                     .deduce_output((
                         seq,
                         M31_1,
                         (
                             [
-                                blake_2_b_round_output_round_0_tmp_3530f_145.2 .0[0],
-                                blake_2_b_round_output_round_0_tmp_3530f_145.2 .0[1],
-                                blake_2_b_round_output_round_0_tmp_3530f_145.2 .0[2],
-                                blake_2_b_round_output_round_0_tmp_3530f_145.2 .0[3],
-                                blake_2_b_round_output_round_0_tmp_3530f_145.2 .0[4],
-                                blake_2_b_round_output_round_0_tmp_3530f_145.2 .0[5],
-                                blake_2_b_round_output_round_0_tmp_3530f_145.2 .0[6],
-                                blake_2_b_round_output_round_0_tmp_3530f_145.2 .0[7],
-                                blake_2_b_round_output_round_0_tmp_3530f_145.2 .0[8],
-                                blake_2_b_round_output_round_0_tmp_3530f_145.2 .0[9],
-                                blake_2_b_round_output_round_0_tmp_3530f_145.2 .0[10],
-                                blake_2_b_round_output_round_0_tmp_3530f_145.2 .0[11],
-                                blake_2_b_round_output_round_0_tmp_3530f_145.2 .0[12],
-                                blake_2_b_round_output_round_0_tmp_3530f_145.2 .0[13],
-                                blake_2_b_round_output_round_0_tmp_3530f_145.2 .0[14],
-                                blake_2_b_round_output_round_0_tmp_3530f_145.2 .0[15],
+                                blake_2_b_round_output_round_0_tmp_3530f_253.2 .0[0],
+                                blake_2_b_round_output_round_0_tmp_3530f_253.2 .0[1],
+                                blake_2_b_round_output_round_0_tmp_3530f_253.2 .0[2],
+                                blake_2_b_round_output_round_0_tmp_3530f_253.2 .0[3],
+                                blake_2_b_round_output_round_0_tmp_3530f_253.2 .0[4],
+                                blake_2_b_round_output_round_0_tmp_3530f_253.2 .0[5],
+                                blake_2_b_round_output_round_0_tmp_3530f_253.2 .0[6],
+                                blake_2_b_round_output_round_0_tmp_3530f_253.2 .0[7],
+                                blake_2_b_round_output_round_0_tmp_3530f_253.2 .0[8],
+                                blake_2_b_round_output_round_0_tmp_3530f_253.2 .0[9],
+                                blake_2_b_round_output_round_0_tmp_3530f_253.2 .0[10],
+                                blake_2_b_round_output_round_0_tmp_3530f_253.2 .0[11],
+                                blake_2_b_round_output_round_0_tmp_3530f_253.2 .0[12],
+                                blake_2_b_round_output_round_0_tmp_3530f_253.2 .0[13],
+                                blake_2_b_round_output_round_0_tmp_3530f_253.2 .0[14],
+                                blake_2_b_round_output_round_0_tmp_3530f_253.2 .0[15],
                             ],
-                            blake_2_b_round_output_round_0_tmp_3530f_145.2 .1,
+                            blake_2_b_round_output_round_0_tmp_3530f_253.2 .1,
                         ),
                     ));
                 *sub_component_inputs.blake_2_b_round[2] = (
@@ -1858,50 +2400,50 @@ fn write_trace_simd(
                     M31_2,
                     (
                         [
-                            blake_2_b_round_output_round_1_tmp_3530f_146.2 .0[0],
-                            blake_2_b_round_output_round_1_tmp_3530f_146.2 .0[1],
-                            blake_2_b_round_output_round_1_tmp_3530f_146.2 .0[2],
-                            blake_2_b_round_output_round_1_tmp_3530f_146.2 .0[3],
-                            blake_2_b_round_output_round_1_tmp_3530f_146.2 .0[4],
-                            blake_2_b_round_output_round_1_tmp_3530f_146.2 .0[5],
-                            blake_2_b_round_output_round_1_tmp_3530f_146.2 .0[6],
-                            blake_2_b_round_output_round_1_tmp_3530f_146.2 .0[7],
-                            blake_2_b_round_output_round_1_tmp_3530f_146.2 .0[8],
-                            blake_2_b_round_output_round_1_tmp_3530f_146.2 .0[9],
-                            blake_2_b_round_output_round_1_tmp_3530f_146.2 .0[10],
-                            blake_2_b_round_output_round_1_tmp_3530f_146.2 .0[11],
-                            blake_2_b_round_output_round_1_tmp_3530f_146.2 .0[12],
-                            blake_2_b_round_output_round_1_tmp_3530f_146.2 .0[13],
-                            blake_2_b_round_output_round_1_tmp_3530f_146.2 .0[14],
-                            blake_2_b_round_output_round_1_tmp_3530f_146.2 .0[15],
+                            blake_2_b_round_output_round_1_tmp_3530f_254.2 .0[0],
+                            blake_2_b_round_output_round_1_tmp_3530f_254.2 .0[1],
+                            blake_2_b_round_output_round_1_tmp_3530f_254.2 .0[2],
+                            blake_2_b_round_output_round_1_tmp_3530f_254.2 .0[3],
+                            blake_2_b_round_output_round_1_tmp_3530f_254.2 .0[4],
+                            blake_2_b_round_output_round_1_tmp_3530f_254.2 .0[5],
+                            blake_2_b_round_output_round_1_tmp_3530f_254.2 .0[6],
+                            blake_2_b_round_output_round_1_tmp_3530f_254.2 .0[7],
+                            blake_2_b_round_output_round_1_tmp_3530f_254.2 .0[8],
+                            blake_2_b_round_output_round_1_tmp_3530f_254.2 .0[9],
+                            blake_2_b_round_output_round_1_tmp_3530f_254.2 .0[10],
+                            blake_2_b_round_output_round_1_tmp_3530f_254.2 .0[11],
+                            blake_2_b_round_output_round_1_tmp_3530f_254.2 .0[12],
+                            blake_2_b_round_output_round_1_tmp_3530f_254.2 .0[13],
+                            blake_2_b_round_output_round_1_tmp_3530f_254.2 .0[14],
+                            blake_2_b_round_output_round_1_tmp_3530f_254.2 .0[15],
                         ],
-                        blake_2_b_round_output_round_1_tmp_3530f_146.2 .1,
+                        blake_2_b_round_output_round_1_tmp_3530f_254.2 .1,
                     ),
                 );
-                let blake_2_b_round_output_round_2_tmp_3530f_147 = blake_2_b_round_state
+                let blake_2_b_round_output_round_2_tmp_3530f_255 = blake_2_b_round_state
                     .deduce_output((
                         seq,
                         M31_2,
                         (
                             [
-                                blake_2_b_round_output_round_1_tmp_3530f_146.2 .0[0],
-                                blake_2_b_round_output_round_1_tmp_3530f_146.2 .0[1],
-                                blake_2_b_round_output_round_1_tmp_3530f_146.2 .0[2],
-                                blake_2_b_round_output_round_1_tmp_3530f_146.2 .0[3],
-                                blake_2_b_round_output_round_1_tmp_3530f_146.2 .0[4],
-                                blake_2_b_round_output_round_1_tmp_3530f_146.2 .0[5],
-                                blake_2_b_round_output_round_1_tmp_3530f_146.2 .0[6],
-                                blake_2_b_round_output_round_1_tmp_3530f_146.2 .0[7],
-                                blake_2_b_round_output_round_1_tmp_3530f_146.2 .0[8],
-                                blake_2_b_round_output_round_1_tmp_3530f_146.2 .0[9],
-                                blake_2_b_round_output_round_1_tmp_3530f_146.2 .0[10],
-                                blake_2_b_round_output_round_1_tmp_3530f_146.2 .0[11],
-                                blake_2_b_round_output_round_1_tmp_3530f_146.2 .0[12],
-                                blake_2_b_round_output_round_1_tmp_3530f_146.2 .0[13],
-                                blake_2_b_round_output_round_1_tmp_3530f_146.2 .0[14],
-                                blake_2_b_round_output_round_1_tmp_3530f_146.2 .0[15],
+                                blake_2_b_round_output_round_1_tmp_3530f_254.2 .0[0],
+                                blake_2_b_round_output_round_1_tmp_3530f_254.2 .0[1],
+                                blake_2_b_round_output_round_1_tmp_3530f_254.2 .0[2],
+                                blake_2_b_round_output_round_1_tmp_3530f_254.2 .0[3],
+                                blake_2_b_round_output_round_1_tmp_3530f_254.2 .0[4],
+                                blake_2_b_round_output_round_1_tmp_3530f_254.2 .0[5],
+                                blake_2_b_round_output_round_1_tmp_3530f_254.2 .0[6],
+                                blake_2_b_round_output_round_1_tmp_3530f_254.2 .0[7],
+                                blake_2_b_round_output_round_1_tmp_3530f_254.2 .0[8],
+                                blake_2_b_round_output_round_1_tmp_3530f_254.2 .0[9],
+                                blake_2_b_round_output_round_1_tmp_3530f_254.2 .0[10],
+                                blake_2_b_round_output_round_1_tmp_3530f_254.2 .0[11],
+                                blake_2_b_round_output_round_1_tmp_3530f_254.2 .0[12],
+                                blake_2_b_round_output_round_1_tmp_3530f_254.2 .0[13],
+                                blake_2_b_round_output_round_1_tmp_3530f_254.2 .0[14],
+                                blake_2_b_round_output_round_1_tmp_3530f_254.2 .0[15],
                             ],
-                            blake_2_b_round_output_round_1_tmp_3530f_146.2 .1,
+                            blake_2_b_round_output_round_1_tmp_3530f_254.2 .1,
                         ),
                     ));
                 *sub_component_inputs.blake_2_b_round[3] = (
@@ -1909,50 +2451,50 @@ fn write_trace_simd(
                     M31_3,
                     (
                         [
-                            blake_2_b_round_output_round_2_tmp_3530f_147.2 .0[0],
-                            blake_2_b_round_output_round_2_tmp_3530f_147.2 .0[1],
-                            blake_2_b_round_output_round_2_tmp_3530f_147.2 .0[2],
-                            blake_2_b_round_output_round_2_tmp_3530f_147.2 .0[3],
-                            blake_2_b_round_output_round_2_tmp_3530f_147.2 .0[4],
-                            blake_2_b_round_output_round_2_tmp_3530f_147.2 .0[5],
-                            blake_2_b_round_output_round_2_tmp_3530f_147.2 .0[6],
-                            blake_2_b_round_output_round_2_tmp_3530f_147.2 .0[7],
-                            blake_2_b_round_output_round_2_tmp_3530f_147.2 .0[8],
-                            blake_2_b_round_output_round_2_tmp_3530f_147.2 .0[9],
-                            blake_2_b_round_output_round_2_tmp_3530f_147.2 .0[10],
-                            blake_2_b_round_output_round_2_tmp_3530f_147.2 .0[11],
-                            blake_2_b_round_output_round_2_tmp_3530f_147.2 .0[12],
-                            blake_2_b_round_output_round_2_tmp_3530f_147.2 .0[13],
-                            blake_2_b_round_output_round_2_tmp_3530f_147.2 .0[14],
-                            blake_2_b_round_output_round_2_tmp_3530f_147.2 .0[15],
+                            blake_2_b_round_output_round_2_tmp_3530f_255.2 .0[0],
+                            blake_2_b_round_output_round_2_tmp_3530f_255.2 .0[1],
+                            blake_2_b_round_output_round_2_tmp_3530f_255.2 .0[2],
+                            blake_2_b_round_output_round_2_tmp_3530f_255.2 .0[3],
+                            blake_2_b_round_output_round_2_tmp_3530f_255.2 .0[4],
+                            blake_2_b_round_output_round_2_tmp_3530f_255.2 .0[5],
+                            blake_2_b_round_output_round_2_tmp_3530f_255.2 .0[6],
+                            blake_2_b_round_output_round_2_tmp_3530f_255.2 .0[7],
+                            blake_2_b_round_output_round_2_tmp_3530f_255.2 .0[8],
+                            blake_2_b_round_output_round_2_tmp_3530f_255.2 .0[9],
+                            blake_2_b_round_output_round_2_tmp_3530f_255.2 .0[10],
+                            blake_2_b_round_output_round_2_tmp_3530f_255.2 .0[11],
+                            blake_2_b_round_output_round_2_tmp_3530f_255.2 .0[12],
+                            blake_2_b_round_output_round_2_tmp_3530f_255.2 .0[13],
+                            blake_2_b_round_output_round_2_tmp_3530f_255.2 .0[14],
+                            blake_2_b_round_output_round_2_tmp_3530f_255.2 .0[15],
                         ],
-                        blake_2_b_round_output_round_2_tmp_3530f_147.2 .1,
+                        blake_2_b_round_output_round_2_tmp_3530f_255.2 .1,
                     ),
                 );
-                let blake_2_b_round_output_round_3_tmp_3530f_148 = blake_2_b_round_state
+                let blake_2_b_round_output_round_3_tmp_3530f_256 = blake_2_b_round_state
                     .deduce_output((
                         seq,
                         M31_3,
                         (
                             [
-                                blake_2_b_round_output_round_2_tmp_3530f_147.2 .0[0],
-                                blake_2_b_round_output_round_2_tmp_3530f_147.2 .0[1],
-                                blake_2_b_round_output_round_2_tmp_3530f_147.2 .0[2],
-                                blake_2_b_round_output_round_2_tmp_3530f_147.2 .0[3],
-                                blake_2_b_round_output_round_2_tmp_3530f_147.2 .0[4],
-                                blake_2_b_round_output_round_2_tmp_3530f_147.2 .0[5],
-                                blake_2_b_round_output_round_2_tmp_3530f_147.2 .0[6],
-                                blake_2_b_round_output_round_2_tmp_3530f_147.2 .0[7],
-                                blake_2_b_round_output_round_2_tmp_3530f_147.2 .0[8],
-                                blake_2_b_round_output_round_2_tmp_3530f_147.2 .0[9],
-                                blake_2_b_round_output_round_2_tmp_3530f_147.2 .0[10],
-                                blake_2_b_round_output_round_2_tmp_3530f_147.2 .0[11],
-                                blake_2_b_round_output_round_2_tmp_3530f_147.2 .0[12],
-                                blake_2_b_round_output_round_2_tmp_3530f_147.2 .0[13],
-                                blake_2_b_round_output_round_2_tmp_3530f_147.2 .0[14],
-                                blake_2_b_round_output_round_2_tmp_3530f_147.2 .0[15],
+                                blake_2_b_round_output_round_2_tmp_3530f_255.2 .0[0],
+                                blake_2_b_round_output_round_2_tmp_3530f_255.2 .0[1],
+                                blake_2_b_round_output_round_2_tmp_3530f_255.2 .0[2],
+                                blake_2_b_round_output_round_2_tmp_3530f_255.2 .0[3],
+                                blake_2_b_round_output_round_2_tmp_3530f_255.2 .0[4],
+                                blake_2_b_round_output_round_2_tmp_3530f_255.2 .0[5],
+                                blake_2_b_round_output_round_2_tmp_3530f_255.2 .0[6],
+                                blake_2_b_round_output_round_2_tmp_3530f_255.2 .0[7],
+                                blake_2_b_round_output_round_2_tmp_3530f_255.2 .0[8],
+                                blake_2_b_round_output_round_2_tmp_3530f_255.2 .0[9],
+                                blake_2_b_round_output_round_2_tmp_3530f_255.2 .0[10],
+                                blake_2_b_round_output_round_2_tmp_3530f_255.2 .0[11],
+                                blake_2_b_round_output_round_2_tmp_3530f_255.2 .0[12],
+                                blake_2_b_round_output_round_2_tmp_3530f_255.2 .0[13],
+                                blake_2_b_round_output_round_2_tmp_3530f_255.2 .0[14],
+                                blake_2_b_round_output_round_2_tmp_3530f_255.2 .0[15],
                             ],
-                            blake_2_b_round_output_round_2_tmp_3530f_147.2 .1,
+                            blake_2_b_round_output_round_2_tmp_3530f_255.2 .1,
                         ),
                     ));
                 *sub_component_inputs.blake_2_b_round[4] = (
@@ -1960,50 +2502,50 @@ fn write_trace_simd(
                     M31_4,
                     (
                         [
-                            blake_2_b_round_output_round_3_tmp_3530f_148.2 .0[0],
-                            blake_2_b_round_output_round_3_tmp_3530f_148.2 .0[1],
-                            blake_2_b_round_output_round_3_tmp_3530f_148.2 .0[2],
-                            blake_2_b_round_output_round_3_tmp_3530f_148.2 .0[3],
-                            blake_2_b_round_output_round_3_tmp_3530f_148.2 .0[4],
-                            blake_2_b_round_output_round_3_tmp_3530f_148.2 .0[5],
-                            blake_2_b_round_output_round_3_tmp_3530f_148.2 .0[6],
-                            blake_2_b_round_output_round_3_tmp_3530f_148.2 .0[7],
-                            blake_2_b_round_output_round_3_tmp_3530f_148.2 .0[8],
-                            blake_2_b_round_output_round_3_tmp_3530f_148.2 .0[9],
-                            blake_2_b_round_output_round_3_tmp_3530f_148.2 .0[10],
-                            blake_2_b_round_output_round_3_tmp_3530f_148.2 .0[11],
-                            blake_2_b_round_output_round_3_tmp_3530f_148.2 .0[12],
-                            blake_2_b_round_output_round_3_tmp_3530f_148.2 .0[13],
-                            blake_2_b_round_output_round_3_tmp_3530f_148.2 .0[14],
-                            blake_2_b_round_output_round_3_tmp_3530f_148.2 .0[15],
+                            blake_2_b_round_output_round_3_tmp_3530f_256.2 .0[0],
+                            blake_2_b_round_output_round_3_tmp_3530f_256.2 .0[1],
+                            blake_2_b_round_output_round_3_tmp_3530f_256.2 .0[2],
+                            blake_2_b_round_output_round_3_tmp_3530f_256.2 .0[3],
+                            blake_2_b_round_output_round_3_tmp_3530f_256.2 .0[4],
+                            blake_2_b_round_output_round_3_tmp_3530f_256.2 .0[5],
+                            blake_2_b_round_output_round_3_tmp_3530f_256.2 .0[6],
+                            blake_2_b_round_output_round_3_tmp_3530f_256.2 .0[7],
+                            blake_2_b_round_output_round_3_tmp_3530f_256.2 .0[8],
+                            blake_2_b_round_output_round_3_tmp_3530f_256.2 .0[9],
+                            blake_2_b_round_output_round_3_tmp_3530f_256.2 .0[10],
+                            blake_2_b_round_output_round_3_tmp_3530f_256.2 .0[11],
+                            blake_2_b_round_output_round_3_tmp_3530f_256.2 .0[12],
+                            blake_2_b_round_output_round_3_tmp_3530f_256.2 .0[13],
+                            blake_2_b_round_output_round_3_tmp_3530f_256.2 .0[14],
+                            blake_2_b_round_output_round_3_tmp_3530f_256.2 .0[15],
                         ],
-                        blake_2_b_round_output_round_3_tmp_3530f_148.2 .1,
+                        blake_2_b_round_output_round_3_tmp_3530f_256.2 .1,
                     ),
                 );
-                let blake_2_b_round_output_round_4_tmp_3530f_149 = blake_2_b_round_state
+                let blake_2_b_round_output_round_4_tmp_3530f_257 = blake_2_b_round_state
                     .deduce_output((
                         seq,
                         M31_4,
                         (
                             [
-                                blake_2_b_round_output_round_3_tmp_3530f_148.2 .0[0],
-                                blake_2_b_round_output_round_3_tmp_3530f_148.2 .0[1],
-                                blake_2_b_round_output_round_3_tmp_3530f_148.2 .0[2],
-                                blake_2_b_round_output_round_3_tmp_3530f_148.2 .0[3],
-                                blake_2_b_round_output_round_3_tmp_3530f_148.2 .0[4],
-                                blake_2_b_round_output_round_3_tmp_3530f_148.2 .0[5],
-                                blake_2_b_round_output_round_3_tmp_3530f_148.2 .0[6],
-                                blake_2_b_round_output_round_3_tmp_3530f_148.2 .0[7],
-                                blake_2_b_round_output_round_3_tmp_3530f_148.2 .0[8],
-                                blake_2_b_round_output_round_3_tmp_3530f_148.2 .0[9],
-                                blake_2_b_round_output_round_3_tmp_3530f_148.2 .0[10],
-                                blake_2_b_round_output_round_3_tmp_3530f_148.2 .0[11],
-                                blake_2_b_round_output_round_3_tmp_3530f_148.2 .0[12],
-                                blake_2_b_round_output_round_3_tmp_3530f_148.2 .0[13],
-                                blake_2_b_round_output_round_3_tmp_3530f_148.2 .0[14],
-                                blake_2_b_round_output_round_3_tmp_3530f_148.2 .0[15],
+                                blake_2_b_round_output_round_3_tmp_3530f_256.2 .0[0],
+                                blake_2_b_round_output_round_3_tmp_3530f_256.2 .0[1],
+                                blake_2_b_round_output_round_3_tmp_3530f_256.2 .0[2],
+                                blake_2_b_round_output_round_3_tmp_3530f_256.2 .0[3],
+                                blake_2_b_round_output_round_3_tmp_3530f_256.2 .0[4],
+                                blake_2_b_round_output_round_3_tmp_3530f_256.2 .0[5],
+                                blake_2_b_round_output_round_3_tmp_3530f_256.2 .0[6],
+                                blake_2_b_round_output_round_3_tmp_3530f_256.2 .0[7],
+                                blake_2_b_round_output_round_3_tmp_3530f_256.2 .0[8],
+                                blake_2_b_round_output_round_3_tmp_3530f_256.2 .0[9],
+                                blake_2_b_round_output_round_3_tmp_3530f_256.2 .0[10],
+                                blake_2_b_round_output_round_3_tmp_3530f_256.2 .0[11],
+                                blake_2_b_round_output_round_3_tmp_3530f_256.2 .0[12],
+                                blake_2_b_round_output_round_3_tmp_3530f_256.2 .0[13],
+                                blake_2_b_round_output_round_3_tmp_3530f_256.2 .0[14],
+                                blake_2_b_round_output_round_3_tmp_3530f_256.2 .0[15],
                             ],
-                            blake_2_b_round_output_round_3_tmp_3530f_148.2 .1,
+                            blake_2_b_round_output_round_3_tmp_3530f_256.2 .1,
                         ),
                     ));
                 *sub_component_inputs.blake_2_b_round[5] = (
@@ -2011,50 +2553,50 @@ fn write_trace_simd(
                     M31_5,
                     (
                         [
-                            blake_2_b_round_output_round_4_tmp_3530f_149.2 .0[0],
-                            blake_2_b_round_output_round_4_tmp_3530f_149.2 .0[1],
-                            blake_2_b_round_output_round_4_tmp_3530f_149.2 .0[2],
-                            blake_2_b_round_output_round_4_tmp_3530f_149.2 .0[3],
-                            blake_2_b_round_output_round_4_tmp_3530f_149.2 .0[4],
-                            blake_2_b_round_output_round_4_tmp_3530f_149.2 .0[5],
-                            blake_2_b_round_output_round_4_tmp_3530f_149.2 .0[6],
-                            blake_2_b_round_output_round_4_tmp_3530f_149.2 .0[7],
-                            blake_2_b_round_output_round_4_tmp_3530f_149.2 .0[8],
-                            blake_2_b_round_output_round_4_tmp_3530f_149.2 .0[9],
-                            blake_2_b_round_output_round_4_tmp_3530f_149.2 .0[10],
-                            blake_2_b_round_output_round_4_tmp_3530f_149.2 .0[11],
-                            blake_2_b_round_output_round_4_tmp_3530f_149.2 .0[12],
-                            blake_2_b_round_output_round_4_tmp_3530f_149.2 .0[13],
-                            blake_2_b_round_output_round_4_tmp_3530f_149.2 .0[14],
-                            blake_2_b_round_output_round_4_tmp_3530f_149.2 .0[15],
+                            blake_2_b_round_output_round_4_tmp_3530f_257.2 .0[0],
+                            blake_2_b_round_output_round_4_tmp_3530f_257.2 .0[1],
+                            blake_2_b_round_output_round_4_tmp_3530f_257.2 .0[2],
+                            blake_2_b_round_output_round_4_tmp_3530f_257.2 .0[3],
+                            blake_2_b_round_output_round_4_tmp_3530f_257.2 .0[4],
+                            blake_2_b_round_output_round_4_tmp_3530f_257.2 .0[5],
+                            blake_2_b_round_output_round_4_tmp_3530f_257.2 .0[6],
+                            blake_2_b_round_output_round_4_tmp_3530f_257.2 .0[7],
+                            blake_2_b_round_output_round_4_tmp_3530f_257.2 .0[8],
+                            blake_2_b_round_output_round_4_tmp_3530f_257.2 .0[9],
+                            blake_2_b_round_output_round_4_tmp_3530f_257.2 .0[10],
+                            blake_2_b_round_output_round_4_tmp_3530f_257.2 .0[11],
+                            blake_2_b_round_output_round_4_tmp_3530f_257.2 .0[12],
+                            blake_2_b_round_output_round_4_tmp_3530f_257.2 .0[13],
+                            blake_2_b_round_output_round_4_tmp_3530f_257.2 .0[14],
+                            blake_2_b_round_output_round_4_tmp_3530f_257.2 .0[15],
                         ],
-                        blake_2_b_round_output_round_4_tmp_3530f_149.2 .1,
+                        blake_2_b_round_output_round_4_tmp_3530f_257.2 .1,
                     ),
                 );
-                let blake_2_b_round_output_round_5_tmp_3530f_150 = blake_2_b_round_state
+                let blake_2_b_round_output_round_5_tmp_3530f_258 = blake_2_b_round_state
                     .deduce_output((
                         seq,
                         M31_5,
                         (
                             [
-                                blake_2_b_round_output_round_4_tmp_3530f_149.2 .0[0],
-                                blake_2_b_round_output_round_4_tmp_3530f_149.2 .0[1],
-                                blake_2_b_round_output_round_4_tmp_3530f_149.2 .0[2],
-                                blake_2_b_round_output_round_4_tmp_3530f_149.2 .0[3],
-                                blake_2_b_round_output_round_4_tmp_3530f_149.2 .0[4],
-                                blake_2_b_round_output_round_4_tmp_3530f_149.2 .0[5],
-                                blake_2_b_round_output_round_4_tmp_3530f_149.2 .0[6],
-                                blake_2_b_round_output_round_4_tmp_3530f_149.2 .0[7],
-                                blake_2_b_round_output_round_4_tmp_3530f_149.2 .0[8],
-                                blake_2_b_round_output_round_4_tmp_3530f_149.2 .0[9],
-                                blake_2_b_round_output_round_4_tmp_3530f_149.2 .0[10],
-                                blake_2_b_round_output_round_4_tmp_3530f_149.2 .0[11],
-                                blake_2_b_round_output_round_4_tmp_3530f_149.2 .0[12],
-                                blake_2_b_round_output_round_4_tmp_3530f_149.2 .0[13],
-                                blake_2_b_round_output_round_4_tmp_3530f_149.2 .0[14],
-                                blake_2_b_round_output_round_4_tmp_3530f_149.2 .0[15],
+                                blake_2_b_round_output_round_4_tmp_3530f_257.2 .0[0],
+                                blake_2_b_round_output_round_4_tmp_3530f_257.2 .0[1],
+                                blake_2_b_round_output_round_4_tmp_3530f_257.2 .0[2],
+                                blake_2_b_round_output_round_4_tmp_3530f_257.2 .0[3],
+                                blake_2_b_round_output_round_4_tmp_3530f_257.2 .0[4],
+                                blake_2_b_round_output_round_4_tmp_3530f_257.2 .0[5],
+                                blake_2_b_round_output_round_4_tmp_3530f_257.2 .0[6],
+                                blake_2_b_round_output_round_4_tmp_3530f_257.2 .0[7],
+                                blake_2_b_round_output_round_4_tmp_3530f_257.2 .0[8],
+                                blake_2_b_round_output_round_4_tmp_3530f_257.2 .0[9],
+                                blake_2_b_round_output_round_4_tmp_3530f_257.2 .0[10],
+                                blake_2_b_round_output_round_4_tmp_3530f_257.2 .0[11],
+                                blake_2_b_round_output_round_4_tmp_3530f_257.2 .0[12],
+                                blake_2_b_round_output_round_4_tmp_3530f_257.2 .0[13],
+                                blake_2_b_round_output_round_4_tmp_3530f_257.2 .0[14],
+                                blake_2_b_round_output_round_4_tmp_3530f_257.2 .0[15],
                             ],
-                            blake_2_b_round_output_round_4_tmp_3530f_149.2 .1,
+                            blake_2_b_round_output_round_4_tmp_3530f_257.2 .1,
                         ),
                     ));
                 *sub_component_inputs.blake_2_b_round[6] = (
@@ -2062,50 +2604,50 @@ fn write_trace_simd(
                     M31_6,
                     (
                         [
-                            blake_2_b_round_output_round_5_tmp_3530f_150.2 .0[0],
-                            blake_2_b_round_output_round_5_tmp_3530f_150.2 .0[1],
-                            blake_2_b_round_output_round_5_tmp_3530f_150.2 .0[2],
-                            blake_2_b_round_output_round_5_tmp_3530f_150.2 .0[3],
-                            blake_2_b_round_output_round_5_tmp_3530f_150.2 .0[4],
-                            blake_2_b_round_output_round_5_tmp_3530f_150.2 .0[5],
-                            blake_2_b_round_output_round_5_tmp_3530f_150.2 .0[6],
-                            blake_2_b_round_output_round_5_tmp_3530f_150.2 .0[7],
-                            blake_2_b_round_output_round_5_tmp_3530f_150.2 .0[8],
-                            blake_2_b_round_output_round_5_tmp_3530f_150.2 .0[9],
-                            blake_2_b_round_output_round_5_tmp_3530f_150.2 .0[10],
-                            blake_2_b_round_output_round_5_tmp_3530f_150.2 .0[11],
-                            blake_2_b_round_output_round_5_tmp_3530f_150.2 .0[12],
-                            blake_2_b_round_output_round_5_tmp_3530f_150.2 .0[13],
-                            blake_2_b_round_output_round_5_tmp_3530f_150.2 .0[14],
-                            blake_2_b_round_output_round_5_tmp_3530f_150.2 .0[15],
+                            blake_2_b_round_output_round_5_tmp_3530f_258.2 .0[0],
+                            blake_2_b_round_output_round_5_tmp_3530f_258.2 .0[1],
+                            blake_2_b_round_output_round_5_tmp_3530f_258.2 .0[2],
+                            blake_2_b_round_output_round_5_tmp_3530f_258.2 .0[3],
+                            blake_2_b_round_output_round_5_tmp_3530f_258.2 .0[4],
+                            blake_2_b_round_output_round_5_tmp_3530f_258.2 .0[5],
+                            blake_2_b_round_output_round_5_tmp_3530f_258.2 .0[6],
+                            blake_2_b_round_output_round_5_tmp_3530f_258.2 .0[7],
+                            blake_2_b_round_output_round_5_tmp_3530f_258.2 .0[8],
+                            blake_2_b_round_output_round_5_tmp_3530f_258.2 .0[9],
+                            blake_2_b_round_output_round_5_tmp_3530f_258.2 .0[10],
+                            blake_2_b_round_output_round_5_tmp_3530f_258.2 .0[11],
+                            blake_2_b_round_output_round_5_tmp_3530f_258.2 .0[12],
+                            blake_2_b_round_output_round_5_tmp_3530f_258.2 .0[13],
+                            blake_2_b_round_output_round_5_tmp_3530f_258.2 .0[14],
+                            blake_2_b_round_output_round_5_tmp_3530f_258.2 .0[15],
                         ],
-                        blake_2_b_round_output_round_5_tmp_3530f_150.2 .1,
+                        blake_2_b_round_output_round_5_tmp_3530f_258.2 .1,
                     ),
                 );
-                let blake_2_b_round_output_round_6_tmp_3530f_151 = blake_2_b_round_state
+                let blake_2_b_round_output_round_6_tmp_3530f_259 = blake_2_b_round_state
                     .deduce_output((
                         seq,
                         M31_6,
                         (
                             [
-                                blake_2_b_round_output_round_5_tmp_3530f_150.2 .0[0],
-                                blake_2_b_round_output_round_5_tmp_3530f_150.2 .0[1],
-                                blake_2_b_round_output_round_5_tmp_3530f_150.2 .0[2],
-                                blake_2_b_round_output_round_5_tmp_3530f_150.2 .0[3],
-                                blake_2_b_round_output_round_5_tmp_3530f_150.2 .0[4],
-                                blake_2_b_round_output_round_5_tmp_3530f_150.2 .0[5],
-                                blake_2_b_round_output_round_5_tmp_3530f_150.2 .0[6],
-                                blake_2_b_round_output_round_5_tmp_3530f_150.2 .0[7],
-                                blake_2_b_round_output_round_5_tmp_3530f_150.2 .0[8],
-                                blake_2_b_round_output_round_5_tmp_3530f_150.2 .0[9],
-                                blake_2_b_round_output_round_5_tmp_3530f_150.2 .0[10],
-                                blake_2_b_round_output_round_5_tmp_3530f_150.2 .0[11],
-                                blake_2_b_round_output_round_5_tmp_3530f_150.2 .0[12],
-                                blake_2_b_round_output_round_5_tmp_3530f_150.2 .0[13],
-                                blake_2_b_round_output_round_5_tmp_3530f_150.2 .0[14],
-                                blake_2_b_round_output_round_5_tmp_3530f_150.2 .0[15],
+                                blake_2_b_round_output_round_5_tmp_3530f_258.2 .0[0],
+                                blake_2_b_round_output_round_5_tmp_3530f_258.2 .0[1],
+                                blake_2_b_round_output_round_5_tmp_3530f_258.2 .0[2],
+                                blake_2_b_round_output_round_5_tmp_3530f_258.2 .0[3],
+                                blake_2_b_round_output_round_5_tmp_3530f_258.2 .0[4],
+                                blake_2_b_round_output_round_5_tmp_3530f_258.2 .0[5],
+                                blake_2_b_round_output_round_5_tmp_3530f_258.2 .0[6],
+                                blake_2_b_round_output_round_5_tmp_3530f_258.2 .0[7],
+                                blake_2_b_round_output_round_5_tmp_3530f_258.2 .0[8],
+                                blake_2_b_round_output_round_5_tmp_3530f_258.2 .0[9],
+                                blake_2_b_round_output_round_5_tmp_3530f_258.2 .0[10],
+                                blake_2_b_round_output_round_5_tmp_3530f_258.2 .0[11],
+                                blake_2_b_round_output_round_5_tmp_3530f_258.2 .0[12],
+                                blake_2_b_round_output_round_5_tmp_3530f_258.2 .0[13],
+                                blake_2_b_round_output_round_5_tmp_3530f_258.2 .0[14],
+                                blake_2_b_round_output_round_5_tmp_3530f_258.2 .0[15],
                             ],
-                            blake_2_b_round_output_round_5_tmp_3530f_150.2 .1,
+                            blake_2_b_round_output_round_5_tmp_3530f_258.2 .1,
                         ),
                     ));
                 *sub_component_inputs.blake_2_b_round[7] = (
@@ -2113,50 +2655,50 @@ fn write_trace_simd(
                     M31_7,
                     (
                         [
-                            blake_2_b_round_output_round_6_tmp_3530f_151.2 .0[0],
-                            blake_2_b_round_output_round_6_tmp_3530f_151.2 .0[1],
-                            blake_2_b_round_output_round_6_tmp_3530f_151.2 .0[2],
-                            blake_2_b_round_output_round_6_tmp_3530f_151.2 .0[3],
-                            blake_2_b_round_output_round_6_tmp_3530f_151.2 .0[4],
-                            blake_2_b_round_output_round_6_tmp_3530f_151.2 .0[5],
-                            blake_2_b_round_output_round_6_tmp_3530f_151.2 .0[6],
-                            blake_2_b_round_output_round_6_tmp_3530f_151.2 .0[7],
-                            blake_2_b_round_output_round_6_tmp_3530f_151.2 .0[8],
-                            blake_2_b_round_output_round_6_tmp_3530f_151.2 .0[9],
-                            blake_2_b_round_output_round_6_tmp_3530f_151.2 .0[10],
-                            blake_2_b_round_output_round_6_tmp_3530f_151.2 .0[11],
-                            blake_2_b_round_output_round_6_tmp_3530f_151.2 .0[12],
-                            blake_2_b_round_output_round_6_tmp_3530f_151.2 .0[13],
-                            blake_2_b_round_output_round_6_tmp_3530f_151.2 .0[14],
-                            blake_2_b_round_output_round_6_tmp_3530f_151.2 .0[15],
+                            blake_2_b_round_output_round_6_tmp_3530f_259.2 .0[0],
+                            blake_2_b_round_output_round_6_tmp_3530f_259.2 .0[1],
+                            blake_2_b_round_output_round_6_tmp_3530f_259.2 .0[2],
+                            blake_2_b_round_output_round_6_tmp_3530f_259.2 .0[3],
+                            blake_2_b_round_output_round_6_tmp_3530f_259.2 .0[4],
+                            blake_2_b_round_output_round_6_tmp_3530f_259.2 .0[5],
+                            blake_2_b_round_output_round_6_tmp_3530f_259.2 .0[6],
+                            blake_2_b_round_output_round_6_tmp_3530f_259.2 .0[7],
+                            blake_2_b_round_output_round_6_tmp_3530f_259.2 .0[8],
+                            blake_2_b_round_output_round_6_tmp_3530f_259.2 .0[9],
+                            blake_2_b_round_output_round_6_tmp_3530f_259.2 .0[10],
+                            blake_2_b_round_output_round_6_tmp_3530f_259.2 .0[11],
+                            blake_2_b_round_output_round_6_tmp_3530f_259.2 .0[12],
+                            blake_2_b_round_output_round_6_tmp_3530f_259.2 .0[13],
+                            blake_2_b_round_output_round_6_tmp_3530f_259.2 .0[14],
+                            blake_2_b_round_output_round_6_tmp_3530f_259.2 .0[15],
                         ],
-                        blake_2_b_round_output_round_6_tmp_3530f_151.2 .1,
+                        blake_2_b_round_output_round_6_tmp_3530f_259.2 .1,
                     ),
                 );
-                let blake_2_b_round_output_round_7_tmp_3530f_152 = blake_2_b_round_state
+                let blake_2_b_round_output_round_7_tmp_3530f_260 = blake_2_b_round_state
                     .deduce_output((
                         seq,
                         M31_7,
                         (
                             [
-                                blake_2_b_round_output_round_6_tmp_3530f_151.2 .0[0],
-                                blake_2_b_round_output_round_6_tmp_3530f_151.2 .0[1],
-                                blake_2_b_round_output_round_6_tmp_3530f_151.2 .0[2],
-                                blake_2_b_round_output_round_6_tmp_3530f_151.2 .0[3],
-                                blake_2_b_round_output_round_6_tmp_3530f_151.2 .0[4],
-                                blake_2_b_round_output_round_6_tmp_3530f_151.2 .0[5],
-                                blake_2_b_round_output_round_6_tmp_3530f_151.2 .0[6],
-                                blake_2_b_round_output_round_6_tmp_3530f_151.2 .0[7],
-                                blake_2_b_round_output_round_6_tmp_3530f_151.2 .0[8],
-                                blake_2_b_round_output_round_6_tmp_3530f_151.2 .0[9],
-                                blake_2_b_round_output_round_6_tmp_3530f_151.2 .0[10],
-                                blake_2_b_round_output_round_6_tmp_3530f_151.2 .0[11],
-                                blake_2_b_round_output_round_6_tmp_3530f_151.2 .0[12],
-                                blake_2_b_round_output_round_6_tmp_3530f_151.2 .0[13],
-                                blake_2_b_round_output_round_6_tmp_3530f_151.2 .0[14],
-                                blake_2_b_round_output_round_6_tmp_3530f_151.2 .0[15],
+                                blake_2_b_round_output_round_6_tmp_3530f_259.2 .0[0],
+                                blake_2_b_round_output_round_6_tmp_3530f_259.2 .0[1],
+                                blake_2_b_round_output_round_6_tmp_3530f_259.2 .0[2],
+                                blake_2_b_round_output_round_6_tmp_3530f_259.2 .0[3],
+                                blake_2_b_round_output_round_6_tmp_3530f_259.2 .0[4],
+                                blake_2_b_round_output_round_6_tmp_3530f_259.2 .0[5],
+                                blake_2_b_round_output_round_6_tmp_3530f_259.2 .0[6],
+                                blake_2_b_round_output_round_6_tmp_3530f_259.2 .0[7],
+                                blake_2_b_round_output_round_6_tmp_3530f_259.2 .0[8],
+                                blake_2_b_round_output_round_6_tmp_3530f_259.2 .0[9],
+                                blake_2_b_round_output_round_6_tmp_3530f_259.2 .0[10],
+                                blake_2_b_round_output_round_6_tmp_3530f_259.2 .0[11],
+                                blake_2_b_round_output_round_6_tmp_3530f_259.2 .0[12],
+                                blake_2_b_round_output_round_6_tmp_3530f_259.2 .0[13],
+                                blake_2_b_round_output_round_6_tmp_3530f_259.2 .0[14],
+                                blake_2_b_round_output_round_6_tmp_3530f_259.2 .0[15],
                             ],
-                            blake_2_b_round_output_round_6_tmp_3530f_151.2 .1,
+                            blake_2_b_round_output_round_6_tmp_3530f_259.2 .1,
                         ),
                     ));
                 *sub_component_inputs.blake_2_b_round[8] = (
@@ -2164,50 +2706,50 @@ fn write_trace_simd(
                     M31_8,
                     (
                         [
-                            blake_2_b_round_output_round_7_tmp_3530f_152.2 .0[0],
-                            blake_2_b_round_output_round_7_tmp_3530f_152.2 .0[1],
-                            blake_2_b_round_output_round_7_tmp_3530f_152.2 .0[2],
-                            blake_2_b_round_output_round_7_tmp_3530f_152.2 .0[3],
-                            blake_2_b_round_output_round_7_tmp_3530f_152.2 .0[4],
-                            blake_2_b_round_output_round_7_tmp_3530f_152.2 .0[5],
-                            blake_2_b_round_output_round_7_tmp_3530f_152.2 .0[6],
-                            blake_2_b_round_output_round_7_tmp_3530f_152.2 .0[7],
-                            blake_2_b_round_output_round_7_tmp_3530f_152.2 .0[8],
-                            blake_2_b_round_output_round_7_tmp_3530f_152.2 .0[9],
-                            blake_2_b_round_output_round_7_tmp_3530f_152.2 .0[10],
-                            blake_2_b_round_output_round_7_tmp_3530f_152.2 .0[11],
-                            blake_2_b_round_output_round_7_tmp_3530f_152.2 .0[12],
-                            blake_2_b_round_output_round_7_tmp_3530f_152.2 .0[13],
-                            blake_2_b_round_output_round_7_tmp_3530f_152.2 .0[14],
-                            blake_2_b_round_output_round_7_tmp_3530f_152.2 .0[15],
+                            blake_2_b_round_output_round_7_tmp_3530f_260.2 .0[0],
+                            blake_2_b_round_output_round_7_tmp_3530f_260.2 .0[1],
+                            blake_2_b_round_output_round_7_tmp_3530f_260.2 .0[2],
+                            blake_2_b_round_output_round_7_tmp_3530f_260.2 .0[3],
+                            blake_2_b_round_output_round_7_tmp_3530f_260.2 .0[4],
+                            blake_2_b_round_output_round_7_tmp_3530f_260.2 .0[5],
+                            blake_2_b_round_output_round_7_tmp_3530f_260.2 .0[6],
+                            blake_2_b_round_output_round_7_tmp_3530f_260.2 .0[7],
+                            blake_2_b_round_output_round_7_tmp_3530f_260.2 .0[8],
+                            blake_2_b_round_output_round_7_tmp_3530f_260.2 .0[9],
+                            blake_2_b_round_output_round_7_tmp_3530f_260.2 .0[10],
+                            blake_2_b_round_output_round_7_tmp_3530f_260.2 .0[11],
+                            blake_2_b_round_output_round_7_tmp_3530f_260.2 .0[12],
+                            blake_2_b_round_output_round_7_tmp_3530f_260.2 .0[13],
+                            blake_2_b_round_output_round_7_tmp_3530f_260.2 .0[14],
+                            blake_2_b_round_output_round_7_tmp_3530f_260.2 .0[15],
                         ],
-                        blake_2_b_round_output_round_7_tmp_3530f_152.2 .1,
+                        blake_2_b_round_output_round_7_tmp_3530f_260.2 .1,
                     ),
                 );
-                let blake_2_b_round_output_round_8_tmp_3530f_153 = blake_2_b_round_state
+                let blake_2_b_round_output_round_8_tmp_3530f_261 = blake_2_b_round_state
                     .deduce_output((
                         seq,
                         M31_8,
                         (
                             [
-                                blake_2_b_round_output_round_7_tmp_3530f_152.2 .0[0],
-                                blake_2_b_round_output_round_7_tmp_3530f_152.2 .0[1],
-                                blake_2_b_round_output_round_7_tmp_3530f_152.2 .0[2],
-                                blake_2_b_round_output_round_7_tmp_3530f_152.2 .0[3],
-                                blake_2_b_round_output_round_7_tmp_3530f_152.2 .0[4],
-                                blake_2_b_round_output_round_7_tmp_3530f_152.2 .0[5],
-                                blake_2_b_round_output_round_7_tmp_3530f_152.2 .0[6],
-                                blake_2_b_round_output_round_7_tmp_3530f_152.2 .0[7],
-                                blake_2_b_round_output_round_7_tmp_3530f_152.2 .0[8],
-                                blake_2_b_round_output_round_7_tmp_3530f_152.2 .0[9],
-                                blake_2_b_round_output_round_7_tmp_3530f_152.2 .0[10],
-                                blake_2_b_round_output_round_7_tmp_3530f_152.2 .0[11],
-                                blake_2_b_round_output_round_7_tmp_3530f_152.2 .0[12],
-                                blake_2_b_round_output_round_7_tmp_3530f_152.2 .0[13],
-                                blake_2_b_round_output_round_7_tmp_3530f_152.2 .0[14],
-                                blake_2_b_round_output_round_7_tmp_3530f_152.2 .0[15],
+                                blake_2_b_round_output_round_7_tmp_3530f_260.2 .0[0],
+                                blake_2_b_round_output_round_7_tmp_3530f_260.2 .0[1],
+                                blake_2_b_round_output_round_7_tmp_3530f_260.2 .0[2],
+                                blake_2_b_round_output_round_7_tmp_3530f_260.2 .0[3],
+                                blake_2_b_round_output_round_7_tmp_3530f_260.2 .0[4],
+                                blake_2_b_round_output_round_7_tmp_3530f_260.2 .0[5],
+                                blake_2_b_round_output_round_7_tmp_3530f_260.2 .0[6],
+                                blake_2_b_round_output_round_7_tmp_3530f_260.2 .0[7],
+                                blake_2_b_round_output_round_7_tmp_3530f_260.2 .0[8],
+                                blake_2_b_round_output_round_7_tmp_3530f_260.2 .0[9],
+                                blake_2_b_round_output_round_7_tmp_3530f_260.2 .0[10],
+                                blake_2_b_round_output_round_7_tmp_3530f_260.2 .0[11],
+                                blake_2_b_round_output_round_7_tmp_3530f_260.2 .0[12],
+                                blake_2_b_round_output_round_7_tmp_3530f_260.2 .0[13],
+                                blake_2_b_round_output_round_7_tmp_3530f_260.2 .0[14],
+                                blake_2_b_round_output_round_7_tmp_3530f_260.2 .0[15],
                             ],
-                            blake_2_b_round_output_round_7_tmp_3530f_152.2 .1,
+                            blake_2_b_round_output_round_7_tmp_3530f_260.2 .1,
                         ),
                     ));
                 *sub_component_inputs.blake_2_b_round[9] = (
@@ -2215,50 +2757,50 @@ fn write_trace_simd(
                     M31_9,
                     (
                         [
-                            blake_2_b_round_output_round_8_tmp_3530f_153.2 .0[0],
-                            blake_2_b_round_output_round_8_tmp_3530f_153.2 .0[1],
-                            blake_2_b_round_output_round_8_tmp_3530f_153.2 .0[2],
-                            blake_2_b_round_output_round_8_tmp_3530f_153.2 .0[3],
-                            blake_2_b_round_output_round_8_tmp_3530f_153.2 .0[4],
-                            blake_2_b_round_output_round_8_tmp_3530f_153.2 .0[5],
-                            blake_2_b_round_output_round_8_tmp_3530f_153.2 .0[6],
-                            blake_2_b_round_output_round_8_tmp_3530f_153.2 .0[7],
-                            blake_2_b_round_output_round_8_tmp_3530f_153.2 .0[8],
-                            blake_2_b_round_output_round_8_tmp_3530f_153.2 .0[9],
-                            blake_2_b_round_output_round_8_tmp_3530f_153.2 .0[10],
-                            blake_2_b_round_output_round_8_tmp_3530f_153.2 .0[11],
-                            blake_2_b_round_output_round_8_tmp_3530f_153.2 .0[12],
-                            blake_2_b_round_output_round_8_tmp_3530f_153.2 .0[13],
-                            blake_2_b_round_output_round_8_tmp_3530f_153.2 .0[14],
-                            blake_2_b_round_output_round_8_tmp_3530f_153.2 .0[15],
+                            blake_2_b_round_output_round_8_tmp_3530f_261.2 .0[0],
+                            blake_2_b_round_output_round_8_tmp_3530f_261.2 .0[1],
+                            blake_2_b_round_output_round_8_tmp_3530f_261.2 .0[2],
+                            blake_2_b_round_output_round_8_tmp_3530f_261.2 .0[3],
+                            blake_2_b_round_output_round_8_tmp_3530f_261.2 .0[4],
+                            blake_2_b_round_output_round_8_tmp_3530f_261.2 .0[5],
+                            blake_2_b_round_output_round_8_tmp_3530f_261.2 .0[6],
+                            blake_2_b_round_output_round_8_tmp_3530f_261.2 .0[7],
+                            blake_2_b_round_output_round_8_tmp_3530f_261.2 .0[8],
+                            blake_2_b_round_output_round_8_tmp_3530f_261.2 .0[9],
+                            blake_2_b_round_output_round_8_tmp_3530f_261.2 .0[10],
+                            blake_2_b_round_output_round_8_tmp_3530f_261.2 .0[11],
+                            blake_2_b_round_output_round_8_tmp_3530f_261.2 .0[12],
+                            blake_2_b_round_output_round_8_tmp_3530f_261.2 .0[13],
+                            blake_2_b_round_output_round_8_tmp_3530f_261.2 .0[14],
+                            blake_2_b_round_output_round_8_tmp_3530f_261.2 .0[15],
                         ],
-                        blake_2_b_round_output_round_8_tmp_3530f_153.2 .1,
+                        blake_2_b_round_output_round_8_tmp_3530f_261.2 .1,
                     ),
                 );
-                let blake_2_b_round_output_round_9_tmp_3530f_154 = blake_2_b_round_state
+                let blake_2_b_round_output_round_9_tmp_3530f_262 = blake_2_b_round_state
                     .deduce_output((
                         seq,
                         M31_9,
                         (
                             [
-                                blake_2_b_round_output_round_8_tmp_3530f_153.2 .0[0],
-                                blake_2_b_round_output_round_8_tmp_3530f_153.2 .0[1],
-                                blake_2_b_round_output_round_8_tmp_3530f_153.2 .0[2],
-                                blake_2_b_round_output_round_8_tmp_3530f_153.2 .0[3],
-                                blake_2_b_round_output_round_8_tmp_3530f_153.2 .0[4],
-                                blake_2_b_round_output_round_8_tmp_3530f_153.2 .0[5],
-                                blake_2_b_round_output_round_8_tmp_3530f_153.2 .0[6],
-                                blake_2_b_round_output_round_8_tmp_3530f_153.2 .0[7],
-                                blake_2_b_round_output_round_8_tmp_3530f_153.2 .0[8],
-                                blake_2_b_round_output_round_8_tmp_3530f_153.2 .0[9],
-                                blake_2_b_round_output_round_8_tmp_3530f_153.2 .0[10],
-                                blake_2_b_round_output_round_8_tmp_3530f_153.2 .0[11],
-                                blake_2_b_round_output_round_8_tmp_3530f_153.2 .0[12],
-                                blake_2_b_round_output_round_8_tmp_3530f_153.2 .0[13],
-                                blake_2_b_round_output_round_8_tmp_3530f_153.2 .0[14],
-                                blake_2_b_round_output_round_8_tmp_3530f_153.2 .0[15],
+                                blake_2_b_round_output_round_8_tmp_3530f_261.2 .0[0],
+                                blake_2_b_round_output_round_8_tmp_3530f_261.2 .0[1],
+                                blake_2_b_round_output_round_8_tmp_3530f_261.2 .0[2],
+                                blake_2_b_round_output_round_8_tmp_3530f_261.2 .0[3],
+                                blake_2_b_round_output_round_8_tmp_3530f_261.2 .0[4],
+                                blake_2_b_round_output_round_8_tmp_3530f_261.2 .0[5],
+                                blake_2_b_round_output_round_8_tmp_3530f_261.2 .0[6],
+                                blake_2_b_round_output_round_8_tmp_3530f_261.2 .0[7],
+                                blake_2_b_round_output_round_8_tmp_3530f_261.2 .0[8],
+                                blake_2_b_round_output_round_8_tmp_3530f_261.2 .0[9],
+                                blake_2_b_round_output_round_8_tmp_3530f_261.2 .0[10],
+                                blake_2_b_round_output_round_8_tmp_3530f_261.2 .0[11],
+                                blake_2_b_round_output_round_8_tmp_3530f_261.2 .0[12],
+                                blake_2_b_round_output_round_8_tmp_3530f_261.2 .0[13],
+                                blake_2_b_round_output_round_8_tmp_3530f_261.2 .0[14],
+                                blake_2_b_round_output_round_8_tmp_3530f_261.2 .0[15],
                             ],
-                            blake_2_b_round_output_round_8_tmp_3530f_153.2 .1,
+                            blake_2_b_round_output_round_8_tmp_3530f_261.2 .1,
                         ),
                     ));
                 *sub_component_inputs.blake_2_b_round[10] = (
@@ -2266,50 +2808,50 @@ fn write_trace_simd(
                     M31_10,
                     (
                         [
-                            blake_2_b_round_output_round_9_tmp_3530f_154.2 .0[0],
-                            blake_2_b_round_output_round_9_tmp_3530f_154.2 .0[1],
-                            blake_2_b_round_output_round_9_tmp_3530f_154.2 .0[2],
-                            blake_2_b_round_output_round_9_tmp_3530f_154.2 .0[3],
-                            blake_2_b_round_output_round_9_tmp_3530f_154.2 .0[4],
-                            blake_2_b_round_output_round_9_tmp_3530f_154.2 .0[5],
-                            blake_2_b_round_output_round_9_tmp_3530f_154.2 .0[6],
-                            blake_2_b_round_output_round_9_tmp_3530f_154.2 .0[7],
-                            blake_2_b_round_output_round_9_tmp_3530f_154.2 .0[8],
-                            blake_2_b_round_output_round_9_tmp_3530f_154.2 .0[9],
-                            blake_2_b_round_output_round_9_tmp_3530f_154.2 .0[10],
-                            blake_2_b_round_output_round_9_tmp_3530f_154.2 .0[11],
-                            blake_2_b_round_output_round_9_tmp_3530f_154.2 .0[12],
-                            blake_2_b_round_output_round_9_tmp_3530f_154.2 .0[13],
-                            blake_2_b_round_output_round_9_tmp_3530f_154.2 .0[14],
-                            blake_2_b_round_output_round_9_tmp_3530f_154.2 .0[15],
+                            blake_2_b_round_output_round_9_tmp_3530f_262.2 .0[0],
+                            blake_2_b_round_output_round_9_tmp_3530f_262.2 .0[1],
+                            blake_2_b_round_output_round_9_tmp_3530f_262.2 .0[2],
+                            blake_2_b_round_output_round_9_tmp_3530f_262.2 .0[3],
+                            blake_2_b_round_output_round_9_tmp_3530f_262.2 .0[4],
+                            blake_2_b_round_output_round_9_tmp_3530f_262.2 .0[5],
+                            blake_2_b_round_output_round_9_tmp_3530f_262.2 .0[6],
+                            blake_2_b_round_output_round_9_tmp_3530f_262.2 .0[7],
+                            blake_2_b_round_output_round_9_tmp_3530f_262.2 .0[8],
+                            blake_2_b_round_output_round_9_tmp_3530f_262.2 .0[9],
+                            blake_2_b_round_output_round_9_tmp_3530f_262.2 .0[10],
+                            blake_2_b_round_output_round_9_tmp_3530f_262.2 .0[11],
+                            blake_2_b_round_output_round_9_tmp_3530f_262.2 .0[12],
+                            blake_2_b_round_output_round_9_tmp_3530f_262.2 .0[13],
+                            blake_2_b_round_output_round_9_tmp_3530f_262.2 .0[14],
+                            blake_2_b_round_output_round_9_tmp_3530f_262.2 .0[15],
                         ],
-                        blake_2_b_round_output_round_9_tmp_3530f_154.2 .1,
+                        blake_2_b_round_output_round_9_tmp_3530f_262.2 .1,
                     ),
                 );
-                let blake_2_b_round_output_round_10_tmp_3530f_155 = blake_2_b_round_state
+                let blake_2_b_round_output_round_10_tmp_3530f_263 = blake_2_b_round_state
                     .deduce_output((
                         seq,
                         M31_10,
                         (
                             [
-                                blake_2_b_round_output_round_9_tmp_3530f_154.2 .0[0],
-                                blake_2_b_round_output_round_9_tmp_3530f_154.2 .0[1],
-                                blake_2_b_round_output_round_9_tmp_3530f_154.2 .0[2],
-                                blake_2_b_round_output_round_9_tmp_3530f_154.2 .0[3],
-                                blake_2_b_round_output_round_9_tmp_3530f_154.2 .0[4],
-                                blake_2_b_round_output_round_9_tmp_3530f_154.2 .0[5],
-                                blake_2_b_round_output_round_9_tmp_3530f_154.2 .0[6],
-                                blake_2_b_round_output_round_9_tmp_3530f_154.2 .0[7],
-                                blake_2_b_round_output_round_9_tmp_3530f_154.2 .0[8],
-                                blake_2_b_round_output_round_9_tmp_3530f_154.2 .0[9],
-                                blake_2_b_round_output_round_9_tmp_3530f_154.2 .0[10],
-                                blake_2_b_round_output_round_9_tmp_3530f_154.2 .0[11],
-                                blake_2_b_round_output_round_9_tmp_3530f_154.2 .0[12],
-                                blake_2_b_round_output_round_9_tmp_3530f_154.2 .0[13],
-                                blake_2_b_round_output_round_9_tmp_3530f_154.2 .0[14],
-                                blake_2_b_round_output_round_9_tmp_3530f_154.2 .0[15],
+                                blake_2_b_round_output_round_9_tmp_3530f_262.2 .0[0],
+                                blake_2_b_round_output_round_9_tmp_3530f_262.2 .0[1],
+                                blake_2_b_round_output_round_9_tmp_3530f_262.2 .0[2],
+                                blake_2_b_round_output_round_9_tmp_3530f_262.2 .0[3],
+                                blake_2_b_round_output_round_9_tmp_3530f_262.2 .0[4],
+                                blake_2_b_round_output_round_9_tmp_3530f_262.2 .0[5],
+                                blake_2_b_round_output_round_9_tmp_3530f_262.2 .0[6],
+                                blake_2_b_round_output_round_9_tmp_3530f_262.2 .0[7],
+                                blake_2_b_round_output_round_9_tmp_3530f_262.2 .0[8],
+                                blake_2_b_round_output_round_9_tmp_3530f_262.2 .0[9],
+                                blake_2_b_round_output_round_9_tmp_3530f_262.2 .0[10],
+                                blake_2_b_round_output_round_9_tmp_3530f_262.2 .0[11],
+                                blake_2_b_round_output_round_9_tmp_3530f_262.2 .0[12],
+                                blake_2_b_round_output_round_9_tmp_3530f_262.2 .0[13],
+                                blake_2_b_round_output_round_9_tmp_3530f_262.2 .0[14],
+                                blake_2_b_round_output_round_9_tmp_3530f_262.2 .0[15],
                             ],
-                            blake_2_b_round_output_round_9_tmp_3530f_154.2 .1,
+                            blake_2_b_round_output_round_9_tmp_3530f_262.2 .1,
                         ),
                     ));
                 *sub_component_inputs.blake_2_b_round[11] = (
@@ -2317,526 +2859,919 @@ fn write_trace_simd(
                     M31_11,
                     (
                         [
-                            blake_2_b_round_output_round_10_tmp_3530f_155.2 .0[0],
-                            blake_2_b_round_output_round_10_tmp_3530f_155.2 .0[1],
-                            blake_2_b_round_output_round_10_tmp_3530f_155.2 .0[2],
-                            blake_2_b_round_output_round_10_tmp_3530f_155.2 .0[3],
-                            blake_2_b_round_output_round_10_tmp_3530f_155.2 .0[4],
-                            blake_2_b_round_output_round_10_tmp_3530f_155.2 .0[5],
-                            blake_2_b_round_output_round_10_tmp_3530f_155.2 .0[6],
-                            blake_2_b_round_output_round_10_tmp_3530f_155.2 .0[7],
-                            blake_2_b_round_output_round_10_tmp_3530f_155.2 .0[8],
-                            blake_2_b_round_output_round_10_tmp_3530f_155.2 .0[9],
-                            blake_2_b_round_output_round_10_tmp_3530f_155.2 .0[10],
-                            blake_2_b_round_output_round_10_tmp_3530f_155.2 .0[11],
-                            blake_2_b_round_output_round_10_tmp_3530f_155.2 .0[12],
-                            blake_2_b_round_output_round_10_tmp_3530f_155.2 .0[13],
-                            blake_2_b_round_output_round_10_tmp_3530f_155.2 .0[14],
-                            blake_2_b_round_output_round_10_tmp_3530f_155.2 .0[15],
+                            blake_2_b_round_output_round_10_tmp_3530f_263.2 .0[0],
+                            blake_2_b_round_output_round_10_tmp_3530f_263.2 .0[1],
+                            blake_2_b_round_output_round_10_tmp_3530f_263.2 .0[2],
+                            blake_2_b_round_output_round_10_tmp_3530f_263.2 .0[3],
+                            blake_2_b_round_output_round_10_tmp_3530f_263.2 .0[4],
+                            blake_2_b_round_output_round_10_tmp_3530f_263.2 .0[5],
+                            blake_2_b_round_output_round_10_tmp_3530f_263.2 .0[6],
+                            blake_2_b_round_output_round_10_tmp_3530f_263.2 .0[7],
+                            blake_2_b_round_output_round_10_tmp_3530f_263.2 .0[8],
+                            blake_2_b_round_output_round_10_tmp_3530f_263.2 .0[9],
+                            blake_2_b_round_output_round_10_tmp_3530f_263.2 .0[10],
+                            blake_2_b_round_output_round_10_tmp_3530f_263.2 .0[11],
+                            blake_2_b_round_output_round_10_tmp_3530f_263.2 .0[12],
+                            blake_2_b_round_output_round_10_tmp_3530f_263.2 .0[13],
+                            blake_2_b_round_output_round_10_tmp_3530f_263.2 .0[14],
+                            blake_2_b_round_output_round_10_tmp_3530f_263.2 .0[15],
                         ],
-                        blake_2_b_round_output_round_10_tmp_3530f_155.2 .1,
+                        blake_2_b_round_output_round_10_tmp_3530f_263.2 .1,
                     ),
                 );
-                let blake_2_b_round_output_round_11_tmp_3530f_156 = blake_2_b_round_state
+                let blake_2_b_round_output_round_11_tmp_3530f_264 = blake_2_b_round_state
                     .deduce_output((
                         seq,
                         M31_11,
                         (
                             [
-                                blake_2_b_round_output_round_10_tmp_3530f_155.2 .0[0],
-                                blake_2_b_round_output_round_10_tmp_3530f_155.2 .0[1],
-                                blake_2_b_round_output_round_10_tmp_3530f_155.2 .0[2],
-                                blake_2_b_round_output_round_10_tmp_3530f_155.2 .0[3],
-                                blake_2_b_round_output_round_10_tmp_3530f_155.2 .0[4],
-                                blake_2_b_round_output_round_10_tmp_3530f_155.2 .0[5],
-                                blake_2_b_round_output_round_10_tmp_3530f_155.2 .0[6],
-                                blake_2_b_round_output_round_10_tmp_3530f_155.2 .0[7],
-                                blake_2_b_round_output_round_10_tmp_3530f_155.2 .0[8],
-                                blake_2_b_round_output_round_10_tmp_3530f_155.2 .0[9],
-                                blake_2_b_round_output_round_10_tmp_3530f_155.2 .0[10],
-                                blake_2_b_round_output_round_10_tmp_3530f_155.2 .0[11],
-                                blake_2_b_round_output_round_10_tmp_3530f_155.2 .0[12],
-                                blake_2_b_round_output_round_10_tmp_3530f_155.2 .0[13],
-                                blake_2_b_round_output_round_10_tmp_3530f_155.2 .0[14],
-                                blake_2_b_round_output_round_10_tmp_3530f_155.2 .0[15],
+                                blake_2_b_round_output_round_10_tmp_3530f_263.2 .0[0],
+                                blake_2_b_round_output_round_10_tmp_3530f_263.2 .0[1],
+                                blake_2_b_round_output_round_10_tmp_3530f_263.2 .0[2],
+                                blake_2_b_round_output_round_10_tmp_3530f_263.2 .0[3],
+                                blake_2_b_round_output_round_10_tmp_3530f_263.2 .0[4],
+                                blake_2_b_round_output_round_10_tmp_3530f_263.2 .0[5],
+                                blake_2_b_round_output_round_10_tmp_3530f_263.2 .0[6],
+                                blake_2_b_round_output_round_10_tmp_3530f_263.2 .0[7],
+                                blake_2_b_round_output_round_10_tmp_3530f_263.2 .0[8],
+                                blake_2_b_round_output_round_10_tmp_3530f_263.2 .0[9],
+                                blake_2_b_round_output_round_10_tmp_3530f_263.2 .0[10],
+                                blake_2_b_round_output_round_10_tmp_3530f_263.2 .0[11],
+                                blake_2_b_round_output_round_10_tmp_3530f_263.2 .0[12],
+                                blake_2_b_round_output_round_10_tmp_3530f_263.2 .0[13],
+                                blake_2_b_round_output_round_10_tmp_3530f_263.2 .0[14],
+                                blake_2_b_round_output_round_10_tmp_3530f_263.2 .0[15],
                             ],
-                            blake_2_b_round_output_round_10_tmp_3530f_155.2 .1,
+                            blake_2_b_round_output_round_10_tmp_3530f_263.2 .1,
                         ),
                     ));
-                let blake_2_b_round_output_limb_0_col92 =
-                    blake_2_b_round_output_round_11_tmp_3530f_156.2 .0[0]
+                let blake_2_b_round_output_limb_0_col152 =
+                    blake_2_b_round_output_round_11_tmp_3530f_264.2 .0[0]
+                        .low()
                         .low()
                         .as_m31();
-                *row[92] = blake_2_b_round_output_limb_0_col92;
-                let blake_2_b_round_output_limb_1_col93 =
-                    blake_2_b_round_output_round_11_tmp_3530f_156.2 .0[0]
+                *row[152] = blake_2_b_round_output_limb_0_col152;
+                let blake_2_b_round_output_limb_1_col153 =
+                    blake_2_b_round_output_round_11_tmp_3530f_264.2 .0[0]
+                        .low()
                         .high()
                         .as_m31();
-                *row[93] = blake_2_b_round_output_limb_1_col93;
-                let blake_2_b_round_output_limb_2_col94 =
-                    blake_2_b_round_output_round_11_tmp_3530f_156.2 .0[1]
+                *row[153] = blake_2_b_round_output_limb_1_col153;
+                let blake_2_b_round_output_limb_2_col154 =
+                    blake_2_b_round_output_round_11_tmp_3530f_264.2 .0[0]
+                        .high()
                         .low()
                         .as_m31();
-                *row[94] = blake_2_b_round_output_limb_2_col94;
-                let blake_2_b_round_output_limb_3_col95 =
-                    blake_2_b_round_output_round_11_tmp_3530f_156.2 .0[1]
+                *row[154] = blake_2_b_round_output_limb_2_col154;
+                let blake_2_b_round_output_limb_3_col155 =
+                    blake_2_b_round_output_round_11_tmp_3530f_264.2 .0[0]
+                        .high()
                         .high()
                         .as_m31();
-                *row[95] = blake_2_b_round_output_limb_3_col95;
-                let blake_2_b_round_output_limb_4_col96 =
-                    blake_2_b_round_output_round_11_tmp_3530f_156.2 .0[2]
+                *row[155] = blake_2_b_round_output_limb_3_col155;
+                let blake_2_b_round_output_limb_4_col156 =
+                    blake_2_b_round_output_round_11_tmp_3530f_264.2 .0[1]
+                        .low()
                         .low()
                         .as_m31();
-                *row[96] = blake_2_b_round_output_limb_4_col96;
-                let blake_2_b_round_output_limb_5_col97 =
-                    blake_2_b_round_output_round_11_tmp_3530f_156.2 .0[2]
+                *row[156] = blake_2_b_round_output_limb_4_col156;
+                let blake_2_b_round_output_limb_5_col157 =
+                    blake_2_b_round_output_round_11_tmp_3530f_264.2 .0[1]
+                        .low()
                         .high()
                         .as_m31();
-                *row[97] = blake_2_b_round_output_limb_5_col97;
-                let blake_2_b_round_output_limb_6_col98 =
-                    blake_2_b_round_output_round_11_tmp_3530f_156.2 .0[3]
+                *row[157] = blake_2_b_round_output_limb_5_col157;
+                let blake_2_b_round_output_limb_6_col158 =
+                    blake_2_b_round_output_round_11_tmp_3530f_264.2 .0[1]
+                        .high()
                         .low()
                         .as_m31();
-                *row[98] = blake_2_b_round_output_limb_6_col98;
-                let blake_2_b_round_output_limb_7_col99 =
-                    blake_2_b_round_output_round_11_tmp_3530f_156.2 .0[3]
+                *row[158] = blake_2_b_round_output_limb_6_col158;
+                let blake_2_b_round_output_limb_7_col159 =
+                    blake_2_b_round_output_round_11_tmp_3530f_264.2 .0[1]
+                        .high()
                         .high()
                         .as_m31();
-                *row[99] = blake_2_b_round_output_limb_7_col99;
-                let blake_2_b_round_output_limb_8_col100 =
-                    blake_2_b_round_output_round_11_tmp_3530f_156.2 .0[4]
+                *row[159] = blake_2_b_round_output_limb_7_col159;
+                let blake_2_b_round_output_limb_8_col160 =
+                    blake_2_b_round_output_round_11_tmp_3530f_264.2 .0[2]
+                        .low()
                         .low()
                         .as_m31();
-                *row[100] = blake_2_b_round_output_limb_8_col100;
-                let blake_2_b_round_output_limb_9_col101 =
-                    blake_2_b_round_output_round_11_tmp_3530f_156.2 .0[4]
+                *row[160] = blake_2_b_round_output_limb_8_col160;
+                let blake_2_b_round_output_limb_9_col161 =
+                    blake_2_b_round_output_round_11_tmp_3530f_264.2 .0[2]
+                        .low()
                         .high()
                         .as_m31();
-                *row[101] = blake_2_b_round_output_limb_9_col101;
-                let blake_2_b_round_output_limb_10_col102 =
-                    blake_2_b_round_output_round_11_tmp_3530f_156.2 .0[5]
+                *row[161] = blake_2_b_round_output_limb_9_col161;
+                let blake_2_b_round_output_limb_10_col162 =
+                    blake_2_b_round_output_round_11_tmp_3530f_264.2 .0[2]
+                        .high()
                         .low()
                         .as_m31();
-                *row[102] = blake_2_b_round_output_limb_10_col102;
-                let blake_2_b_round_output_limb_11_col103 =
-                    blake_2_b_round_output_round_11_tmp_3530f_156.2 .0[5]
+                *row[162] = blake_2_b_round_output_limb_10_col162;
+                let blake_2_b_round_output_limb_11_col163 =
+                    blake_2_b_round_output_round_11_tmp_3530f_264.2 .0[2]
+                        .high()
                         .high()
                         .as_m31();
-                *row[103] = blake_2_b_round_output_limb_11_col103;
-                let blake_2_b_round_output_limb_12_col104 =
-                    blake_2_b_round_output_round_11_tmp_3530f_156.2 .0[6]
+                *row[163] = blake_2_b_round_output_limb_11_col163;
+                let blake_2_b_round_output_limb_12_col164 =
+                    blake_2_b_round_output_round_11_tmp_3530f_264.2 .0[3]
+                        .low()
                         .low()
                         .as_m31();
-                *row[104] = blake_2_b_round_output_limb_12_col104;
-                let blake_2_b_round_output_limb_13_col105 =
-                    blake_2_b_round_output_round_11_tmp_3530f_156.2 .0[6]
+                *row[164] = blake_2_b_round_output_limb_12_col164;
+                let blake_2_b_round_output_limb_13_col165 =
+                    blake_2_b_round_output_round_11_tmp_3530f_264.2 .0[3]
+                        .low()
                         .high()
                         .as_m31();
-                *row[105] = blake_2_b_round_output_limb_13_col105;
-                let blake_2_b_round_output_limb_14_col106 =
-                    blake_2_b_round_output_round_11_tmp_3530f_156.2 .0[7]
+                *row[165] = blake_2_b_round_output_limb_13_col165;
+                let blake_2_b_round_output_limb_14_col166 =
+                    blake_2_b_round_output_round_11_tmp_3530f_264.2 .0[3]
+                        .high()
                         .low()
                         .as_m31();
-                *row[106] = blake_2_b_round_output_limb_14_col106;
-                let blake_2_b_round_output_limb_15_col107 =
-                    blake_2_b_round_output_round_11_tmp_3530f_156.2 .0[7]
+                *row[166] = blake_2_b_round_output_limb_14_col166;
+                let blake_2_b_round_output_limb_15_col167 =
+                    blake_2_b_round_output_round_11_tmp_3530f_264.2 .0[3]
+                        .high()
                         .high()
                         .as_m31();
-                *row[107] = blake_2_b_round_output_limb_15_col107;
-                let blake_2_b_round_output_limb_16_col108 =
-                    blake_2_b_round_output_round_11_tmp_3530f_156.2 .0[8]
+                *row[167] = blake_2_b_round_output_limb_15_col167;
+                let blake_2_b_round_output_limb_16_col168 =
+                    blake_2_b_round_output_round_11_tmp_3530f_264.2 .0[4]
+                        .low()
                         .low()
                         .as_m31();
-                *row[108] = blake_2_b_round_output_limb_16_col108;
-                let blake_2_b_round_output_limb_17_col109 =
-                    blake_2_b_round_output_round_11_tmp_3530f_156.2 .0[8]
+                *row[168] = blake_2_b_round_output_limb_16_col168;
+                let blake_2_b_round_output_limb_17_col169 =
+                    blake_2_b_round_output_round_11_tmp_3530f_264.2 .0[4]
+                        .low()
                         .high()
                         .as_m31();
-                *row[109] = blake_2_b_round_output_limb_17_col109;
-                let blake_2_b_round_output_limb_18_col110 =
-                    blake_2_b_round_output_round_11_tmp_3530f_156.2 .0[9]
+                *row[169] = blake_2_b_round_output_limb_17_col169;
+                let blake_2_b_round_output_limb_18_col170 =
+                    blake_2_b_round_output_round_11_tmp_3530f_264.2 .0[4]
+                        .high()
                         .low()
                         .as_m31();
-                *row[110] = blake_2_b_round_output_limb_18_col110;
-                let blake_2_b_round_output_limb_19_col111 =
-                    blake_2_b_round_output_round_11_tmp_3530f_156.2 .0[9]
+                *row[170] = blake_2_b_round_output_limb_18_col170;
+                let blake_2_b_round_output_limb_19_col171 =
+                    blake_2_b_round_output_round_11_tmp_3530f_264.2 .0[4]
+                        .high()
                         .high()
                         .as_m31();
-                *row[111] = blake_2_b_round_output_limb_19_col111;
-                let blake_2_b_round_output_limb_20_col112 =
-                    blake_2_b_round_output_round_11_tmp_3530f_156.2 .0[10]
+                *row[171] = blake_2_b_round_output_limb_19_col171;
+                let blake_2_b_round_output_limb_20_col172 =
+                    blake_2_b_round_output_round_11_tmp_3530f_264.2 .0[5]
+                        .low()
                         .low()
                         .as_m31();
-                *row[112] = blake_2_b_round_output_limb_20_col112;
-                let blake_2_b_round_output_limb_21_col113 =
-                    blake_2_b_round_output_round_11_tmp_3530f_156.2 .0[10]
+                *row[172] = blake_2_b_round_output_limb_20_col172;
+                let blake_2_b_round_output_limb_21_col173 =
+                    blake_2_b_round_output_round_11_tmp_3530f_264.2 .0[5]
+                        .low()
                         .high()
                         .as_m31();
-                *row[113] = blake_2_b_round_output_limb_21_col113;
-                let blake_2_b_round_output_limb_22_col114 =
-                    blake_2_b_round_output_round_11_tmp_3530f_156.2 .0[11]
+                *row[173] = blake_2_b_round_output_limb_21_col173;
+                let blake_2_b_round_output_limb_22_col174 =
+                    blake_2_b_round_output_round_11_tmp_3530f_264.2 .0[5]
+                        .high()
                         .low()
                         .as_m31();
-                *row[114] = blake_2_b_round_output_limb_22_col114;
-                let blake_2_b_round_output_limb_23_col115 =
-                    blake_2_b_round_output_round_11_tmp_3530f_156.2 .0[11]
+                *row[174] = blake_2_b_round_output_limb_22_col174;
+                let blake_2_b_round_output_limb_23_col175 =
+                    blake_2_b_round_output_round_11_tmp_3530f_264.2 .0[5]
+                        .high()
                         .high()
                         .as_m31();
-                *row[115] = blake_2_b_round_output_limb_23_col115;
-                let blake_2_b_round_output_limb_24_col116 =
-                    blake_2_b_round_output_round_11_tmp_3530f_156.2 .0[12]
+                *row[175] = blake_2_b_round_output_limb_23_col175;
+                let blake_2_b_round_output_limb_24_col176 =
+                    blake_2_b_round_output_round_11_tmp_3530f_264.2 .0[6]
+                        .low()
                         .low()
                         .as_m31();
-                *row[116] = blake_2_b_round_output_limb_24_col116;
-                let blake_2_b_round_output_limb_25_col117 =
-                    blake_2_b_round_output_round_11_tmp_3530f_156.2 .0[12]
+                *row[176] = blake_2_b_round_output_limb_24_col176;
+                let blake_2_b_round_output_limb_25_col177 =
+                    blake_2_b_round_output_round_11_tmp_3530f_264.2 .0[6]
+                        .low()
                         .high()
                         .as_m31();
-                *row[117] = blake_2_b_round_output_limb_25_col117;
-                let blake_2_b_round_output_limb_26_col118 =
-                    blake_2_b_round_output_round_11_tmp_3530f_156.2 .0[13]
+                *row[177] = blake_2_b_round_output_limb_25_col177;
+                let blake_2_b_round_output_limb_26_col178 =
+                    blake_2_b_round_output_round_11_tmp_3530f_264.2 .0[6]
+                        .high()
                         .low()
                         .as_m31();
-                *row[118] = blake_2_b_round_output_limb_26_col118;
-                let blake_2_b_round_output_limb_27_col119 =
-                    blake_2_b_round_output_round_11_tmp_3530f_156.2 .0[13]
+                *row[178] = blake_2_b_round_output_limb_26_col178;
+                let blake_2_b_round_output_limb_27_col179 =
+                    blake_2_b_round_output_round_11_tmp_3530f_264.2 .0[6]
+                        .high()
                         .high()
                         .as_m31();
-                *row[119] = blake_2_b_round_output_limb_27_col119;
-                let blake_2_b_round_output_limb_28_col120 =
-                    blake_2_b_round_output_round_11_tmp_3530f_156.2 .0[14]
+                *row[179] = blake_2_b_round_output_limb_27_col179;
+                let blake_2_b_round_output_limb_28_col180 =
+                    blake_2_b_round_output_round_11_tmp_3530f_264.2 .0[7]
+                        .low()
                         .low()
                         .as_m31();
-                *row[120] = blake_2_b_round_output_limb_28_col120;
-                let blake_2_b_round_output_limb_29_col121 =
-                    blake_2_b_round_output_round_11_tmp_3530f_156.2 .0[14]
+                *row[180] = blake_2_b_round_output_limb_28_col180;
+                let blake_2_b_round_output_limb_29_col181 =
+                    blake_2_b_round_output_round_11_tmp_3530f_264.2 .0[7]
+                        .low()
                         .high()
                         .as_m31();
-                *row[121] = blake_2_b_round_output_limb_29_col121;
-                let blake_2_b_round_output_limb_30_col122 =
-                    blake_2_b_round_output_round_11_tmp_3530f_156.2 .0[15]
+                *row[181] = blake_2_b_round_output_limb_29_col181;
+                let blake_2_b_round_output_limb_30_col182 =
+                    blake_2_b_round_output_round_11_tmp_3530f_264.2 .0[7]
+                        .high()
                         .low()
                         .as_m31();
-                *row[122] = blake_2_b_round_output_limb_30_col122;
-                let blake_2_b_round_output_limb_31_col123 =
-                    blake_2_b_round_output_round_11_tmp_3530f_156.2 .0[15]
+                *row[182] = blake_2_b_round_output_limb_30_col182;
+                let blake_2_b_round_output_limb_31_col183 =
+                    blake_2_b_round_output_round_11_tmp_3530f_264.2 .0[7]
+                        .high()
                         .high()
                         .as_m31();
-                *row[123] = blake_2_b_round_output_limb_31_col123;
-                let blake_2_b_round_output_limb_32_col124 =
-                    blake_2_b_round_output_round_11_tmp_3530f_156.2 .1;
-                *row[124] = blake_2_b_round_output_limb_32_col124;
+                *row[183] = blake_2_b_round_output_limb_31_col183;
+                let blake_2_b_round_output_limb_32_col184 =
+                    blake_2_b_round_output_round_11_tmp_3530f_264.2 .0[8]
+                        .low()
+                        .low()
+                        .as_m31();
+                *row[184] = blake_2_b_round_output_limb_32_col184;
+                let blake_2_b_round_output_limb_33_col185 =
+                    blake_2_b_round_output_round_11_tmp_3530f_264.2 .0[8]
+                        .low()
+                        .high()
+                        .as_m31();
+                *row[185] = blake_2_b_round_output_limb_33_col185;
+                let blake_2_b_round_output_limb_34_col186 =
+                    blake_2_b_round_output_round_11_tmp_3530f_264.2 .0[8]
+                        .high()
+                        .low()
+                        .as_m31();
+                *row[186] = blake_2_b_round_output_limb_34_col186;
+                let blake_2_b_round_output_limb_35_col187 =
+                    blake_2_b_round_output_round_11_tmp_3530f_264.2 .0[8]
+                        .high()
+                        .high()
+                        .as_m31();
+                *row[187] = blake_2_b_round_output_limb_35_col187;
+                let blake_2_b_round_output_limb_36_col188 =
+                    blake_2_b_round_output_round_11_tmp_3530f_264.2 .0[9]
+                        .low()
+                        .low()
+                        .as_m31();
+                *row[188] = blake_2_b_round_output_limb_36_col188;
+                let blake_2_b_round_output_limb_37_col189 =
+                    blake_2_b_round_output_round_11_tmp_3530f_264.2 .0[9]
+                        .low()
+                        .high()
+                        .as_m31();
+                *row[189] = blake_2_b_round_output_limb_37_col189;
+                let blake_2_b_round_output_limb_38_col190 =
+                    blake_2_b_round_output_round_11_tmp_3530f_264.2 .0[9]
+                        .high()
+                        .low()
+                        .as_m31();
+                *row[190] = blake_2_b_round_output_limb_38_col190;
+                let blake_2_b_round_output_limb_39_col191 =
+                    blake_2_b_round_output_round_11_tmp_3530f_264.2 .0[9]
+                        .high()
+                        .high()
+                        .as_m31();
+                *row[191] = blake_2_b_round_output_limb_39_col191;
+                let blake_2_b_round_output_limb_40_col192 =
+                    blake_2_b_round_output_round_11_tmp_3530f_264.2 .0[10]
+                        .low()
+                        .low()
+                        .as_m31();
+                *row[192] = blake_2_b_round_output_limb_40_col192;
+                let blake_2_b_round_output_limb_41_col193 =
+                    blake_2_b_round_output_round_11_tmp_3530f_264.2 .0[10]
+                        .low()
+                        .high()
+                        .as_m31();
+                *row[193] = blake_2_b_round_output_limb_41_col193;
+                let blake_2_b_round_output_limb_42_col194 =
+                    blake_2_b_round_output_round_11_tmp_3530f_264.2 .0[10]
+                        .high()
+                        .low()
+                        .as_m31();
+                *row[194] = blake_2_b_round_output_limb_42_col194;
+                let blake_2_b_round_output_limb_43_col195 =
+                    blake_2_b_round_output_round_11_tmp_3530f_264.2 .0[10]
+                        .high()
+                        .high()
+                        .as_m31();
+                *row[195] = blake_2_b_round_output_limb_43_col195;
+                let blake_2_b_round_output_limb_44_col196 =
+                    blake_2_b_round_output_round_11_tmp_3530f_264.2 .0[11]
+                        .low()
+                        .low()
+                        .as_m31();
+                *row[196] = blake_2_b_round_output_limb_44_col196;
+                let blake_2_b_round_output_limb_45_col197 =
+                    blake_2_b_round_output_round_11_tmp_3530f_264.2 .0[11]
+                        .low()
+                        .high()
+                        .as_m31();
+                *row[197] = blake_2_b_round_output_limb_45_col197;
+                let blake_2_b_round_output_limb_46_col198 =
+                    blake_2_b_round_output_round_11_tmp_3530f_264.2 .0[11]
+                        .high()
+                        .low()
+                        .as_m31();
+                *row[198] = blake_2_b_round_output_limb_46_col198;
+                let blake_2_b_round_output_limb_47_col199 =
+                    blake_2_b_round_output_round_11_tmp_3530f_264.2 .0[11]
+                        .high()
+                        .high()
+                        .as_m31();
+                *row[199] = blake_2_b_round_output_limb_47_col199;
+                let blake_2_b_round_output_limb_48_col200 =
+                    blake_2_b_round_output_round_11_tmp_3530f_264.2 .0[12]
+                        .low()
+                        .low()
+                        .as_m31();
+                *row[200] = blake_2_b_round_output_limb_48_col200;
+                let blake_2_b_round_output_limb_49_col201 =
+                    blake_2_b_round_output_round_11_tmp_3530f_264.2 .0[12]
+                        .low()
+                        .high()
+                        .as_m31();
+                *row[201] = blake_2_b_round_output_limb_49_col201;
+                let blake_2_b_round_output_limb_50_col202 =
+                    blake_2_b_round_output_round_11_tmp_3530f_264.2 .0[12]
+                        .high()
+                        .low()
+                        .as_m31();
+                *row[202] = blake_2_b_round_output_limb_50_col202;
+                let blake_2_b_round_output_limb_51_col203 =
+                    blake_2_b_round_output_round_11_tmp_3530f_264.2 .0[12]
+                        .high()
+                        .high()
+                        .as_m31();
+                *row[203] = blake_2_b_round_output_limb_51_col203;
+                let blake_2_b_round_output_limb_52_col204 =
+                    blake_2_b_round_output_round_11_tmp_3530f_264.2 .0[13]
+                        .low()
+                        .low()
+                        .as_m31();
+                *row[204] = blake_2_b_round_output_limb_52_col204;
+                let blake_2_b_round_output_limb_53_col205 =
+                    blake_2_b_round_output_round_11_tmp_3530f_264.2 .0[13]
+                        .low()
+                        .high()
+                        .as_m31();
+                *row[205] = blake_2_b_round_output_limb_53_col205;
+                let blake_2_b_round_output_limb_54_col206 =
+                    blake_2_b_round_output_round_11_tmp_3530f_264.2 .0[13]
+                        .high()
+                        .low()
+                        .as_m31();
+                *row[206] = blake_2_b_round_output_limb_54_col206;
+                let blake_2_b_round_output_limb_55_col207 =
+                    blake_2_b_round_output_round_11_tmp_3530f_264.2 .0[13]
+                        .high()
+                        .high()
+                        .as_m31();
+                *row[207] = blake_2_b_round_output_limb_55_col207;
+                let blake_2_b_round_output_limb_56_col208 =
+                    blake_2_b_round_output_round_11_tmp_3530f_264.2 .0[14]
+                        .low()
+                        .low()
+                        .as_m31();
+                *row[208] = blake_2_b_round_output_limb_56_col208;
+                let blake_2_b_round_output_limb_57_col209 =
+                    blake_2_b_round_output_round_11_tmp_3530f_264.2 .0[14]
+                        .low()
+                        .high()
+                        .as_m31();
+                *row[209] = blake_2_b_round_output_limb_57_col209;
+                let blake_2_b_round_output_limb_58_col210 =
+                    blake_2_b_round_output_round_11_tmp_3530f_264.2 .0[14]
+                        .high()
+                        .low()
+                        .as_m31();
+                *row[210] = blake_2_b_round_output_limb_58_col210;
+                let blake_2_b_round_output_limb_59_col211 =
+                    blake_2_b_round_output_round_11_tmp_3530f_264.2 .0[14]
+                        .high()
+                        .high()
+                        .as_m31();
+                *row[211] = blake_2_b_round_output_limb_59_col211;
+                let blake_2_b_round_output_limb_60_col212 =
+                    blake_2_b_round_output_round_11_tmp_3530f_264.2 .0[15]
+                        .low()
+                        .low()
+                        .as_m31();
+                *row[212] = blake_2_b_round_output_limb_60_col212;
+                let blake_2_b_round_output_limb_61_col213 =
+                    blake_2_b_round_output_round_11_tmp_3530f_264.2 .0[15]
+                        .low()
+                        .high()
+                        .as_m31();
+                *row[213] = blake_2_b_round_output_limb_61_col213;
+                let blake_2_b_round_output_limb_62_col214 =
+                    blake_2_b_round_output_round_11_tmp_3530f_264.2 .0[15]
+                        .high()
+                        .low()
+                        .as_m31();
+                *row[214] = blake_2_b_round_output_limb_62_col214;
+                let blake_2_b_round_output_limb_63_col215 =
+                    blake_2_b_round_output_round_11_tmp_3530f_264.2 .0[15]
+                        .high()
+                        .high()
+                        .as_m31();
+                *row[215] = blake_2_b_round_output_limb_63_col215;
+                let blake_2_b_round_output_limb_64_col216 =
+                    blake_2_b_round_output_round_11_tmp_3530f_264.2 .1;
+                *row[216] = blake_2_b_round_output_limb_64_col216;
                 *lookup_data.blake_2_b_round_1 = [
                     seq,
                     M31_12,
-                    blake_2_b_round_output_limb_0_col92,
-                    blake_2_b_round_output_limb_1_col93,
-                    blake_2_b_round_output_limb_2_col94,
-                    blake_2_b_round_output_limb_3_col95,
-                    blake_2_b_round_output_limb_4_col96,
-                    blake_2_b_round_output_limb_5_col97,
-                    blake_2_b_round_output_limb_6_col98,
-                    blake_2_b_round_output_limb_7_col99,
-                    blake_2_b_round_output_limb_8_col100,
-                    blake_2_b_round_output_limb_9_col101,
-                    blake_2_b_round_output_limb_10_col102,
-                    blake_2_b_round_output_limb_11_col103,
-                    blake_2_b_round_output_limb_12_col104,
-                    blake_2_b_round_output_limb_13_col105,
-                    blake_2_b_round_output_limb_14_col106,
-                    blake_2_b_round_output_limb_15_col107,
-                    blake_2_b_round_output_limb_16_col108,
-                    blake_2_b_round_output_limb_17_col109,
-                    blake_2_b_round_output_limb_18_col110,
-                    blake_2_b_round_output_limb_19_col111,
-                    blake_2_b_round_output_limb_20_col112,
-                    blake_2_b_round_output_limb_21_col113,
-                    blake_2_b_round_output_limb_22_col114,
-                    blake_2_b_round_output_limb_23_col115,
-                    blake_2_b_round_output_limb_24_col116,
-                    blake_2_b_round_output_limb_25_col117,
-                    blake_2_b_round_output_limb_26_col118,
-                    blake_2_b_round_output_limb_27_col119,
-                    blake_2_b_round_output_limb_28_col120,
-                    blake_2_b_round_output_limb_29_col121,
-                    blake_2_b_round_output_limb_30_col122,
-                    blake_2_b_round_output_limb_31_col123,
-                    blake_2_b_round_output_limb_32_col124,
+                    blake_2_b_round_output_limb_0_col152,
+                    blake_2_b_round_output_limb_1_col153,
+                    blake_2_b_round_output_limb_2_col154,
+                    blake_2_b_round_output_limb_3_col155,
+                    blake_2_b_round_output_limb_4_col156,
+                    blake_2_b_round_output_limb_5_col157,
+                    blake_2_b_round_output_limb_6_col158,
+                    blake_2_b_round_output_limb_7_col159,
+                    blake_2_b_round_output_limb_8_col160,
+                    blake_2_b_round_output_limb_9_col161,
+                    blake_2_b_round_output_limb_10_col162,
+                    blake_2_b_round_output_limb_11_col163,
+                    blake_2_b_round_output_limb_12_col164,
+                    blake_2_b_round_output_limb_13_col165,
+                    blake_2_b_round_output_limb_14_col166,
+                    blake_2_b_round_output_limb_15_col167,
+                    blake_2_b_round_output_limb_16_col168,
+                    blake_2_b_round_output_limb_17_col169,
+                    blake_2_b_round_output_limb_18_col170,
+                    blake_2_b_round_output_limb_19_col171,
+                    blake_2_b_round_output_limb_20_col172,
+                    blake_2_b_round_output_limb_21_col173,
+                    blake_2_b_round_output_limb_22_col174,
+                    blake_2_b_round_output_limb_23_col175,
+                    blake_2_b_round_output_limb_24_col176,
+                    blake_2_b_round_output_limb_25_col177,
+                    blake_2_b_round_output_limb_26_col178,
+                    blake_2_b_round_output_limb_27_col179,
+                    blake_2_b_round_output_limb_28_col180,
+                    blake_2_b_round_output_limb_29_col181,
+                    blake_2_b_round_output_limb_30_col182,
+                    blake_2_b_round_output_limb_31_col183,
+                    blake_2_b_round_output_limb_32_col184,
+                    blake_2_b_round_output_limb_33_col185,
+                    blake_2_b_round_output_limb_34_col186,
+                    blake_2_b_round_output_limb_35_col187,
+                    blake_2_b_round_output_limb_36_col188,
+                    blake_2_b_round_output_limb_37_col189,
+                    blake_2_b_round_output_limb_38_col190,
+                    blake_2_b_round_output_limb_39_col191,
+                    blake_2_b_round_output_limb_40_col192,
+                    blake_2_b_round_output_limb_41_col193,
+                    blake_2_b_round_output_limb_42_col194,
+                    blake_2_b_round_output_limb_43_col195,
+                    blake_2_b_round_output_limb_44_col196,
+                    blake_2_b_round_output_limb_45_col197,
+                    blake_2_b_round_output_limb_46_col198,
+                    blake_2_b_round_output_limb_47_col199,
+                    blake_2_b_round_output_limb_48_col200,
+                    blake_2_b_round_output_limb_49_col201,
+                    blake_2_b_round_output_limb_50_col202,
+                    blake_2_b_round_output_limb_51_col203,
+                    blake_2_b_round_output_limb_52_col204,
+                    blake_2_b_round_output_limb_53_col205,
+                    blake_2_b_round_output_limb_54_col206,
+                    blake_2_b_round_output_limb_55_col207,
+                    blake_2_b_round_output_limb_56_col208,
+                    blake_2_b_round_output_limb_57_col209,
+                    blake_2_b_round_output_limb_58_col210,
+                    blake_2_b_round_output_limb_59_col211,
+                    blake_2_b_round_output_limb_60_col212,
+                    blake_2_b_round_output_limb_61_col213,
+                    blake_2_b_round_output_limb_62_col214,
+                    blake_2_b_round_output_limb_63_col215,
+                    blake_2_b_round_output_limb_64_col216,
                 ];
 
                 // Create Blake 2 B Output.
 
-                *sub_component_inputs.triple_xor_32[0] = [
-                    blake_2_b_round_output_round_11_tmp_3530f_156.2 .0[0],
-                    blake_2_b_round_output_round_11_tmp_3530f_156.2 .0[8],
-                    create_blake_2_b_round_input_output_tmp_3530f_143[0],
+                *sub_component_inputs.triple_xor_64[0] = [
+                    blake_2_b_round_output_round_11_tmp_3530f_264.2 .0[0],
+                    blake_2_b_round_output_round_11_tmp_3530f_264.2 .0[8],
+                    create_blake_2_b_round_input_output_tmp_3530f_251[0],
                 ];
-                let triple_xor_32_output_tmp_3530f_157 = PackedTripleXor32::deduce_output([
-                    blake_2_b_round_output_round_11_tmp_3530f_156.2 .0[0],
-                    blake_2_b_round_output_round_11_tmp_3530f_156.2 .0[8],
-                    create_blake_2_b_round_input_output_tmp_3530f_143[0],
+                let triple_xor_64_output_tmp_3530f_265 = PackedTripleXor64::deduce_output([
+                    blake_2_b_round_output_round_11_tmp_3530f_264.2 .0[0],
+                    blake_2_b_round_output_round_11_tmp_3530f_264.2 .0[8],
+                    create_blake_2_b_round_input_output_tmp_3530f_251[0],
                 ]);
-                let triple_xor_32_output_limb_0_col125 =
-                    triple_xor_32_output_tmp_3530f_157.low().as_m31();
-                *row[125] = triple_xor_32_output_limb_0_col125;
-                let triple_xor_32_output_limb_1_col126 =
-                    triple_xor_32_output_tmp_3530f_157.high().as_m31();
-                *row[126] = triple_xor_32_output_limb_1_col126;
-                *lookup_data.triple_xor_32_0 = [
-                    blake_2_b_round_output_limb_0_col92,
-                    blake_2_b_round_output_limb_1_col93,
-                    blake_2_b_round_output_limb_16_col108,
-                    blake_2_b_round_output_limb_17_col109,
-                    low_16_bits_col38,
-                    high_16_bits_col39,
-                    triple_xor_32_output_limb_0_col125,
-                    triple_xor_32_output_limb_1_col126,
+                let triple_xor_64_output_limb_0_col217 =
+                    triple_xor_64_output_tmp_3530f_265.low().low().as_m31();
+                *row[217] = triple_xor_64_output_limb_0_col217;
+                let triple_xor_64_output_limb_1_col218 =
+                    triple_xor_64_output_tmp_3530f_265.low().high().as_m31();
+                *row[218] = triple_xor_64_output_limb_1_col218;
+                let triple_xor_64_output_limb_2_col219 =
+                    triple_xor_64_output_tmp_3530f_265.high().low().as_m31();
+                *row[219] = triple_xor_64_output_limb_2_col219;
+                let triple_xor_64_output_limb_3_col220 =
+                    triple_xor_64_output_tmp_3530f_265.high().high().as_m31();
+                *row[220] = triple_xor_64_output_limb_3_col220;
+                *lookup_data.triple_xor_64_0 = [
+                    blake_2_b_round_output_limb_0_col152,
+                    blake_2_b_round_output_limb_1_col153,
+                    blake_2_b_round_output_limb_2_col154,
+                    blake_2_b_round_output_limb_3_col155,
+                    blake_2_b_round_output_limb_32_col184,
+                    blake_2_b_round_output_limb_33_col185,
+                    blake_2_b_round_output_limb_34_col186,
+                    blake_2_b_round_output_limb_35_col187,
+                    u16_0_col44,
+                    u16_1_col45,
+                    u16_2_col46,
+                    u16_3_col47,
+                    triple_xor_64_output_limb_0_col217,
+                    triple_xor_64_output_limb_1_col218,
+                    triple_xor_64_output_limb_2_col219,
+                    triple_xor_64_output_limb_3_col220,
                 ];
-                *sub_component_inputs.triple_xor_32[1] = [
-                    blake_2_b_round_output_round_11_tmp_3530f_156.2 .0[1],
-                    blake_2_b_round_output_round_11_tmp_3530f_156.2 .0[9],
-                    create_blake_2_b_round_input_output_tmp_3530f_143[1],
+                *sub_component_inputs.triple_xor_64[1] = [
+                    blake_2_b_round_output_round_11_tmp_3530f_264.2 .0[1],
+                    blake_2_b_round_output_round_11_tmp_3530f_264.2 .0[9],
+                    create_blake_2_b_round_input_output_tmp_3530f_251[1],
                 ];
-                let triple_xor_32_output_tmp_3530f_158 = PackedTripleXor32::deduce_output([
-                    blake_2_b_round_output_round_11_tmp_3530f_156.2 .0[1],
-                    blake_2_b_round_output_round_11_tmp_3530f_156.2 .0[9],
-                    create_blake_2_b_round_input_output_tmp_3530f_143[1],
+                let triple_xor_64_output_tmp_3530f_266 = PackedTripleXor64::deduce_output([
+                    blake_2_b_round_output_round_11_tmp_3530f_264.2 .0[1],
+                    blake_2_b_round_output_round_11_tmp_3530f_264.2 .0[9],
+                    create_blake_2_b_round_input_output_tmp_3530f_251[1],
                 ]);
-                let triple_xor_32_output_limb_0_col127 =
-                    triple_xor_32_output_tmp_3530f_158.low().as_m31();
-                *row[127] = triple_xor_32_output_limb_0_col127;
-                let triple_xor_32_output_limb_1_col128 =
-                    triple_xor_32_output_tmp_3530f_158.high().as_m31();
-                *row[128] = triple_xor_32_output_limb_1_col128;
-                *lookup_data.triple_xor_32_1 = [
-                    blake_2_b_round_output_limb_2_col94,
-                    blake_2_b_round_output_limb_3_col95,
-                    blake_2_b_round_output_limb_18_col110,
-                    blake_2_b_round_output_limb_19_col111,
-                    low_16_bits_col44,
-                    high_16_bits_col45,
-                    triple_xor_32_output_limb_0_col127,
-                    triple_xor_32_output_limb_1_col128,
+                let triple_xor_64_output_limb_0_col221 =
+                    triple_xor_64_output_tmp_3530f_266.low().low().as_m31();
+                *row[221] = triple_xor_64_output_limb_0_col221;
+                let triple_xor_64_output_limb_1_col222 =
+                    triple_xor_64_output_tmp_3530f_266.low().high().as_m31();
+                *row[222] = triple_xor_64_output_limb_1_col222;
+                let triple_xor_64_output_limb_2_col223 =
+                    triple_xor_64_output_tmp_3530f_266.high().low().as_m31();
+                *row[223] = triple_xor_64_output_limb_2_col223;
+                let triple_xor_64_output_limb_3_col224 =
+                    triple_xor_64_output_tmp_3530f_266.high().high().as_m31();
+                *row[224] = triple_xor_64_output_limb_3_col224;
+                *lookup_data.triple_xor_64_1 = [
+                    blake_2_b_round_output_limb_4_col156,
+                    blake_2_b_round_output_limb_5_col157,
+                    blake_2_b_round_output_limb_6_col158,
+                    blake_2_b_round_output_limb_7_col159,
+                    blake_2_b_round_output_limb_36_col188,
+                    blake_2_b_round_output_limb_37_col189,
+                    blake_2_b_round_output_limb_38_col190,
+                    blake_2_b_round_output_limb_39_col191,
+                    u16_0_col56,
+                    u16_1_col57,
+                    u16_2_col58,
+                    u16_3_col59,
+                    triple_xor_64_output_limb_0_col221,
+                    triple_xor_64_output_limb_1_col222,
+                    triple_xor_64_output_limb_2_col223,
+                    triple_xor_64_output_limb_3_col224,
                 ];
-                *sub_component_inputs.triple_xor_32[2] = [
-                    blake_2_b_round_output_round_11_tmp_3530f_156.2 .0[2],
-                    blake_2_b_round_output_round_11_tmp_3530f_156.2 .0[10],
-                    create_blake_2_b_round_input_output_tmp_3530f_143[2],
+                *sub_component_inputs.triple_xor_64[2] = [
+                    blake_2_b_round_output_round_11_tmp_3530f_264.2 .0[2],
+                    blake_2_b_round_output_round_11_tmp_3530f_264.2 .0[10],
+                    create_blake_2_b_round_input_output_tmp_3530f_251[2],
                 ];
-                let triple_xor_32_output_tmp_3530f_159 = PackedTripleXor32::deduce_output([
-                    blake_2_b_round_output_round_11_tmp_3530f_156.2 .0[2],
-                    blake_2_b_round_output_round_11_tmp_3530f_156.2 .0[10],
-                    create_blake_2_b_round_input_output_tmp_3530f_143[2],
+                let triple_xor_64_output_tmp_3530f_267 = PackedTripleXor64::deduce_output([
+                    blake_2_b_round_output_round_11_tmp_3530f_264.2 .0[2],
+                    blake_2_b_round_output_round_11_tmp_3530f_264.2 .0[10],
+                    create_blake_2_b_round_input_output_tmp_3530f_251[2],
                 ]);
-                let triple_xor_32_output_limb_0_col129 =
-                    triple_xor_32_output_tmp_3530f_159.low().as_m31();
-                *row[129] = triple_xor_32_output_limb_0_col129;
-                let triple_xor_32_output_limb_1_col130 =
-                    triple_xor_32_output_tmp_3530f_159.high().as_m31();
-                *row[130] = triple_xor_32_output_limb_1_col130;
-                *lookup_data.triple_xor_32_2 = [
-                    blake_2_b_round_output_limb_4_col96,
-                    blake_2_b_round_output_limb_5_col97,
-                    blake_2_b_round_output_limb_20_col112,
-                    blake_2_b_round_output_limb_21_col113,
-                    low_16_bits_col50,
-                    high_16_bits_col51,
-                    triple_xor_32_output_limb_0_col129,
-                    triple_xor_32_output_limb_1_col130,
+                let triple_xor_64_output_limb_0_col225 =
+                    triple_xor_64_output_tmp_3530f_267.low().low().as_m31();
+                *row[225] = triple_xor_64_output_limb_0_col225;
+                let triple_xor_64_output_limb_1_col226 =
+                    triple_xor_64_output_tmp_3530f_267.low().high().as_m31();
+                *row[226] = triple_xor_64_output_limb_1_col226;
+                let triple_xor_64_output_limb_2_col227 =
+                    triple_xor_64_output_tmp_3530f_267.high().low().as_m31();
+                *row[227] = triple_xor_64_output_limb_2_col227;
+                let triple_xor_64_output_limb_3_col228 =
+                    triple_xor_64_output_tmp_3530f_267.high().high().as_m31();
+                *row[228] = triple_xor_64_output_limb_3_col228;
+                *lookup_data.triple_xor_64_2 = [
+                    blake_2_b_round_output_limb_8_col160,
+                    blake_2_b_round_output_limb_9_col161,
+                    blake_2_b_round_output_limb_10_col162,
+                    blake_2_b_round_output_limb_11_col163,
+                    blake_2_b_round_output_limb_40_col192,
+                    blake_2_b_round_output_limb_41_col193,
+                    blake_2_b_round_output_limb_42_col194,
+                    blake_2_b_round_output_limb_43_col195,
+                    u16_0_col68,
+                    u16_1_col69,
+                    u16_2_col70,
+                    u16_3_col71,
+                    triple_xor_64_output_limb_0_col225,
+                    triple_xor_64_output_limb_1_col226,
+                    triple_xor_64_output_limb_2_col227,
+                    triple_xor_64_output_limb_3_col228,
                 ];
-                *sub_component_inputs.triple_xor_32[3] = [
-                    blake_2_b_round_output_round_11_tmp_3530f_156.2 .0[3],
-                    blake_2_b_round_output_round_11_tmp_3530f_156.2 .0[11],
-                    create_blake_2_b_round_input_output_tmp_3530f_143[3],
+                *sub_component_inputs.triple_xor_64[3] = [
+                    blake_2_b_round_output_round_11_tmp_3530f_264.2 .0[3],
+                    blake_2_b_round_output_round_11_tmp_3530f_264.2 .0[11],
+                    create_blake_2_b_round_input_output_tmp_3530f_251[3],
                 ];
-                let triple_xor_32_output_tmp_3530f_160 = PackedTripleXor32::deduce_output([
-                    blake_2_b_round_output_round_11_tmp_3530f_156.2 .0[3],
-                    blake_2_b_round_output_round_11_tmp_3530f_156.2 .0[11],
-                    create_blake_2_b_round_input_output_tmp_3530f_143[3],
+                let triple_xor_64_output_tmp_3530f_268 = PackedTripleXor64::deduce_output([
+                    blake_2_b_round_output_round_11_tmp_3530f_264.2 .0[3],
+                    blake_2_b_round_output_round_11_tmp_3530f_264.2 .0[11],
+                    create_blake_2_b_round_input_output_tmp_3530f_251[3],
                 ]);
-                let triple_xor_32_output_limb_0_col131 =
-                    triple_xor_32_output_tmp_3530f_160.low().as_m31();
-                *row[131] = triple_xor_32_output_limb_0_col131;
-                let triple_xor_32_output_limb_1_col132 =
-                    triple_xor_32_output_tmp_3530f_160.high().as_m31();
-                *row[132] = triple_xor_32_output_limb_1_col132;
-                *lookup_data.triple_xor_32_3 = [
-                    blake_2_b_round_output_limb_6_col98,
-                    blake_2_b_round_output_limb_7_col99,
-                    blake_2_b_round_output_limb_22_col114,
-                    blake_2_b_round_output_limb_23_col115,
-                    low_16_bits_col56,
-                    high_16_bits_col57,
-                    triple_xor_32_output_limb_0_col131,
-                    triple_xor_32_output_limb_1_col132,
+                let triple_xor_64_output_limb_0_col229 =
+                    triple_xor_64_output_tmp_3530f_268.low().low().as_m31();
+                *row[229] = triple_xor_64_output_limb_0_col229;
+                let triple_xor_64_output_limb_1_col230 =
+                    triple_xor_64_output_tmp_3530f_268.low().high().as_m31();
+                *row[230] = triple_xor_64_output_limb_1_col230;
+                let triple_xor_64_output_limb_2_col231 =
+                    triple_xor_64_output_tmp_3530f_268.high().low().as_m31();
+                *row[231] = triple_xor_64_output_limb_2_col231;
+                let triple_xor_64_output_limb_3_col232 =
+                    triple_xor_64_output_tmp_3530f_268.high().high().as_m31();
+                *row[232] = triple_xor_64_output_limb_3_col232;
+                *lookup_data.triple_xor_64_3 = [
+                    blake_2_b_round_output_limb_12_col164,
+                    blake_2_b_round_output_limb_13_col165,
+                    blake_2_b_round_output_limb_14_col166,
+                    blake_2_b_round_output_limb_15_col167,
+                    blake_2_b_round_output_limb_44_col196,
+                    blake_2_b_round_output_limb_45_col197,
+                    blake_2_b_round_output_limb_46_col198,
+                    blake_2_b_round_output_limb_47_col199,
+                    u16_0_col80,
+                    u16_1_col81,
+                    u16_2_col82,
+                    u16_3_col83,
+                    triple_xor_64_output_limb_0_col229,
+                    triple_xor_64_output_limb_1_col230,
+                    triple_xor_64_output_limb_2_col231,
+                    triple_xor_64_output_limb_3_col232,
                 ];
-                *sub_component_inputs.triple_xor_32[4] = [
-                    blake_2_b_round_output_round_11_tmp_3530f_156.2 .0[4],
-                    blake_2_b_round_output_round_11_tmp_3530f_156.2 .0[12],
-                    create_blake_2_b_round_input_output_tmp_3530f_143[4],
+                *sub_component_inputs.triple_xor_64[4] = [
+                    blake_2_b_round_output_round_11_tmp_3530f_264.2 .0[4],
+                    blake_2_b_round_output_round_11_tmp_3530f_264.2 .0[12],
+                    create_blake_2_b_round_input_output_tmp_3530f_251[4],
                 ];
-                let triple_xor_32_output_tmp_3530f_161 = PackedTripleXor32::deduce_output([
-                    blake_2_b_round_output_round_11_tmp_3530f_156.2 .0[4],
-                    blake_2_b_round_output_round_11_tmp_3530f_156.2 .0[12],
-                    create_blake_2_b_round_input_output_tmp_3530f_143[4],
+                let triple_xor_64_output_tmp_3530f_269 = PackedTripleXor64::deduce_output([
+                    blake_2_b_round_output_round_11_tmp_3530f_264.2 .0[4],
+                    blake_2_b_round_output_round_11_tmp_3530f_264.2 .0[12],
+                    create_blake_2_b_round_input_output_tmp_3530f_251[4],
                 ]);
-                let triple_xor_32_output_limb_0_col133 =
-                    triple_xor_32_output_tmp_3530f_161.low().as_m31();
-                *row[133] = triple_xor_32_output_limb_0_col133;
-                let triple_xor_32_output_limb_1_col134 =
-                    triple_xor_32_output_tmp_3530f_161.high().as_m31();
-                *row[134] = triple_xor_32_output_limb_1_col134;
-                *lookup_data.triple_xor_32_4 = [
-                    blake_2_b_round_output_limb_8_col100,
-                    blake_2_b_round_output_limb_9_col101,
-                    blake_2_b_round_output_limb_24_col116,
-                    blake_2_b_round_output_limb_25_col117,
-                    low_16_bits_col62,
-                    high_16_bits_col63,
-                    triple_xor_32_output_limb_0_col133,
-                    triple_xor_32_output_limb_1_col134,
+                let triple_xor_64_output_limb_0_col233 =
+                    triple_xor_64_output_tmp_3530f_269.low().low().as_m31();
+                *row[233] = triple_xor_64_output_limb_0_col233;
+                let triple_xor_64_output_limb_1_col234 =
+                    triple_xor_64_output_tmp_3530f_269.low().high().as_m31();
+                *row[234] = triple_xor_64_output_limb_1_col234;
+                let triple_xor_64_output_limb_2_col235 =
+                    triple_xor_64_output_tmp_3530f_269.high().low().as_m31();
+                *row[235] = triple_xor_64_output_limb_2_col235;
+                let triple_xor_64_output_limb_3_col236 =
+                    triple_xor_64_output_tmp_3530f_269.high().high().as_m31();
+                *row[236] = triple_xor_64_output_limb_3_col236;
+                *lookup_data.triple_xor_64_4 = [
+                    blake_2_b_round_output_limb_16_col168,
+                    blake_2_b_round_output_limb_17_col169,
+                    blake_2_b_round_output_limb_18_col170,
+                    blake_2_b_round_output_limb_19_col171,
+                    blake_2_b_round_output_limb_48_col200,
+                    blake_2_b_round_output_limb_49_col201,
+                    blake_2_b_round_output_limb_50_col202,
+                    blake_2_b_round_output_limb_51_col203,
+                    u16_0_col92,
+                    u16_1_col93,
+                    u16_2_col94,
+                    u16_3_col95,
+                    triple_xor_64_output_limb_0_col233,
+                    triple_xor_64_output_limb_1_col234,
+                    triple_xor_64_output_limb_2_col235,
+                    triple_xor_64_output_limb_3_col236,
                 ];
-                *sub_component_inputs.triple_xor_32[5] = [
-                    blake_2_b_round_output_round_11_tmp_3530f_156.2 .0[5],
-                    blake_2_b_round_output_round_11_tmp_3530f_156.2 .0[13],
-                    create_blake_2_b_round_input_output_tmp_3530f_143[5],
+                *sub_component_inputs.triple_xor_64[5] = [
+                    blake_2_b_round_output_round_11_tmp_3530f_264.2 .0[5],
+                    blake_2_b_round_output_round_11_tmp_3530f_264.2 .0[13],
+                    create_blake_2_b_round_input_output_tmp_3530f_251[5],
                 ];
-                let triple_xor_32_output_tmp_3530f_162 = PackedTripleXor32::deduce_output([
-                    blake_2_b_round_output_round_11_tmp_3530f_156.2 .0[5],
-                    blake_2_b_round_output_round_11_tmp_3530f_156.2 .0[13],
-                    create_blake_2_b_round_input_output_tmp_3530f_143[5],
+                let triple_xor_64_output_tmp_3530f_270 = PackedTripleXor64::deduce_output([
+                    blake_2_b_round_output_round_11_tmp_3530f_264.2 .0[5],
+                    blake_2_b_round_output_round_11_tmp_3530f_264.2 .0[13],
+                    create_blake_2_b_round_input_output_tmp_3530f_251[5],
                 ]);
-                let triple_xor_32_output_limb_0_col135 =
-                    triple_xor_32_output_tmp_3530f_162.low().as_m31();
-                *row[135] = triple_xor_32_output_limb_0_col135;
-                let triple_xor_32_output_limb_1_col136 =
-                    triple_xor_32_output_tmp_3530f_162.high().as_m31();
-                *row[136] = triple_xor_32_output_limb_1_col136;
-                *lookup_data.triple_xor_32_5 = [
-                    blake_2_b_round_output_limb_10_col102,
-                    blake_2_b_round_output_limb_11_col103,
-                    blake_2_b_round_output_limb_26_col118,
-                    blake_2_b_round_output_limb_27_col119,
-                    low_16_bits_col68,
-                    high_16_bits_col69,
-                    triple_xor_32_output_limb_0_col135,
-                    triple_xor_32_output_limb_1_col136,
+                let triple_xor_64_output_limb_0_col237 =
+                    triple_xor_64_output_tmp_3530f_270.low().low().as_m31();
+                *row[237] = triple_xor_64_output_limb_0_col237;
+                let triple_xor_64_output_limb_1_col238 =
+                    triple_xor_64_output_tmp_3530f_270.low().high().as_m31();
+                *row[238] = triple_xor_64_output_limb_1_col238;
+                let triple_xor_64_output_limb_2_col239 =
+                    triple_xor_64_output_tmp_3530f_270.high().low().as_m31();
+                *row[239] = triple_xor_64_output_limb_2_col239;
+                let triple_xor_64_output_limb_3_col240 =
+                    triple_xor_64_output_tmp_3530f_270.high().high().as_m31();
+                *row[240] = triple_xor_64_output_limb_3_col240;
+                *lookup_data.triple_xor_64_5 = [
+                    blake_2_b_round_output_limb_20_col172,
+                    blake_2_b_round_output_limb_21_col173,
+                    blake_2_b_round_output_limb_22_col174,
+                    blake_2_b_round_output_limb_23_col175,
+                    blake_2_b_round_output_limb_52_col204,
+                    blake_2_b_round_output_limb_53_col205,
+                    blake_2_b_round_output_limb_54_col206,
+                    blake_2_b_round_output_limb_55_col207,
+                    u16_0_col104,
+                    u16_1_col105,
+                    u16_2_col106,
+                    u16_3_col107,
+                    triple_xor_64_output_limb_0_col237,
+                    triple_xor_64_output_limb_1_col238,
+                    triple_xor_64_output_limb_2_col239,
+                    triple_xor_64_output_limb_3_col240,
                 ];
-                *sub_component_inputs.triple_xor_32[6] = [
-                    blake_2_b_round_output_round_11_tmp_3530f_156.2 .0[6],
-                    blake_2_b_round_output_round_11_tmp_3530f_156.2 .0[14],
-                    create_blake_2_b_round_input_output_tmp_3530f_143[6],
+                *sub_component_inputs.triple_xor_64[6] = [
+                    blake_2_b_round_output_round_11_tmp_3530f_264.2 .0[6],
+                    blake_2_b_round_output_round_11_tmp_3530f_264.2 .0[14],
+                    create_blake_2_b_round_input_output_tmp_3530f_251[6],
                 ];
-                let triple_xor_32_output_tmp_3530f_163 = PackedTripleXor32::deduce_output([
-                    blake_2_b_round_output_round_11_tmp_3530f_156.2 .0[6],
-                    blake_2_b_round_output_round_11_tmp_3530f_156.2 .0[14],
-                    create_blake_2_b_round_input_output_tmp_3530f_143[6],
+                let triple_xor_64_output_tmp_3530f_271 = PackedTripleXor64::deduce_output([
+                    blake_2_b_round_output_round_11_tmp_3530f_264.2 .0[6],
+                    blake_2_b_round_output_round_11_tmp_3530f_264.2 .0[14],
+                    create_blake_2_b_round_input_output_tmp_3530f_251[6],
                 ]);
-                let triple_xor_32_output_limb_0_col137 =
-                    triple_xor_32_output_tmp_3530f_163.low().as_m31();
-                *row[137] = triple_xor_32_output_limb_0_col137;
-                let triple_xor_32_output_limb_1_col138 =
-                    triple_xor_32_output_tmp_3530f_163.high().as_m31();
-                *row[138] = triple_xor_32_output_limb_1_col138;
-                *lookup_data.triple_xor_32_6 = [
-                    blake_2_b_round_output_limb_12_col104,
-                    blake_2_b_round_output_limb_13_col105,
-                    blake_2_b_round_output_limb_28_col120,
-                    blake_2_b_round_output_limb_29_col121,
-                    low_16_bits_col74,
-                    high_16_bits_col75,
-                    triple_xor_32_output_limb_0_col137,
-                    triple_xor_32_output_limb_1_col138,
+                let triple_xor_64_output_limb_0_col241 =
+                    triple_xor_64_output_tmp_3530f_271.low().low().as_m31();
+                *row[241] = triple_xor_64_output_limb_0_col241;
+                let triple_xor_64_output_limb_1_col242 =
+                    triple_xor_64_output_tmp_3530f_271.low().high().as_m31();
+                *row[242] = triple_xor_64_output_limb_1_col242;
+                let triple_xor_64_output_limb_2_col243 =
+                    triple_xor_64_output_tmp_3530f_271.high().low().as_m31();
+                *row[243] = triple_xor_64_output_limb_2_col243;
+                let triple_xor_64_output_limb_3_col244 =
+                    triple_xor_64_output_tmp_3530f_271.high().high().as_m31();
+                *row[244] = triple_xor_64_output_limb_3_col244;
+                *lookup_data.triple_xor_64_6 = [
+                    blake_2_b_round_output_limb_24_col176,
+                    blake_2_b_round_output_limb_25_col177,
+                    blake_2_b_round_output_limb_26_col178,
+                    blake_2_b_round_output_limb_27_col179,
+                    blake_2_b_round_output_limb_56_col208,
+                    blake_2_b_round_output_limb_57_col209,
+                    blake_2_b_round_output_limb_58_col210,
+                    blake_2_b_round_output_limb_59_col211,
+                    u16_0_col116,
+                    u16_1_col117,
+                    u16_2_col118,
+                    u16_3_col119,
+                    triple_xor_64_output_limb_0_col241,
+                    triple_xor_64_output_limb_1_col242,
+                    triple_xor_64_output_limb_2_col243,
+                    triple_xor_64_output_limb_3_col244,
                 ];
-                *sub_component_inputs.triple_xor_32[7] = [
-                    blake_2_b_round_output_round_11_tmp_3530f_156.2 .0[7],
-                    blake_2_b_round_output_round_11_tmp_3530f_156.2 .0[15],
-                    create_blake_2_b_round_input_output_tmp_3530f_143[7],
+                *sub_component_inputs.triple_xor_64[7] = [
+                    blake_2_b_round_output_round_11_tmp_3530f_264.2 .0[7],
+                    blake_2_b_round_output_round_11_tmp_3530f_264.2 .0[15],
+                    create_blake_2_b_round_input_output_tmp_3530f_251[7],
                 ];
-                let triple_xor_32_output_tmp_3530f_164 = PackedTripleXor32::deduce_output([
-                    blake_2_b_round_output_round_11_tmp_3530f_156.2 .0[7],
-                    blake_2_b_round_output_round_11_tmp_3530f_156.2 .0[15],
-                    create_blake_2_b_round_input_output_tmp_3530f_143[7],
+                let triple_xor_64_output_tmp_3530f_272 = PackedTripleXor64::deduce_output([
+                    blake_2_b_round_output_round_11_tmp_3530f_264.2 .0[7],
+                    blake_2_b_round_output_round_11_tmp_3530f_264.2 .0[15],
+                    create_blake_2_b_round_input_output_tmp_3530f_251[7],
                 ]);
-                let triple_xor_32_output_limb_0_col139 =
-                    triple_xor_32_output_tmp_3530f_164.low().as_m31();
-                *row[139] = triple_xor_32_output_limb_0_col139;
-                let triple_xor_32_output_limb_1_col140 =
-                    triple_xor_32_output_tmp_3530f_164.high().as_m31();
-                *row[140] = triple_xor_32_output_limb_1_col140;
-                *lookup_data.triple_xor_32_7 = [
-                    blake_2_b_round_output_limb_14_col106,
-                    blake_2_b_round_output_limb_15_col107,
-                    blake_2_b_round_output_limb_30_col122,
-                    blake_2_b_round_output_limb_31_col123,
-                    low_16_bits_col80,
-                    high_16_bits_col81,
-                    triple_xor_32_output_limb_0_col139,
-                    triple_xor_32_output_limb_1_col140,
+                let triple_xor_64_output_limb_0_col245 =
+                    triple_xor_64_output_tmp_3530f_272.low().low().as_m31();
+                *row[245] = triple_xor_64_output_limb_0_col245;
+                let triple_xor_64_output_limb_1_col246 =
+                    triple_xor_64_output_tmp_3530f_272.low().high().as_m31();
+                *row[246] = triple_xor_64_output_limb_1_col246;
+                let triple_xor_64_output_limb_2_col247 =
+                    triple_xor_64_output_tmp_3530f_272.high().low().as_m31();
+                *row[247] = triple_xor_64_output_limb_2_col247;
+                let triple_xor_64_output_limb_3_col248 =
+                    triple_xor_64_output_tmp_3530f_272.high().high().as_m31();
+                *row[248] = triple_xor_64_output_limb_3_col248;
+                *lookup_data.triple_xor_64_7 = [
+                    blake_2_b_round_output_limb_28_col180,
+                    blake_2_b_round_output_limb_29_col181,
+                    blake_2_b_round_output_limb_30_col182,
+                    blake_2_b_round_output_limb_31_col183,
+                    blake_2_b_round_output_limb_60_col212,
+                    blake_2_b_round_output_limb_61_col213,
+                    blake_2_b_round_output_limb_62_col214,
+                    blake_2_b_round_output_limb_63_col215,
+                    u16_0_col128,
+                    u16_1_col129,
+                    u16_2_col130,
+                    u16_3_col131,
+                    triple_xor_64_output_limb_0_col245,
+                    triple_xor_64_output_limb_1_col246,
+                    triple_xor_64_output_limb_2_col247,
+                    triple_xor_64_output_limb_3_col248,
                 ];
-                let create_blake_2_b_output_output_tmp_3530f_165 = [
-                    triple_xor_32_output_tmp_3530f_157,
-                    triple_xor_32_output_tmp_3530f_158,
-                    triple_xor_32_output_tmp_3530f_159,
-                    triple_xor_32_output_tmp_3530f_160,
-                    triple_xor_32_output_tmp_3530f_161,
-                    triple_xor_32_output_tmp_3530f_162,
-                    triple_xor_32_output_tmp_3530f_163,
-                    triple_xor_32_output_tmp_3530f_164,
+                let create_blake_2_b_output_output_tmp_3530f_273 = [
+                    triple_xor_64_output_tmp_3530f_265,
+                    triple_xor_64_output_tmp_3530f_266,
+                    triple_xor_64_output_tmp_3530f_267,
+                    triple_xor_64_output_tmp_3530f_268,
+                    triple_xor_64_output_tmp_3530f_269,
+                    triple_xor_64_output_tmp_3530f_270,
+                    triple_xor_64_output_tmp_3530f_271,
+                    triple_xor_64_output_tmp_3530f_272,
                 ];
 
-                // Verify U 32.
+                // Verify U 64.
 
-                let low_7_ms_bits_tmp_3530f_166 =
-                    ((create_blake_2_b_output_output_tmp_3530f_165[0].low()) >> (UInt16_9));
-                let low_7_ms_bits_col141 = low_7_ms_bits_tmp_3530f_166.as_m31();
-                *row[141] = low_7_ms_bits_col141;
-                let high_14_ms_bits_tmp_3530f_167 =
-                    ((create_blake_2_b_output_output_tmp_3530f_165[0].high()) >> (UInt16_2));
-                let high_14_ms_bits_col142 = high_14_ms_bits_tmp_3530f_167.as_m31();
-                *row[142] = high_14_ms_bits_col142;
-                let high_2_ls_bits_tmp_3530f_168 =
-                    ((triple_xor_32_output_limb_1_col126) - ((high_14_ms_bits_col142) * (M31_4)));
-                let high_5_ms_bits_tmp_3530f_169 = ((high_14_ms_bits_tmp_3530f_167) >> (UInt16_9));
-                let high_5_ms_bits_col143 = high_5_ms_bits_tmp_3530f_169.as_m31();
-                *row[143] = high_5_ms_bits_col143;
+                let u16_0_7_ms_tmp_3530f_274 =
+                    ((create_blake_2_b_output_output_tmp_3530f_273[0].low().low()) >> (UInt16_9));
+                let u16_0_7_ms_col249 = u16_0_7_ms_tmp_3530f_274.as_m31();
+                *row[249] = u16_0_7_ms_col249;
+                let u16_1_14_ms_tmp_3530f_275 =
+                    ((create_blake_2_b_output_output_tmp_3530f_273[0].low().high()) >> (UInt16_2));
+                let u16_1_14_ms_col250 = u16_1_14_ms_tmp_3530f_275.as_m31();
+                *row[250] = u16_1_14_ms_col250;
+                let u16_1_2_ls_tmp_3530f_276 =
+                    ((triple_xor_64_output_limb_1_col218) - ((u16_1_14_ms_col250) * (M31_4)));
+                let u16_1_5_ms_tmp_3530f_277 = ((u16_1_14_ms_tmp_3530f_275) >> (UInt16_9));
+                let u16_1_5_ms_col251 = u16_1_5_ms_tmp_3530f_277.as_m31();
+                *row[251] = u16_1_5_ms_col251;
+                let u16_2_12_ms_tmp_3530f_278 =
+                    ((create_blake_2_b_output_output_tmp_3530f_273[0].high().low()) >> (UInt16_4));
+                let u16_2_12_ms_col252 = u16_2_12_ms_tmp_3530f_278.as_m31();
+                *row[252] = u16_2_12_ms_col252;
+                let u16_2_4_ls_tmp_3530f_279 =
+                    ((triple_xor_64_output_limb_2_col219) - ((u16_2_12_ms_col252) * (M31_16)));
+                let u16_2_3_ms_tmp_3530f_280 = ((u16_2_12_ms_tmp_3530f_278) >> (UInt16_9));
+                let u16_2_3_ms_col253 = u16_2_3_ms_tmp_3530f_280.as_m31();
+                *row[253] = u16_2_3_ms_col253;
+                let u16_3_10_ms_tmp_3530f_281 = ((create_blake_2_b_output_output_tmp_3530f_273[0]
+                    .high()
+                    .high())
+                    >> (UInt16_6));
+                let u16_3_10_ms_col254 = u16_3_10_ms_tmp_3530f_281.as_m31();
+                *row[254] = u16_3_10_ms_col254;
+                let u16_3_6_ls_tmp_3530f_282 =
+                    ((triple_xor_64_output_limb_3_col220) - ((u16_3_10_ms_col254) * (M31_64)));
+                let u16_3_1_ms_tmp_3530f_283 = ((u16_3_10_ms_tmp_3530f_281) >> (UInt16_9));
+                let u16_3_1_ms_col255 = u16_3_1_ms_tmp_3530f_283.as_m31();
+                *row[255] = u16_3_1_ms_col255;
                 *sub_component_inputs.range_check_7_2_5[9] = [
-                    low_7_ms_bits_col141,
-                    high_2_ls_bits_tmp_3530f_168,
-                    high_5_ms_bits_col143,
+                    u16_0_7_ms_col249,
+                    u16_1_2_ls_tmp_3530f_276,
+                    u16_1_5_ms_col251,
                 ];
                 *lookup_data.range_check_7_2_5_9 = [
-                    low_7_ms_bits_col141,
-                    high_2_ls_bits_tmp_3530f_168,
-                    high_5_ms_bits_col143,
+                    u16_0_7_ms_col249,
+                    u16_1_2_ls_tmp_3530f_276,
+                    u16_1_5_ms_col251,
                 ];
+                *sub_component_inputs.range_check_4_3[9] =
+                    [u16_2_4_ls_tmp_3530f_279, u16_2_3_ms_col253];
+                *lookup_data.range_check_4_3_9 = [u16_2_4_ls_tmp_3530f_279, u16_2_3_ms_col253];
+                *sub_component_inputs.range_check_6[9] = [u16_3_6_ls_tmp_3530f_282];
+                *lookup_data.range_check_6_9 = [u16_3_6_ls_tmp_3530f_282];
 
                 // Mem Verify.
 
                 // Read Id.
 
-                let memory_address_to_id_value_tmp_3530f_170 = memory_address_to_id_state
-                    .deduce_output(decode_blake_2_b_opcode_output_tmp_3530f_42.0[2]);
-                let new_state_0_id_col144 = memory_address_to_id_value_tmp_3530f_170;
-                *row[144] = new_state_0_id_col144;
+                let memory_address_to_id_value_tmp_3530f_284 = memory_address_to_id_state
+                    .deduce_output(decode_blake_2_b_opcode_output_tmp_3530f_52.0[2]);
+                let new_state_0_id_col256 = memory_address_to_id_value_tmp_3530f_284;
+                *row[256] = new_state_0_id_col256;
                 *sub_component_inputs.memory_address_to_id[12] =
-                    decode_blake_2_b_opcode_output_tmp_3530f_42.0[2];
+                    decode_blake_2_b_opcode_output_tmp_3530f_52.0[2];
                 *lookup_data.memory_address_to_id_12 = [
-                    decode_blake_2_b_opcode_output_tmp_3530f_42.0[2],
-                    new_state_0_id_col144,
+                    decode_blake_2_b_opcode_output_tmp_3530f_52.0[2],
+                    new_state_0_id_col256,
                 ];
 
-                *sub_component_inputs.memory_id_to_big[12] = new_state_0_id_col144;
+                *sub_component_inputs.memory_id_to_big[12] = new_state_0_id_col256;
                 *lookup_data.memory_id_to_big_12 = [
-                    new_state_0_id_col144,
-                    ((triple_xor_32_output_limb_0_col125) - ((low_7_ms_bits_col141) * (M31_512))),
-                    ((low_7_ms_bits_col141) + ((high_2_ls_bits_tmp_3530f_168) * (M31_128))),
-                    ((high_14_ms_bits_col142) - ((high_5_ms_bits_col143) * (M31_512))),
-                    high_5_ms_bits_col143,
-                    M31_0,
-                    M31_0,
-                    M31_0,
-                    M31_0,
+                    new_state_0_id_col256,
+                    ((triple_xor_64_output_limb_0_col217) - ((u16_0_7_ms_col249) * (M31_512))),
+                    ((u16_0_7_ms_col249) + ((u16_1_2_ls_tmp_3530f_276) * (M31_128))),
+                    ((u16_1_14_ms_col250) - ((u16_1_5_ms_col251) * (M31_512))),
+                    ((u16_1_5_ms_col251) + ((u16_2_4_ls_tmp_3530f_279) * (M31_32))),
+                    ((u16_2_12_ms_col252) - ((u16_2_3_ms_col253) * (M31_512))),
+                    ((u16_2_3_ms_col253) + ((u16_3_6_ls_tmp_3530f_282) * (M31_8))),
+                    ((u16_3_10_ms_col254) - ((u16_3_1_ms_col255) * (M31_512))),
+                    u16_3_1_ms_col255,
                     M31_0,
                     M31_0,
                     M31_0,
@@ -2859,58 +3794,83 @@ fn write_trace_simd(
                     M31_0,
                 ];
 
-                // Verify U 32.
+                // Verify U 64.
 
-                let low_7_ms_bits_tmp_3530f_172 =
-                    ((create_blake_2_b_output_output_tmp_3530f_165[1].low()) >> (UInt16_9));
-                let low_7_ms_bits_col145 = low_7_ms_bits_tmp_3530f_172.as_m31();
-                *row[145] = low_7_ms_bits_col145;
-                let high_14_ms_bits_tmp_3530f_173 =
-                    ((create_blake_2_b_output_output_tmp_3530f_165[1].high()) >> (UInt16_2));
-                let high_14_ms_bits_col146 = high_14_ms_bits_tmp_3530f_173.as_m31();
-                *row[146] = high_14_ms_bits_col146;
-                let high_2_ls_bits_tmp_3530f_174 =
-                    ((triple_xor_32_output_limb_1_col128) - ((high_14_ms_bits_col146) * (M31_4)));
-                let high_5_ms_bits_tmp_3530f_175 = ((high_14_ms_bits_tmp_3530f_173) >> (UInt16_9));
-                let high_5_ms_bits_col147 = high_5_ms_bits_tmp_3530f_175.as_m31();
-                *row[147] = high_5_ms_bits_col147;
+                let u16_0_7_ms_tmp_3530f_286 =
+                    ((create_blake_2_b_output_output_tmp_3530f_273[1].low().low()) >> (UInt16_9));
+                let u16_0_7_ms_col257 = u16_0_7_ms_tmp_3530f_286.as_m31();
+                *row[257] = u16_0_7_ms_col257;
+                let u16_1_14_ms_tmp_3530f_287 =
+                    ((create_blake_2_b_output_output_tmp_3530f_273[1].low().high()) >> (UInt16_2));
+                let u16_1_14_ms_col258 = u16_1_14_ms_tmp_3530f_287.as_m31();
+                *row[258] = u16_1_14_ms_col258;
+                let u16_1_2_ls_tmp_3530f_288 =
+                    ((triple_xor_64_output_limb_1_col222) - ((u16_1_14_ms_col258) * (M31_4)));
+                let u16_1_5_ms_tmp_3530f_289 = ((u16_1_14_ms_tmp_3530f_287) >> (UInt16_9));
+                let u16_1_5_ms_col259 = u16_1_5_ms_tmp_3530f_289.as_m31();
+                *row[259] = u16_1_5_ms_col259;
+                let u16_2_12_ms_tmp_3530f_290 =
+                    ((create_blake_2_b_output_output_tmp_3530f_273[1].high().low()) >> (UInt16_4));
+                let u16_2_12_ms_col260 = u16_2_12_ms_tmp_3530f_290.as_m31();
+                *row[260] = u16_2_12_ms_col260;
+                let u16_2_4_ls_tmp_3530f_291 =
+                    ((triple_xor_64_output_limb_2_col223) - ((u16_2_12_ms_col260) * (M31_16)));
+                let u16_2_3_ms_tmp_3530f_292 = ((u16_2_12_ms_tmp_3530f_290) >> (UInt16_9));
+                let u16_2_3_ms_col261 = u16_2_3_ms_tmp_3530f_292.as_m31();
+                *row[261] = u16_2_3_ms_col261;
+                let u16_3_10_ms_tmp_3530f_293 = ((create_blake_2_b_output_output_tmp_3530f_273[1]
+                    .high()
+                    .high())
+                    >> (UInt16_6));
+                let u16_3_10_ms_col262 = u16_3_10_ms_tmp_3530f_293.as_m31();
+                *row[262] = u16_3_10_ms_col262;
+                let u16_3_6_ls_tmp_3530f_294 =
+                    ((triple_xor_64_output_limb_3_col224) - ((u16_3_10_ms_col262) * (M31_64)));
+                let u16_3_1_ms_tmp_3530f_295 = ((u16_3_10_ms_tmp_3530f_293) >> (UInt16_9));
+                let u16_3_1_ms_col263 = u16_3_1_ms_tmp_3530f_295.as_m31();
+                *row[263] = u16_3_1_ms_col263;
                 *sub_component_inputs.range_check_7_2_5[10] = [
-                    low_7_ms_bits_col145,
-                    high_2_ls_bits_tmp_3530f_174,
-                    high_5_ms_bits_col147,
+                    u16_0_7_ms_col257,
+                    u16_1_2_ls_tmp_3530f_288,
+                    u16_1_5_ms_col259,
                 ];
                 *lookup_data.range_check_7_2_5_10 = [
-                    low_7_ms_bits_col145,
-                    high_2_ls_bits_tmp_3530f_174,
-                    high_5_ms_bits_col147,
+                    u16_0_7_ms_col257,
+                    u16_1_2_ls_tmp_3530f_288,
+                    u16_1_5_ms_col259,
                 ];
+                *sub_component_inputs.range_check_4_3[10] =
+                    [u16_2_4_ls_tmp_3530f_291, u16_2_3_ms_col261];
+                *lookup_data.range_check_4_3_10 = [u16_2_4_ls_tmp_3530f_291, u16_2_3_ms_col261];
+                *sub_component_inputs.range_check_6[10] = [u16_3_6_ls_tmp_3530f_294];
+                *lookup_data.range_check_6_10 = [u16_3_6_ls_tmp_3530f_294];
 
                 // Mem Verify.
 
                 // Read Id.
 
-                let memory_address_to_id_value_tmp_3530f_176 = memory_address_to_id_state
-                    .deduce_output(((decode_blake_2_b_opcode_output_tmp_3530f_42.0[2]) + (M31_1)));
-                let new_state_1_id_col148 = memory_address_to_id_value_tmp_3530f_176;
-                *row[148] = new_state_1_id_col148;
+                let memory_address_to_id_value_tmp_3530f_296 = memory_address_to_id_state
+                    .deduce_output(((decode_blake_2_b_opcode_output_tmp_3530f_52.0[2]) + (M31_1)));
+                let new_state_1_id_col264 = memory_address_to_id_value_tmp_3530f_296;
+                *row[264] = new_state_1_id_col264;
                 *sub_component_inputs.memory_address_to_id[13] =
-                    ((decode_blake_2_b_opcode_output_tmp_3530f_42.0[2]) + (M31_1));
+                    ((decode_blake_2_b_opcode_output_tmp_3530f_52.0[2]) + (M31_1));
                 *lookup_data.memory_address_to_id_13 = [
-                    ((decode_blake_2_b_opcode_output_tmp_3530f_42.0[2]) + (M31_1)),
-                    new_state_1_id_col148,
+                    ((decode_blake_2_b_opcode_output_tmp_3530f_52.0[2]) + (M31_1)),
+                    new_state_1_id_col264,
                 ];
 
-                *sub_component_inputs.memory_id_to_big[13] = new_state_1_id_col148;
+                *sub_component_inputs.memory_id_to_big[13] = new_state_1_id_col264;
                 *lookup_data.memory_id_to_big_13 = [
-                    new_state_1_id_col148,
-                    ((triple_xor_32_output_limb_0_col127) - ((low_7_ms_bits_col145) * (M31_512))),
-                    ((low_7_ms_bits_col145) + ((high_2_ls_bits_tmp_3530f_174) * (M31_128))),
-                    ((high_14_ms_bits_col146) - ((high_5_ms_bits_col147) * (M31_512))),
-                    high_5_ms_bits_col147,
-                    M31_0,
-                    M31_0,
-                    M31_0,
-                    M31_0,
+                    new_state_1_id_col264,
+                    ((triple_xor_64_output_limb_0_col221) - ((u16_0_7_ms_col257) * (M31_512))),
+                    ((u16_0_7_ms_col257) + ((u16_1_2_ls_tmp_3530f_288) * (M31_128))),
+                    ((u16_1_14_ms_col258) - ((u16_1_5_ms_col259) * (M31_512))),
+                    ((u16_1_5_ms_col259) + ((u16_2_4_ls_tmp_3530f_291) * (M31_32))),
+                    ((u16_2_12_ms_col260) - ((u16_2_3_ms_col261) * (M31_512))),
+                    ((u16_2_3_ms_col261) + ((u16_3_6_ls_tmp_3530f_294) * (M31_8))),
+                    ((u16_3_10_ms_col262) - ((u16_3_1_ms_col263) * (M31_512))),
+                    u16_3_1_ms_col263,
                     M31_0,
                     M31_0,
                     M31_0,
@@ -2933,58 +3893,83 @@ fn write_trace_simd(
                     M31_0,
                 ];
 
-                // Verify U 32.
+                // Verify U 64.
 
-                let low_7_ms_bits_tmp_3530f_178 =
-                    ((create_blake_2_b_output_output_tmp_3530f_165[2].low()) >> (UInt16_9));
-                let low_7_ms_bits_col149 = low_7_ms_bits_tmp_3530f_178.as_m31();
-                *row[149] = low_7_ms_bits_col149;
-                let high_14_ms_bits_tmp_3530f_179 =
-                    ((create_blake_2_b_output_output_tmp_3530f_165[2].high()) >> (UInt16_2));
-                let high_14_ms_bits_col150 = high_14_ms_bits_tmp_3530f_179.as_m31();
-                *row[150] = high_14_ms_bits_col150;
-                let high_2_ls_bits_tmp_3530f_180 =
-                    ((triple_xor_32_output_limb_1_col130) - ((high_14_ms_bits_col150) * (M31_4)));
-                let high_5_ms_bits_tmp_3530f_181 = ((high_14_ms_bits_tmp_3530f_179) >> (UInt16_9));
-                let high_5_ms_bits_col151 = high_5_ms_bits_tmp_3530f_181.as_m31();
-                *row[151] = high_5_ms_bits_col151;
+                let u16_0_7_ms_tmp_3530f_298 =
+                    ((create_blake_2_b_output_output_tmp_3530f_273[2].low().low()) >> (UInt16_9));
+                let u16_0_7_ms_col265 = u16_0_7_ms_tmp_3530f_298.as_m31();
+                *row[265] = u16_0_7_ms_col265;
+                let u16_1_14_ms_tmp_3530f_299 =
+                    ((create_blake_2_b_output_output_tmp_3530f_273[2].low().high()) >> (UInt16_2));
+                let u16_1_14_ms_col266 = u16_1_14_ms_tmp_3530f_299.as_m31();
+                *row[266] = u16_1_14_ms_col266;
+                let u16_1_2_ls_tmp_3530f_300 =
+                    ((triple_xor_64_output_limb_1_col226) - ((u16_1_14_ms_col266) * (M31_4)));
+                let u16_1_5_ms_tmp_3530f_301 = ((u16_1_14_ms_tmp_3530f_299) >> (UInt16_9));
+                let u16_1_5_ms_col267 = u16_1_5_ms_tmp_3530f_301.as_m31();
+                *row[267] = u16_1_5_ms_col267;
+                let u16_2_12_ms_tmp_3530f_302 =
+                    ((create_blake_2_b_output_output_tmp_3530f_273[2].high().low()) >> (UInt16_4));
+                let u16_2_12_ms_col268 = u16_2_12_ms_tmp_3530f_302.as_m31();
+                *row[268] = u16_2_12_ms_col268;
+                let u16_2_4_ls_tmp_3530f_303 =
+                    ((triple_xor_64_output_limb_2_col227) - ((u16_2_12_ms_col268) * (M31_16)));
+                let u16_2_3_ms_tmp_3530f_304 = ((u16_2_12_ms_tmp_3530f_302) >> (UInt16_9));
+                let u16_2_3_ms_col269 = u16_2_3_ms_tmp_3530f_304.as_m31();
+                *row[269] = u16_2_3_ms_col269;
+                let u16_3_10_ms_tmp_3530f_305 = ((create_blake_2_b_output_output_tmp_3530f_273[2]
+                    .high()
+                    .high())
+                    >> (UInt16_6));
+                let u16_3_10_ms_col270 = u16_3_10_ms_tmp_3530f_305.as_m31();
+                *row[270] = u16_3_10_ms_col270;
+                let u16_3_6_ls_tmp_3530f_306 =
+                    ((triple_xor_64_output_limb_3_col228) - ((u16_3_10_ms_col270) * (M31_64)));
+                let u16_3_1_ms_tmp_3530f_307 = ((u16_3_10_ms_tmp_3530f_305) >> (UInt16_9));
+                let u16_3_1_ms_col271 = u16_3_1_ms_tmp_3530f_307.as_m31();
+                *row[271] = u16_3_1_ms_col271;
                 *sub_component_inputs.range_check_7_2_5[11] = [
-                    low_7_ms_bits_col149,
-                    high_2_ls_bits_tmp_3530f_180,
-                    high_5_ms_bits_col151,
+                    u16_0_7_ms_col265,
+                    u16_1_2_ls_tmp_3530f_300,
+                    u16_1_5_ms_col267,
                 ];
                 *lookup_data.range_check_7_2_5_11 = [
-                    low_7_ms_bits_col149,
-                    high_2_ls_bits_tmp_3530f_180,
-                    high_5_ms_bits_col151,
+                    u16_0_7_ms_col265,
+                    u16_1_2_ls_tmp_3530f_300,
+                    u16_1_5_ms_col267,
                 ];
+                *sub_component_inputs.range_check_4_3[11] =
+                    [u16_2_4_ls_tmp_3530f_303, u16_2_3_ms_col269];
+                *lookup_data.range_check_4_3_11 = [u16_2_4_ls_tmp_3530f_303, u16_2_3_ms_col269];
+                *sub_component_inputs.range_check_6[11] = [u16_3_6_ls_tmp_3530f_306];
+                *lookup_data.range_check_6_11 = [u16_3_6_ls_tmp_3530f_306];
 
                 // Mem Verify.
 
                 // Read Id.
 
-                let memory_address_to_id_value_tmp_3530f_182 = memory_address_to_id_state
-                    .deduce_output(((decode_blake_2_b_opcode_output_tmp_3530f_42.0[2]) + (M31_2)));
-                let new_state_2_id_col152 = memory_address_to_id_value_tmp_3530f_182;
-                *row[152] = new_state_2_id_col152;
+                let memory_address_to_id_value_tmp_3530f_308 = memory_address_to_id_state
+                    .deduce_output(((decode_blake_2_b_opcode_output_tmp_3530f_52.0[2]) + (M31_2)));
+                let new_state_2_id_col272 = memory_address_to_id_value_tmp_3530f_308;
+                *row[272] = new_state_2_id_col272;
                 *sub_component_inputs.memory_address_to_id[14] =
-                    ((decode_blake_2_b_opcode_output_tmp_3530f_42.0[2]) + (M31_2));
+                    ((decode_blake_2_b_opcode_output_tmp_3530f_52.0[2]) + (M31_2));
                 *lookup_data.memory_address_to_id_14 = [
-                    ((decode_blake_2_b_opcode_output_tmp_3530f_42.0[2]) + (M31_2)),
-                    new_state_2_id_col152,
+                    ((decode_blake_2_b_opcode_output_tmp_3530f_52.0[2]) + (M31_2)),
+                    new_state_2_id_col272,
                 ];
 
-                *sub_component_inputs.memory_id_to_big[14] = new_state_2_id_col152;
+                *sub_component_inputs.memory_id_to_big[14] = new_state_2_id_col272;
                 *lookup_data.memory_id_to_big_14 = [
-                    new_state_2_id_col152,
-                    ((triple_xor_32_output_limb_0_col129) - ((low_7_ms_bits_col149) * (M31_512))),
-                    ((low_7_ms_bits_col149) + ((high_2_ls_bits_tmp_3530f_180) * (M31_128))),
-                    ((high_14_ms_bits_col150) - ((high_5_ms_bits_col151) * (M31_512))),
-                    high_5_ms_bits_col151,
-                    M31_0,
-                    M31_0,
-                    M31_0,
-                    M31_0,
+                    new_state_2_id_col272,
+                    ((triple_xor_64_output_limb_0_col225) - ((u16_0_7_ms_col265) * (M31_512))),
+                    ((u16_0_7_ms_col265) + ((u16_1_2_ls_tmp_3530f_300) * (M31_128))),
+                    ((u16_1_14_ms_col266) - ((u16_1_5_ms_col267) * (M31_512))),
+                    ((u16_1_5_ms_col267) + ((u16_2_4_ls_tmp_3530f_303) * (M31_32))),
+                    ((u16_2_12_ms_col268) - ((u16_2_3_ms_col269) * (M31_512))),
+                    ((u16_2_3_ms_col269) + ((u16_3_6_ls_tmp_3530f_306) * (M31_8))),
+                    ((u16_3_10_ms_col270) - ((u16_3_1_ms_col271) * (M31_512))),
+                    u16_3_1_ms_col271,
                     M31_0,
                     M31_0,
                     M31_0,
@@ -3007,58 +3992,83 @@ fn write_trace_simd(
                     M31_0,
                 ];
 
-                // Verify U 32.
+                // Verify U 64.
 
-                let low_7_ms_bits_tmp_3530f_184 =
-                    ((create_blake_2_b_output_output_tmp_3530f_165[3].low()) >> (UInt16_9));
-                let low_7_ms_bits_col153 = low_7_ms_bits_tmp_3530f_184.as_m31();
-                *row[153] = low_7_ms_bits_col153;
-                let high_14_ms_bits_tmp_3530f_185 =
-                    ((create_blake_2_b_output_output_tmp_3530f_165[3].high()) >> (UInt16_2));
-                let high_14_ms_bits_col154 = high_14_ms_bits_tmp_3530f_185.as_m31();
-                *row[154] = high_14_ms_bits_col154;
-                let high_2_ls_bits_tmp_3530f_186 =
-                    ((triple_xor_32_output_limb_1_col132) - ((high_14_ms_bits_col154) * (M31_4)));
-                let high_5_ms_bits_tmp_3530f_187 = ((high_14_ms_bits_tmp_3530f_185) >> (UInt16_9));
-                let high_5_ms_bits_col155 = high_5_ms_bits_tmp_3530f_187.as_m31();
-                *row[155] = high_5_ms_bits_col155;
+                let u16_0_7_ms_tmp_3530f_310 =
+                    ((create_blake_2_b_output_output_tmp_3530f_273[3].low().low()) >> (UInt16_9));
+                let u16_0_7_ms_col273 = u16_0_7_ms_tmp_3530f_310.as_m31();
+                *row[273] = u16_0_7_ms_col273;
+                let u16_1_14_ms_tmp_3530f_311 =
+                    ((create_blake_2_b_output_output_tmp_3530f_273[3].low().high()) >> (UInt16_2));
+                let u16_1_14_ms_col274 = u16_1_14_ms_tmp_3530f_311.as_m31();
+                *row[274] = u16_1_14_ms_col274;
+                let u16_1_2_ls_tmp_3530f_312 =
+                    ((triple_xor_64_output_limb_1_col230) - ((u16_1_14_ms_col274) * (M31_4)));
+                let u16_1_5_ms_tmp_3530f_313 = ((u16_1_14_ms_tmp_3530f_311) >> (UInt16_9));
+                let u16_1_5_ms_col275 = u16_1_5_ms_tmp_3530f_313.as_m31();
+                *row[275] = u16_1_5_ms_col275;
+                let u16_2_12_ms_tmp_3530f_314 =
+                    ((create_blake_2_b_output_output_tmp_3530f_273[3].high().low()) >> (UInt16_4));
+                let u16_2_12_ms_col276 = u16_2_12_ms_tmp_3530f_314.as_m31();
+                *row[276] = u16_2_12_ms_col276;
+                let u16_2_4_ls_tmp_3530f_315 =
+                    ((triple_xor_64_output_limb_2_col231) - ((u16_2_12_ms_col276) * (M31_16)));
+                let u16_2_3_ms_tmp_3530f_316 = ((u16_2_12_ms_tmp_3530f_314) >> (UInt16_9));
+                let u16_2_3_ms_col277 = u16_2_3_ms_tmp_3530f_316.as_m31();
+                *row[277] = u16_2_3_ms_col277;
+                let u16_3_10_ms_tmp_3530f_317 = ((create_blake_2_b_output_output_tmp_3530f_273[3]
+                    .high()
+                    .high())
+                    >> (UInt16_6));
+                let u16_3_10_ms_col278 = u16_3_10_ms_tmp_3530f_317.as_m31();
+                *row[278] = u16_3_10_ms_col278;
+                let u16_3_6_ls_tmp_3530f_318 =
+                    ((triple_xor_64_output_limb_3_col232) - ((u16_3_10_ms_col278) * (M31_64)));
+                let u16_3_1_ms_tmp_3530f_319 = ((u16_3_10_ms_tmp_3530f_317) >> (UInt16_9));
+                let u16_3_1_ms_col279 = u16_3_1_ms_tmp_3530f_319.as_m31();
+                *row[279] = u16_3_1_ms_col279;
                 *sub_component_inputs.range_check_7_2_5[12] = [
-                    low_7_ms_bits_col153,
-                    high_2_ls_bits_tmp_3530f_186,
-                    high_5_ms_bits_col155,
+                    u16_0_7_ms_col273,
+                    u16_1_2_ls_tmp_3530f_312,
+                    u16_1_5_ms_col275,
                 ];
                 *lookup_data.range_check_7_2_5_12 = [
-                    low_7_ms_bits_col153,
-                    high_2_ls_bits_tmp_3530f_186,
-                    high_5_ms_bits_col155,
+                    u16_0_7_ms_col273,
+                    u16_1_2_ls_tmp_3530f_312,
+                    u16_1_5_ms_col275,
                 ];
+                *sub_component_inputs.range_check_4_3[12] =
+                    [u16_2_4_ls_tmp_3530f_315, u16_2_3_ms_col277];
+                *lookup_data.range_check_4_3_12 = [u16_2_4_ls_tmp_3530f_315, u16_2_3_ms_col277];
+                *sub_component_inputs.range_check_6[12] = [u16_3_6_ls_tmp_3530f_318];
+                *lookup_data.range_check_6_12 = [u16_3_6_ls_tmp_3530f_318];
 
                 // Mem Verify.
 
                 // Read Id.
 
-                let memory_address_to_id_value_tmp_3530f_188 = memory_address_to_id_state
-                    .deduce_output(((decode_blake_2_b_opcode_output_tmp_3530f_42.0[2]) + (M31_3)));
-                let new_state_3_id_col156 = memory_address_to_id_value_tmp_3530f_188;
-                *row[156] = new_state_3_id_col156;
+                let memory_address_to_id_value_tmp_3530f_320 = memory_address_to_id_state
+                    .deduce_output(((decode_blake_2_b_opcode_output_tmp_3530f_52.0[2]) + (M31_3)));
+                let new_state_3_id_col280 = memory_address_to_id_value_tmp_3530f_320;
+                *row[280] = new_state_3_id_col280;
                 *sub_component_inputs.memory_address_to_id[15] =
-                    ((decode_blake_2_b_opcode_output_tmp_3530f_42.0[2]) + (M31_3));
+                    ((decode_blake_2_b_opcode_output_tmp_3530f_52.0[2]) + (M31_3));
                 *lookup_data.memory_address_to_id_15 = [
-                    ((decode_blake_2_b_opcode_output_tmp_3530f_42.0[2]) + (M31_3)),
-                    new_state_3_id_col156,
+                    ((decode_blake_2_b_opcode_output_tmp_3530f_52.0[2]) + (M31_3)),
+                    new_state_3_id_col280,
                 ];
 
-                *sub_component_inputs.memory_id_to_big[15] = new_state_3_id_col156;
+                *sub_component_inputs.memory_id_to_big[15] = new_state_3_id_col280;
                 *lookup_data.memory_id_to_big_15 = [
-                    new_state_3_id_col156,
-                    ((triple_xor_32_output_limb_0_col131) - ((low_7_ms_bits_col153) * (M31_512))),
-                    ((low_7_ms_bits_col153) + ((high_2_ls_bits_tmp_3530f_186) * (M31_128))),
-                    ((high_14_ms_bits_col154) - ((high_5_ms_bits_col155) * (M31_512))),
-                    high_5_ms_bits_col155,
-                    M31_0,
-                    M31_0,
-                    M31_0,
-                    M31_0,
+                    new_state_3_id_col280,
+                    ((triple_xor_64_output_limb_0_col229) - ((u16_0_7_ms_col273) * (M31_512))),
+                    ((u16_0_7_ms_col273) + ((u16_1_2_ls_tmp_3530f_312) * (M31_128))),
+                    ((u16_1_14_ms_col274) - ((u16_1_5_ms_col275) * (M31_512))),
+                    ((u16_1_5_ms_col275) + ((u16_2_4_ls_tmp_3530f_315) * (M31_32))),
+                    ((u16_2_12_ms_col276) - ((u16_2_3_ms_col277) * (M31_512))),
+                    ((u16_2_3_ms_col277) + ((u16_3_6_ls_tmp_3530f_318) * (M31_8))),
+                    ((u16_3_10_ms_col278) - ((u16_3_1_ms_col279) * (M31_512))),
+                    u16_3_1_ms_col279,
                     M31_0,
                     M31_0,
                     M31_0,
@@ -3081,58 +4091,83 @@ fn write_trace_simd(
                     M31_0,
                 ];
 
-                // Verify U 32.
+                // Verify U 64.
 
-                let low_7_ms_bits_tmp_3530f_190 =
-                    ((create_blake_2_b_output_output_tmp_3530f_165[4].low()) >> (UInt16_9));
-                let low_7_ms_bits_col157 = low_7_ms_bits_tmp_3530f_190.as_m31();
-                *row[157] = low_7_ms_bits_col157;
-                let high_14_ms_bits_tmp_3530f_191 =
-                    ((create_blake_2_b_output_output_tmp_3530f_165[4].high()) >> (UInt16_2));
-                let high_14_ms_bits_col158 = high_14_ms_bits_tmp_3530f_191.as_m31();
-                *row[158] = high_14_ms_bits_col158;
-                let high_2_ls_bits_tmp_3530f_192 =
-                    ((triple_xor_32_output_limb_1_col134) - ((high_14_ms_bits_col158) * (M31_4)));
-                let high_5_ms_bits_tmp_3530f_193 = ((high_14_ms_bits_tmp_3530f_191) >> (UInt16_9));
-                let high_5_ms_bits_col159 = high_5_ms_bits_tmp_3530f_193.as_m31();
-                *row[159] = high_5_ms_bits_col159;
+                let u16_0_7_ms_tmp_3530f_322 =
+                    ((create_blake_2_b_output_output_tmp_3530f_273[4].low().low()) >> (UInt16_9));
+                let u16_0_7_ms_col281 = u16_0_7_ms_tmp_3530f_322.as_m31();
+                *row[281] = u16_0_7_ms_col281;
+                let u16_1_14_ms_tmp_3530f_323 =
+                    ((create_blake_2_b_output_output_tmp_3530f_273[4].low().high()) >> (UInt16_2));
+                let u16_1_14_ms_col282 = u16_1_14_ms_tmp_3530f_323.as_m31();
+                *row[282] = u16_1_14_ms_col282;
+                let u16_1_2_ls_tmp_3530f_324 =
+                    ((triple_xor_64_output_limb_1_col234) - ((u16_1_14_ms_col282) * (M31_4)));
+                let u16_1_5_ms_tmp_3530f_325 = ((u16_1_14_ms_tmp_3530f_323) >> (UInt16_9));
+                let u16_1_5_ms_col283 = u16_1_5_ms_tmp_3530f_325.as_m31();
+                *row[283] = u16_1_5_ms_col283;
+                let u16_2_12_ms_tmp_3530f_326 =
+                    ((create_blake_2_b_output_output_tmp_3530f_273[4].high().low()) >> (UInt16_4));
+                let u16_2_12_ms_col284 = u16_2_12_ms_tmp_3530f_326.as_m31();
+                *row[284] = u16_2_12_ms_col284;
+                let u16_2_4_ls_tmp_3530f_327 =
+                    ((triple_xor_64_output_limb_2_col235) - ((u16_2_12_ms_col284) * (M31_16)));
+                let u16_2_3_ms_tmp_3530f_328 = ((u16_2_12_ms_tmp_3530f_326) >> (UInt16_9));
+                let u16_2_3_ms_col285 = u16_2_3_ms_tmp_3530f_328.as_m31();
+                *row[285] = u16_2_3_ms_col285;
+                let u16_3_10_ms_tmp_3530f_329 = ((create_blake_2_b_output_output_tmp_3530f_273[4]
+                    .high()
+                    .high())
+                    >> (UInt16_6));
+                let u16_3_10_ms_col286 = u16_3_10_ms_tmp_3530f_329.as_m31();
+                *row[286] = u16_3_10_ms_col286;
+                let u16_3_6_ls_tmp_3530f_330 =
+                    ((triple_xor_64_output_limb_3_col236) - ((u16_3_10_ms_col286) * (M31_64)));
+                let u16_3_1_ms_tmp_3530f_331 = ((u16_3_10_ms_tmp_3530f_329) >> (UInt16_9));
+                let u16_3_1_ms_col287 = u16_3_1_ms_tmp_3530f_331.as_m31();
+                *row[287] = u16_3_1_ms_col287;
                 *sub_component_inputs.range_check_7_2_5[13] = [
-                    low_7_ms_bits_col157,
-                    high_2_ls_bits_tmp_3530f_192,
-                    high_5_ms_bits_col159,
+                    u16_0_7_ms_col281,
+                    u16_1_2_ls_tmp_3530f_324,
+                    u16_1_5_ms_col283,
                 ];
                 *lookup_data.range_check_7_2_5_13 = [
-                    low_7_ms_bits_col157,
-                    high_2_ls_bits_tmp_3530f_192,
-                    high_5_ms_bits_col159,
+                    u16_0_7_ms_col281,
+                    u16_1_2_ls_tmp_3530f_324,
+                    u16_1_5_ms_col283,
                 ];
+                *sub_component_inputs.range_check_4_3[13] =
+                    [u16_2_4_ls_tmp_3530f_327, u16_2_3_ms_col285];
+                *lookup_data.range_check_4_3_13 = [u16_2_4_ls_tmp_3530f_327, u16_2_3_ms_col285];
+                *sub_component_inputs.range_check_6[13] = [u16_3_6_ls_tmp_3530f_330];
+                *lookup_data.range_check_6_13 = [u16_3_6_ls_tmp_3530f_330];
 
                 // Mem Verify.
 
                 // Read Id.
 
-                let memory_address_to_id_value_tmp_3530f_194 = memory_address_to_id_state
-                    .deduce_output(((decode_blake_2_b_opcode_output_tmp_3530f_42.0[2]) + (M31_4)));
-                let new_state_4_id_col160 = memory_address_to_id_value_tmp_3530f_194;
-                *row[160] = new_state_4_id_col160;
+                let memory_address_to_id_value_tmp_3530f_332 = memory_address_to_id_state
+                    .deduce_output(((decode_blake_2_b_opcode_output_tmp_3530f_52.0[2]) + (M31_4)));
+                let new_state_4_id_col288 = memory_address_to_id_value_tmp_3530f_332;
+                *row[288] = new_state_4_id_col288;
                 *sub_component_inputs.memory_address_to_id[16] =
-                    ((decode_blake_2_b_opcode_output_tmp_3530f_42.0[2]) + (M31_4));
+                    ((decode_blake_2_b_opcode_output_tmp_3530f_52.0[2]) + (M31_4));
                 *lookup_data.memory_address_to_id_16 = [
-                    ((decode_blake_2_b_opcode_output_tmp_3530f_42.0[2]) + (M31_4)),
-                    new_state_4_id_col160,
+                    ((decode_blake_2_b_opcode_output_tmp_3530f_52.0[2]) + (M31_4)),
+                    new_state_4_id_col288,
                 ];
 
-                *sub_component_inputs.memory_id_to_big[16] = new_state_4_id_col160;
+                *sub_component_inputs.memory_id_to_big[16] = new_state_4_id_col288;
                 *lookup_data.memory_id_to_big_16 = [
-                    new_state_4_id_col160,
-                    ((triple_xor_32_output_limb_0_col133) - ((low_7_ms_bits_col157) * (M31_512))),
-                    ((low_7_ms_bits_col157) + ((high_2_ls_bits_tmp_3530f_192) * (M31_128))),
-                    ((high_14_ms_bits_col158) - ((high_5_ms_bits_col159) * (M31_512))),
-                    high_5_ms_bits_col159,
-                    M31_0,
-                    M31_0,
-                    M31_0,
-                    M31_0,
+                    new_state_4_id_col288,
+                    ((triple_xor_64_output_limb_0_col233) - ((u16_0_7_ms_col281) * (M31_512))),
+                    ((u16_0_7_ms_col281) + ((u16_1_2_ls_tmp_3530f_324) * (M31_128))),
+                    ((u16_1_14_ms_col282) - ((u16_1_5_ms_col283) * (M31_512))),
+                    ((u16_1_5_ms_col283) + ((u16_2_4_ls_tmp_3530f_327) * (M31_32))),
+                    ((u16_2_12_ms_col284) - ((u16_2_3_ms_col285) * (M31_512))),
+                    ((u16_2_3_ms_col285) + ((u16_3_6_ls_tmp_3530f_330) * (M31_8))),
+                    ((u16_3_10_ms_col286) - ((u16_3_1_ms_col287) * (M31_512))),
+                    u16_3_1_ms_col287,
                     M31_0,
                     M31_0,
                     M31_0,
@@ -3155,58 +4190,83 @@ fn write_trace_simd(
                     M31_0,
                 ];
 
-                // Verify U 32.
+                // Verify U 64.
 
-                let low_7_ms_bits_tmp_3530f_196 =
-                    ((create_blake_2_b_output_output_tmp_3530f_165[5].low()) >> (UInt16_9));
-                let low_7_ms_bits_col161 = low_7_ms_bits_tmp_3530f_196.as_m31();
-                *row[161] = low_7_ms_bits_col161;
-                let high_14_ms_bits_tmp_3530f_197 =
-                    ((create_blake_2_b_output_output_tmp_3530f_165[5].high()) >> (UInt16_2));
-                let high_14_ms_bits_col162 = high_14_ms_bits_tmp_3530f_197.as_m31();
-                *row[162] = high_14_ms_bits_col162;
-                let high_2_ls_bits_tmp_3530f_198 =
-                    ((triple_xor_32_output_limb_1_col136) - ((high_14_ms_bits_col162) * (M31_4)));
-                let high_5_ms_bits_tmp_3530f_199 = ((high_14_ms_bits_tmp_3530f_197) >> (UInt16_9));
-                let high_5_ms_bits_col163 = high_5_ms_bits_tmp_3530f_199.as_m31();
-                *row[163] = high_5_ms_bits_col163;
+                let u16_0_7_ms_tmp_3530f_334 =
+                    ((create_blake_2_b_output_output_tmp_3530f_273[5].low().low()) >> (UInt16_9));
+                let u16_0_7_ms_col289 = u16_0_7_ms_tmp_3530f_334.as_m31();
+                *row[289] = u16_0_7_ms_col289;
+                let u16_1_14_ms_tmp_3530f_335 =
+                    ((create_blake_2_b_output_output_tmp_3530f_273[5].low().high()) >> (UInt16_2));
+                let u16_1_14_ms_col290 = u16_1_14_ms_tmp_3530f_335.as_m31();
+                *row[290] = u16_1_14_ms_col290;
+                let u16_1_2_ls_tmp_3530f_336 =
+                    ((triple_xor_64_output_limb_1_col238) - ((u16_1_14_ms_col290) * (M31_4)));
+                let u16_1_5_ms_tmp_3530f_337 = ((u16_1_14_ms_tmp_3530f_335) >> (UInt16_9));
+                let u16_1_5_ms_col291 = u16_1_5_ms_tmp_3530f_337.as_m31();
+                *row[291] = u16_1_5_ms_col291;
+                let u16_2_12_ms_tmp_3530f_338 =
+                    ((create_blake_2_b_output_output_tmp_3530f_273[5].high().low()) >> (UInt16_4));
+                let u16_2_12_ms_col292 = u16_2_12_ms_tmp_3530f_338.as_m31();
+                *row[292] = u16_2_12_ms_col292;
+                let u16_2_4_ls_tmp_3530f_339 =
+                    ((triple_xor_64_output_limb_2_col239) - ((u16_2_12_ms_col292) * (M31_16)));
+                let u16_2_3_ms_tmp_3530f_340 = ((u16_2_12_ms_tmp_3530f_338) >> (UInt16_9));
+                let u16_2_3_ms_col293 = u16_2_3_ms_tmp_3530f_340.as_m31();
+                *row[293] = u16_2_3_ms_col293;
+                let u16_3_10_ms_tmp_3530f_341 = ((create_blake_2_b_output_output_tmp_3530f_273[5]
+                    .high()
+                    .high())
+                    >> (UInt16_6));
+                let u16_3_10_ms_col294 = u16_3_10_ms_tmp_3530f_341.as_m31();
+                *row[294] = u16_3_10_ms_col294;
+                let u16_3_6_ls_tmp_3530f_342 =
+                    ((triple_xor_64_output_limb_3_col240) - ((u16_3_10_ms_col294) * (M31_64)));
+                let u16_3_1_ms_tmp_3530f_343 = ((u16_3_10_ms_tmp_3530f_341) >> (UInt16_9));
+                let u16_3_1_ms_col295 = u16_3_1_ms_tmp_3530f_343.as_m31();
+                *row[295] = u16_3_1_ms_col295;
                 *sub_component_inputs.range_check_7_2_5[14] = [
-                    low_7_ms_bits_col161,
-                    high_2_ls_bits_tmp_3530f_198,
-                    high_5_ms_bits_col163,
+                    u16_0_7_ms_col289,
+                    u16_1_2_ls_tmp_3530f_336,
+                    u16_1_5_ms_col291,
                 ];
                 *lookup_data.range_check_7_2_5_14 = [
-                    low_7_ms_bits_col161,
-                    high_2_ls_bits_tmp_3530f_198,
-                    high_5_ms_bits_col163,
+                    u16_0_7_ms_col289,
+                    u16_1_2_ls_tmp_3530f_336,
+                    u16_1_5_ms_col291,
                 ];
+                *sub_component_inputs.range_check_4_3[14] =
+                    [u16_2_4_ls_tmp_3530f_339, u16_2_3_ms_col293];
+                *lookup_data.range_check_4_3_14 = [u16_2_4_ls_tmp_3530f_339, u16_2_3_ms_col293];
+                *sub_component_inputs.range_check_6[14] = [u16_3_6_ls_tmp_3530f_342];
+                *lookup_data.range_check_6_14 = [u16_3_6_ls_tmp_3530f_342];
 
                 // Mem Verify.
 
                 // Read Id.
 
-                let memory_address_to_id_value_tmp_3530f_200 = memory_address_to_id_state
-                    .deduce_output(((decode_blake_2_b_opcode_output_tmp_3530f_42.0[2]) + (M31_5)));
-                let new_state_5_id_col164 = memory_address_to_id_value_tmp_3530f_200;
-                *row[164] = new_state_5_id_col164;
+                let memory_address_to_id_value_tmp_3530f_344 = memory_address_to_id_state
+                    .deduce_output(((decode_blake_2_b_opcode_output_tmp_3530f_52.0[2]) + (M31_5)));
+                let new_state_5_id_col296 = memory_address_to_id_value_tmp_3530f_344;
+                *row[296] = new_state_5_id_col296;
                 *sub_component_inputs.memory_address_to_id[17] =
-                    ((decode_blake_2_b_opcode_output_tmp_3530f_42.0[2]) + (M31_5));
+                    ((decode_blake_2_b_opcode_output_tmp_3530f_52.0[2]) + (M31_5));
                 *lookup_data.memory_address_to_id_17 = [
-                    ((decode_blake_2_b_opcode_output_tmp_3530f_42.0[2]) + (M31_5)),
-                    new_state_5_id_col164,
+                    ((decode_blake_2_b_opcode_output_tmp_3530f_52.0[2]) + (M31_5)),
+                    new_state_5_id_col296,
                 ];
 
-                *sub_component_inputs.memory_id_to_big[17] = new_state_5_id_col164;
+                *sub_component_inputs.memory_id_to_big[17] = new_state_5_id_col296;
                 *lookup_data.memory_id_to_big_17 = [
-                    new_state_5_id_col164,
-                    ((triple_xor_32_output_limb_0_col135) - ((low_7_ms_bits_col161) * (M31_512))),
-                    ((low_7_ms_bits_col161) + ((high_2_ls_bits_tmp_3530f_198) * (M31_128))),
-                    ((high_14_ms_bits_col162) - ((high_5_ms_bits_col163) * (M31_512))),
-                    high_5_ms_bits_col163,
-                    M31_0,
-                    M31_0,
-                    M31_0,
-                    M31_0,
+                    new_state_5_id_col296,
+                    ((triple_xor_64_output_limb_0_col237) - ((u16_0_7_ms_col289) * (M31_512))),
+                    ((u16_0_7_ms_col289) + ((u16_1_2_ls_tmp_3530f_336) * (M31_128))),
+                    ((u16_1_14_ms_col290) - ((u16_1_5_ms_col291) * (M31_512))),
+                    ((u16_1_5_ms_col291) + ((u16_2_4_ls_tmp_3530f_339) * (M31_32))),
+                    ((u16_2_12_ms_col292) - ((u16_2_3_ms_col293) * (M31_512))),
+                    ((u16_2_3_ms_col293) + ((u16_3_6_ls_tmp_3530f_342) * (M31_8))),
+                    ((u16_3_10_ms_col294) - ((u16_3_1_ms_col295) * (M31_512))),
+                    u16_3_1_ms_col295,
                     M31_0,
                     M31_0,
                     M31_0,
@@ -3229,58 +4289,83 @@ fn write_trace_simd(
                     M31_0,
                 ];
 
-                // Verify U 32.
+                // Verify U 64.
 
-                let low_7_ms_bits_tmp_3530f_202 =
-                    ((create_blake_2_b_output_output_tmp_3530f_165[6].low()) >> (UInt16_9));
-                let low_7_ms_bits_col165 = low_7_ms_bits_tmp_3530f_202.as_m31();
-                *row[165] = low_7_ms_bits_col165;
-                let high_14_ms_bits_tmp_3530f_203 =
-                    ((create_blake_2_b_output_output_tmp_3530f_165[6].high()) >> (UInt16_2));
-                let high_14_ms_bits_col166 = high_14_ms_bits_tmp_3530f_203.as_m31();
-                *row[166] = high_14_ms_bits_col166;
-                let high_2_ls_bits_tmp_3530f_204 =
-                    ((triple_xor_32_output_limb_1_col138) - ((high_14_ms_bits_col166) * (M31_4)));
-                let high_5_ms_bits_tmp_3530f_205 = ((high_14_ms_bits_tmp_3530f_203) >> (UInt16_9));
-                let high_5_ms_bits_col167 = high_5_ms_bits_tmp_3530f_205.as_m31();
-                *row[167] = high_5_ms_bits_col167;
+                let u16_0_7_ms_tmp_3530f_346 =
+                    ((create_blake_2_b_output_output_tmp_3530f_273[6].low().low()) >> (UInt16_9));
+                let u16_0_7_ms_col297 = u16_0_7_ms_tmp_3530f_346.as_m31();
+                *row[297] = u16_0_7_ms_col297;
+                let u16_1_14_ms_tmp_3530f_347 =
+                    ((create_blake_2_b_output_output_tmp_3530f_273[6].low().high()) >> (UInt16_2));
+                let u16_1_14_ms_col298 = u16_1_14_ms_tmp_3530f_347.as_m31();
+                *row[298] = u16_1_14_ms_col298;
+                let u16_1_2_ls_tmp_3530f_348 =
+                    ((triple_xor_64_output_limb_1_col242) - ((u16_1_14_ms_col298) * (M31_4)));
+                let u16_1_5_ms_tmp_3530f_349 = ((u16_1_14_ms_tmp_3530f_347) >> (UInt16_9));
+                let u16_1_5_ms_col299 = u16_1_5_ms_tmp_3530f_349.as_m31();
+                *row[299] = u16_1_5_ms_col299;
+                let u16_2_12_ms_tmp_3530f_350 =
+                    ((create_blake_2_b_output_output_tmp_3530f_273[6].high().low()) >> (UInt16_4));
+                let u16_2_12_ms_col300 = u16_2_12_ms_tmp_3530f_350.as_m31();
+                *row[300] = u16_2_12_ms_col300;
+                let u16_2_4_ls_tmp_3530f_351 =
+                    ((triple_xor_64_output_limb_2_col243) - ((u16_2_12_ms_col300) * (M31_16)));
+                let u16_2_3_ms_tmp_3530f_352 = ((u16_2_12_ms_tmp_3530f_350) >> (UInt16_9));
+                let u16_2_3_ms_col301 = u16_2_3_ms_tmp_3530f_352.as_m31();
+                *row[301] = u16_2_3_ms_col301;
+                let u16_3_10_ms_tmp_3530f_353 = ((create_blake_2_b_output_output_tmp_3530f_273[6]
+                    .high()
+                    .high())
+                    >> (UInt16_6));
+                let u16_3_10_ms_col302 = u16_3_10_ms_tmp_3530f_353.as_m31();
+                *row[302] = u16_3_10_ms_col302;
+                let u16_3_6_ls_tmp_3530f_354 =
+                    ((triple_xor_64_output_limb_3_col244) - ((u16_3_10_ms_col302) * (M31_64)));
+                let u16_3_1_ms_tmp_3530f_355 = ((u16_3_10_ms_tmp_3530f_353) >> (UInt16_9));
+                let u16_3_1_ms_col303 = u16_3_1_ms_tmp_3530f_355.as_m31();
+                *row[303] = u16_3_1_ms_col303;
                 *sub_component_inputs.range_check_7_2_5[15] = [
-                    low_7_ms_bits_col165,
-                    high_2_ls_bits_tmp_3530f_204,
-                    high_5_ms_bits_col167,
+                    u16_0_7_ms_col297,
+                    u16_1_2_ls_tmp_3530f_348,
+                    u16_1_5_ms_col299,
                 ];
                 *lookup_data.range_check_7_2_5_15 = [
-                    low_7_ms_bits_col165,
-                    high_2_ls_bits_tmp_3530f_204,
-                    high_5_ms_bits_col167,
+                    u16_0_7_ms_col297,
+                    u16_1_2_ls_tmp_3530f_348,
+                    u16_1_5_ms_col299,
                 ];
+                *sub_component_inputs.range_check_4_3[15] =
+                    [u16_2_4_ls_tmp_3530f_351, u16_2_3_ms_col301];
+                *lookup_data.range_check_4_3_15 = [u16_2_4_ls_tmp_3530f_351, u16_2_3_ms_col301];
+                *sub_component_inputs.range_check_6[15] = [u16_3_6_ls_tmp_3530f_354];
+                *lookup_data.range_check_6_15 = [u16_3_6_ls_tmp_3530f_354];
 
                 // Mem Verify.
 
                 // Read Id.
 
-                let memory_address_to_id_value_tmp_3530f_206 = memory_address_to_id_state
-                    .deduce_output(((decode_blake_2_b_opcode_output_tmp_3530f_42.0[2]) + (M31_6)));
-                let new_state_6_id_col168 = memory_address_to_id_value_tmp_3530f_206;
-                *row[168] = new_state_6_id_col168;
+                let memory_address_to_id_value_tmp_3530f_356 = memory_address_to_id_state
+                    .deduce_output(((decode_blake_2_b_opcode_output_tmp_3530f_52.0[2]) + (M31_6)));
+                let new_state_6_id_col304 = memory_address_to_id_value_tmp_3530f_356;
+                *row[304] = new_state_6_id_col304;
                 *sub_component_inputs.memory_address_to_id[18] =
-                    ((decode_blake_2_b_opcode_output_tmp_3530f_42.0[2]) + (M31_6));
+                    ((decode_blake_2_b_opcode_output_tmp_3530f_52.0[2]) + (M31_6));
                 *lookup_data.memory_address_to_id_18 = [
-                    ((decode_blake_2_b_opcode_output_tmp_3530f_42.0[2]) + (M31_6)),
-                    new_state_6_id_col168,
+                    ((decode_blake_2_b_opcode_output_tmp_3530f_52.0[2]) + (M31_6)),
+                    new_state_6_id_col304,
                 ];
 
-                *sub_component_inputs.memory_id_to_big[18] = new_state_6_id_col168;
+                *sub_component_inputs.memory_id_to_big[18] = new_state_6_id_col304;
                 *lookup_data.memory_id_to_big_18 = [
-                    new_state_6_id_col168,
-                    ((triple_xor_32_output_limb_0_col137) - ((low_7_ms_bits_col165) * (M31_512))),
-                    ((low_7_ms_bits_col165) + ((high_2_ls_bits_tmp_3530f_204) * (M31_128))),
-                    ((high_14_ms_bits_col166) - ((high_5_ms_bits_col167) * (M31_512))),
-                    high_5_ms_bits_col167,
-                    M31_0,
-                    M31_0,
-                    M31_0,
-                    M31_0,
+                    new_state_6_id_col304,
+                    ((triple_xor_64_output_limb_0_col241) - ((u16_0_7_ms_col297) * (M31_512))),
+                    ((u16_0_7_ms_col297) + ((u16_1_2_ls_tmp_3530f_348) * (M31_128))),
+                    ((u16_1_14_ms_col298) - ((u16_1_5_ms_col299) * (M31_512))),
+                    ((u16_1_5_ms_col299) + ((u16_2_4_ls_tmp_3530f_351) * (M31_32))),
+                    ((u16_2_12_ms_col300) - ((u16_2_3_ms_col301) * (M31_512))),
+                    ((u16_2_3_ms_col301) + ((u16_3_6_ls_tmp_3530f_354) * (M31_8))),
+                    ((u16_3_10_ms_col302) - ((u16_3_1_ms_col303) * (M31_512))),
+                    u16_3_1_ms_col303,
                     M31_0,
                     M31_0,
                     M31_0,
@@ -3303,58 +4388,83 @@ fn write_trace_simd(
                     M31_0,
                 ];
 
-                // Verify U 32.
+                // Verify U 64.
 
-                let low_7_ms_bits_tmp_3530f_208 =
-                    ((create_blake_2_b_output_output_tmp_3530f_165[7].low()) >> (UInt16_9));
-                let low_7_ms_bits_col169 = low_7_ms_bits_tmp_3530f_208.as_m31();
-                *row[169] = low_7_ms_bits_col169;
-                let high_14_ms_bits_tmp_3530f_209 =
-                    ((create_blake_2_b_output_output_tmp_3530f_165[7].high()) >> (UInt16_2));
-                let high_14_ms_bits_col170 = high_14_ms_bits_tmp_3530f_209.as_m31();
-                *row[170] = high_14_ms_bits_col170;
-                let high_2_ls_bits_tmp_3530f_210 =
-                    ((triple_xor_32_output_limb_1_col140) - ((high_14_ms_bits_col170) * (M31_4)));
-                let high_5_ms_bits_tmp_3530f_211 = ((high_14_ms_bits_tmp_3530f_209) >> (UInt16_9));
-                let high_5_ms_bits_col171 = high_5_ms_bits_tmp_3530f_211.as_m31();
-                *row[171] = high_5_ms_bits_col171;
+                let u16_0_7_ms_tmp_3530f_358 =
+                    ((create_blake_2_b_output_output_tmp_3530f_273[7].low().low()) >> (UInt16_9));
+                let u16_0_7_ms_col305 = u16_0_7_ms_tmp_3530f_358.as_m31();
+                *row[305] = u16_0_7_ms_col305;
+                let u16_1_14_ms_tmp_3530f_359 =
+                    ((create_blake_2_b_output_output_tmp_3530f_273[7].low().high()) >> (UInt16_2));
+                let u16_1_14_ms_col306 = u16_1_14_ms_tmp_3530f_359.as_m31();
+                *row[306] = u16_1_14_ms_col306;
+                let u16_1_2_ls_tmp_3530f_360 =
+                    ((triple_xor_64_output_limb_1_col246) - ((u16_1_14_ms_col306) * (M31_4)));
+                let u16_1_5_ms_tmp_3530f_361 = ((u16_1_14_ms_tmp_3530f_359) >> (UInt16_9));
+                let u16_1_5_ms_col307 = u16_1_5_ms_tmp_3530f_361.as_m31();
+                *row[307] = u16_1_5_ms_col307;
+                let u16_2_12_ms_tmp_3530f_362 =
+                    ((create_blake_2_b_output_output_tmp_3530f_273[7].high().low()) >> (UInt16_4));
+                let u16_2_12_ms_col308 = u16_2_12_ms_tmp_3530f_362.as_m31();
+                *row[308] = u16_2_12_ms_col308;
+                let u16_2_4_ls_tmp_3530f_363 =
+                    ((triple_xor_64_output_limb_2_col247) - ((u16_2_12_ms_col308) * (M31_16)));
+                let u16_2_3_ms_tmp_3530f_364 = ((u16_2_12_ms_tmp_3530f_362) >> (UInt16_9));
+                let u16_2_3_ms_col309 = u16_2_3_ms_tmp_3530f_364.as_m31();
+                *row[309] = u16_2_3_ms_col309;
+                let u16_3_10_ms_tmp_3530f_365 = ((create_blake_2_b_output_output_tmp_3530f_273[7]
+                    .high()
+                    .high())
+                    >> (UInt16_6));
+                let u16_3_10_ms_col310 = u16_3_10_ms_tmp_3530f_365.as_m31();
+                *row[310] = u16_3_10_ms_col310;
+                let u16_3_6_ls_tmp_3530f_366 =
+                    ((triple_xor_64_output_limb_3_col248) - ((u16_3_10_ms_col310) * (M31_64)));
+                let u16_3_1_ms_tmp_3530f_367 = ((u16_3_10_ms_tmp_3530f_365) >> (UInt16_9));
+                let u16_3_1_ms_col311 = u16_3_1_ms_tmp_3530f_367.as_m31();
+                *row[311] = u16_3_1_ms_col311;
                 *sub_component_inputs.range_check_7_2_5[16] = [
-                    low_7_ms_bits_col169,
-                    high_2_ls_bits_tmp_3530f_210,
-                    high_5_ms_bits_col171,
+                    u16_0_7_ms_col305,
+                    u16_1_2_ls_tmp_3530f_360,
+                    u16_1_5_ms_col307,
                 ];
                 *lookup_data.range_check_7_2_5_16 = [
-                    low_7_ms_bits_col169,
-                    high_2_ls_bits_tmp_3530f_210,
-                    high_5_ms_bits_col171,
+                    u16_0_7_ms_col305,
+                    u16_1_2_ls_tmp_3530f_360,
+                    u16_1_5_ms_col307,
                 ];
+                *sub_component_inputs.range_check_4_3[16] =
+                    [u16_2_4_ls_tmp_3530f_363, u16_2_3_ms_col309];
+                *lookup_data.range_check_4_3_16 = [u16_2_4_ls_tmp_3530f_363, u16_2_3_ms_col309];
+                *sub_component_inputs.range_check_6[16] = [u16_3_6_ls_tmp_3530f_366];
+                *lookup_data.range_check_6_16 = [u16_3_6_ls_tmp_3530f_366];
 
                 // Mem Verify.
 
                 // Read Id.
 
-                let memory_address_to_id_value_tmp_3530f_212 = memory_address_to_id_state
-                    .deduce_output(((decode_blake_2_b_opcode_output_tmp_3530f_42.0[2]) + (M31_7)));
-                let new_state_7_id_col172 = memory_address_to_id_value_tmp_3530f_212;
-                *row[172] = new_state_7_id_col172;
+                let memory_address_to_id_value_tmp_3530f_368 = memory_address_to_id_state
+                    .deduce_output(((decode_blake_2_b_opcode_output_tmp_3530f_52.0[2]) + (M31_7)));
+                let new_state_7_id_col312 = memory_address_to_id_value_tmp_3530f_368;
+                *row[312] = new_state_7_id_col312;
                 *sub_component_inputs.memory_address_to_id[19] =
-                    ((decode_blake_2_b_opcode_output_tmp_3530f_42.0[2]) + (M31_7));
+                    ((decode_blake_2_b_opcode_output_tmp_3530f_52.0[2]) + (M31_7));
                 *lookup_data.memory_address_to_id_19 = [
-                    ((decode_blake_2_b_opcode_output_tmp_3530f_42.0[2]) + (M31_7)),
-                    new_state_7_id_col172,
+                    ((decode_blake_2_b_opcode_output_tmp_3530f_52.0[2]) + (M31_7)),
+                    new_state_7_id_col312,
                 ];
 
-                *sub_component_inputs.memory_id_to_big[19] = new_state_7_id_col172;
+                *sub_component_inputs.memory_id_to_big[19] = new_state_7_id_col312;
                 *lookup_data.memory_id_to_big_19 = [
-                    new_state_7_id_col172,
-                    ((triple_xor_32_output_limb_0_col139) - ((low_7_ms_bits_col169) * (M31_512))),
-                    ((low_7_ms_bits_col169) + ((high_2_ls_bits_tmp_3530f_210) * (M31_128))),
-                    ((high_14_ms_bits_col170) - ((high_5_ms_bits_col171) * (M31_512))),
-                    high_5_ms_bits_col171,
-                    M31_0,
-                    M31_0,
-                    M31_0,
-                    M31_0,
+                    new_state_7_id_col312,
+                    ((triple_xor_64_output_limb_0_col245) - ((u16_0_7_ms_col305) * (M31_512))),
+                    ((u16_0_7_ms_col305) + ((u16_1_2_ls_tmp_3530f_360) * (M31_128))),
+                    ((u16_1_14_ms_col306) - ((u16_1_5_ms_col307) * (M31_512))),
+                    ((u16_1_5_ms_col307) + ((u16_2_4_ls_tmp_3530f_363) * (M31_32))),
+                    ((u16_2_12_ms_col308) - ((u16_2_3_ms_col309) * (M31_512))),
+                    ((u16_2_3_ms_col309) + ((u16_3_6_ls_tmp_3530f_366) * (M31_8))),
+                    ((u16_3_10_ms_col310) - ((u16_3_1_ms_col311) * (M31_512))),
+                    u16_3_1_ms_col311,
                     M31_0,
                     M31_0,
                     M31_0,
@@ -3383,7 +4493,7 @@ fn write_trace_simd(
                     ((input_ap_col1) + (ap_update_add_1_col9)),
                     input_fp_col2,
                 ];
-                *row[173] = enabler_col.packed_at(row_index);
+                *row[313] = enabler_col.packed_at(row_index);
             },
         );
 
@@ -3392,8 +4502,8 @@ fn write_trace_simd(
 
 #[derive(Uninitialized, IterMut, ParIterMut)]
 struct LookupData {
-    blake_2_b_round_0: Vec<[PackedM31; 35]>,
-    blake_2_b_round_1: Vec<[PackedM31; 35]>,
+    blake_2_b_round_0: Vec<[PackedM31; 67]>,
+    blake_2_b_round_1: Vec<[PackedM31; 67]>,
     memory_address_to_id_0: Vec<[PackedM31; 2]>,
     memory_address_to_id_1: Vec<[PackedM31; 2]>,
     memory_address_to_id_2: Vec<[PackedM31; 2]>,
@@ -3436,6 +4546,40 @@ struct LookupData {
     memory_id_to_big_19: Vec<[PackedM31; 29]>,
     opcodes_0: Vec<[PackedM31; 3]>,
     opcodes_1: Vec<[PackedM31; 3]>,
+    range_check_4_3_0: Vec<[PackedM31; 2]>,
+    range_check_4_3_1: Vec<[PackedM31; 2]>,
+    range_check_4_3_2: Vec<[PackedM31; 2]>,
+    range_check_4_3_3: Vec<[PackedM31; 2]>,
+    range_check_4_3_4: Vec<[PackedM31; 2]>,
+    range_check_4_3_5: Vec<[PackedM31; 2]>,
+    range_check_4_3_6: Vec<[PackedM31; 2]>,
+    range_check_4_3_7: Vec<[PackedM31; 2]>,
+    range_check_4_3_8: Vec<[PackedM31; 2]>,
+    range_check_4_3_9: Vec<[PackedM31; 2]>,
+    range_check_4_3_10: Vec<[PackedM31; 2]>,
+    range_check_4_3_11: Vec<[PackedM31; 2]>,
+    range_check_4_3_12: Vec<[PackedM31; 2]>,
+    range_check_4_3_13: Vec<[PackedM31; 2]>,
+    range_check_4_3_14: Vec<[PackedM31; 2]>,
+    range_check_4_3_15: Vec<[PackedM31; 2]>,
+    range_check_4_3_16: Vec<[PackedM31; 2]>,
+    range_check_6_0: Vec<[PackedM31; 1]>,
+    range_check_6_1: Vec<[PackedM31; 1]>,
+    range_check_6_2: Vec<[PackedM31; 1]>,
+    range_check_6_3: Vec<[PackedM31; 1]>,
+    range_check_6_4: Vec<[PackedM31; 1]>,
+    range_check_6_5: Vec<[PackedM31; 1]>,
+    range_check_6_6: Vec<[PackedM31; 1]>,
+    range_check_6_7: Vec<[PackedM31; 1]>,
+    range_check_6_8: Vec<[PackedM31; 1]>,
+    range_check_6_9: Vec<[PackedM31; 1]>,
+    range_check_6_10: Vec<[PackedM31; 1]>,
+    range_check_6_11: Vec<[PackedM31; 1]>,
+    range_check_6_12: Vec<[PackedM31; 1]>,
+    range_check_6_13: Vec<[PackedM31; 1]>,
+    range_check_6_14: Vec<[PackedM31; 1]>,
+    range_check_6_15: Vec<[PackedM31; 1]>,
+    range_check_6_16: Vec<[PackedM31; 1]>,
     range_check_7_2_5_0: Vec<[PackedM31; 3]>,
     range_check_7_2_5_1: Vec<[PackedM31; 3]>,
     range_check_7_2_5_2: Vec<[PackedM31; 3]>,
@@ -3453,18 +4597,22 @@ struct LookupData {
     range_check_7_2_5_14: Vec<[PackedM31; 3]>,
     range_check_7_2_5_15: Vec<[PackedM31; 3]>,
     range_check_7_2_5_16: Vec<[PackedM31; 3]>,
-    triple_xor_32_0: Vec<[PackedM31; 8]>,
-    triple_xor_32_1: Vec<[PackedM31; 8]>,
-    triple_xor_32_2: Vec<[PackedM31; 8]>,
-    triple_xor_32_3: Vec<[PackedM31; 8]>,
-    triple_xor_32_4: Vec<[PackedM31; 8]>,
-    triple_xor_32_5: Vec<[PackedM31; 8]>,
-    triple_xor_32_6: Vec<[PackedM31; 8]>,
-    triple_xor_32_7: Vec<[PackedM31; 8]>,
+    triple_xor_64_0: Vec<[PackedM31; 16]>,
+    triple_xor_64_1: Vec<[PackedM31; 16]>,
+    triple_xor_64_2: Vec<[PackedM31; 16]>,
+    triple_xor_64_3: Vec<[PackedM31; 16]>,
+    triple_xor_64_4: Vec<[PackedM31; 16]>,
+    triple_xor_64_5: Vec<[PackedM31; 16]>,
+    triple_xor_64_6: Vec<[PackedM31; 16]>,
+    triple_xor_64_7: Vec<[PackedM31; 16]>,
     verify_bitwise_xor_8_0: Vec<[PackedM31; 3]>,
     verify_bitwise_xor_8_1: Vec<[PackedM31; 3]>,
     verify_bitwise_xor_8_2: Vec<[PackedM31; 3]>,
     verify_bitwise_xor_8_3: Vec<[PackedM31; 3]>,
+    verify_bitwise_xor_8_b_0: Vec<[PackedM31; 3]>,
+    verify_bitwise_xor_8_b_1: Vec<[PackedM31; 3]>,
+    verify_bitwise_xor_8_b_2: Vec<[PackedM31; 3]>,
+    verify_bitwise_xor_8_b_3: Vec<[PackedM31; 3]>,
     verify_instruction_0: Vec<[PackedM31; 7]>,
 }
 
@@ -3481,9 +4629,12 @@ impl InteractionClaimGenerator {
         memory_address_to_id: &relations::MemoryAddressToId,
         memory_id_to_big: &relations::MemoryIdToBig,
         range_check_7_2_5: &relations::RangeCheck_7_2_5,
+        range_check_4_3: &relations::RangeCheck_4_3,
+        range_check_6: &relations::RangeCheck_6,
         verify_bitwise_xor_8: &relations::VerifyBitwiseXor_8,
+        verify_bitwise_xor_8_b: &relations::VerifyBitwiseXor_8_B,
         blake_2_b_round: &relations::Blake2bRound,
-        triple_xor_32: &relations::TripleXor32,
+        triple_xor_64: &relations::TripleXor64,
         opcodes: &relations::Opcodes,
     ) -> InteractionClaim {
         let enabler_col = Enabler::new(self.n_rows);
@@ -3549,6 +4700,20 @@ impl InteractionClaimGenerator {
         let mut col_gen = logup_gen.new_col();
         (
             col_gen.par_iter_mut(),
+            &self.lookup_data.range_check_4_3_0,
+            &self.lookup_data.range_check_6_0,
+        )
+            .into_par_iter()
+            .for_each(|(writer, values0, values1)| {
+                let denom0: PackedQM31 = range_check_4_3.combine(values0);
+                let denom1: PackedQM31 = range_check_6.combine(values1);
+                writer.write_frac(denom0 + denom1, denom0 * denom1);
+            });
+        col_gen.finalize_col();
+
+        let mut col_gen = logup_gen.new_col();
+        (
+            col_gen.par_iter_mut(),
             &self.lookup_data.memory_address_to_id_3,
             &self.lookup_data.memory_id_to_big_3,
         )
@@ -3564,11 +4729,25 @@ impl InteractionClaimGenerator {
         (
             col_gen.par_iter_mut(),
             &self.lookup_data.range_check_7_2_5_1,
-            &self.lookup_data.memory_address_to_id_4,
+            &self.lookup_data.range_check_4_3_1,
         )
             .into_par_iter()
             .for_each(|(writer, values0, values1)| {
                 let denom0: PackedQM31 = range_check_7_2_5.combine(values0);
+                let denom1: PackedQM31 = range_check_4_3.combine(values1);
+                writer.write_frac(denom0 + denom1, denom0 * denom1);
+            });
+        col_gen.finalize_col();
+
+        let mut col_gen = logup_gen.new_col();
+        (
+            col_gen.par_iter_mut(),
+            &self.lookup_data.range_check_6_1,
+            &self.lookup_data.memory_address_to_id_4,
+        )
+            .into_par_iter()
+            .for_each(|(writer, values0, values1)| {
+                let denom0: PackedQM31 = range_check_6.combine(values0);
                 let denom1: PackedQM31 = memory_address_to_id.combine(values1);
                 writer.write_frac(denom0 + denom1, denom0 * denom1);
             });
@@ -3591,6 +4770,20 @@ impl InteractionClaimGenerator {
         let mut col_gen = logup_gen.new_col();
         (
             col_gen.par_iter_mut(),
+            &self.lookup_data.range_check_4_3_2,
+            &self.lookup_data.range_check_6_2,
+        )
+            .into_par_iter()
+            .for_each(|(writer, values0, values1)| {
+                let denom0: PackedQM31 = range_check_4_3.combine(values0);
+                let denom1: PackedQM31 = range_check_6.combine(values1);
+                writer.write_frac(denom0 + denom1, denom0 * denom1);
+            });
+        col_gen.finalize_col();
+
+        let mut col_gen = logup_gen.new_col();
+        (
+            col_gen.par_iter_mut(),
             &self.lookup_data.memory_address_to_id_5,
             &self.lookup_data.memory_id_to_big_5,
         )
@@ -3606,11 +4799,25 @@ impl InteractionClaimGenerator {
         (
             col_gen.par_iter_mut(),
             &self.lookup_data.range_check_7_2_5_3,
-            &self.lookup_data.memory_address_to_id_6,
+            &self.lookup_data.range_check_4_3_3,
         )
             .into_par_iter()
             .for_each(|(writer, values0, values1)| {
                 let denom0: PackedQM31 = range_check_7_2_5.combine(values0);
+                let denom1: PackedQM31 = range_check_4_3.combine(values1);
+                writer.write_frac(denom0 + denom1, denom0 * denom1);
+            });
+        col_gen.finalize_col();
+
+        let mut col_gen = logup_gen.new_col();
+        (
+            col_gen.par_iter_mut(),
+            &self.lookup_data.range_check_6_3,
+            &self.lookup_data.memory_address_to_id_6,
+        )
+            .into_par_iter()
+            .for_each(|(writer, values0, values1)| {
+                let denom0: PackedQM31 = range_check_6.combine(values0);
                 let denom1: PackedQM31 = memory_address_to_id.combine(values1);
                 writer.write_frac(denom0 + denom1, denom0 * denom1);
             });
@@ -3633,6 +4840,20 @@ impl InteractionClaimGenerator {
         let mut col_gen = logup_gen.new_col();
         (
             col_gen.par_iter_mut(),
+            &self.lookup_data.range_check_4_3_4,
+            &self.lookup_data.range_check_6_4,
+        )
+            .into_par_iter()
+            .for_each(|(writer, values0, values1)| {
+                let denom0: PackedQM31 = range_check_4_3.combine(values0);
+                let denom1: PackedQM31 = range_check_6.combine(values1);
+                writer.write_frac(denom0 + denom1, denom0 * denom1);
+            });
+        col_gen.finalize_col();
+
+        let mut col_gen = logup_gen.new_col();
+        (
+            col_gen.par_iter_mut(),
             &self.lookup_data.memory_address_to_id_7,
             &self.lookup_data.memory_id_to_big_7,
         )
@@ -3648,11 +4869,25 @@ impl InteractionClaimGenerator {
         (
             col_gen.par_iter_mut(),
             &self.lookup_data.range_check_7_2_5_5,
-            &self.lookup_data.memory_address_to_id_8,
+            &self.lookup_data.range_check_4_3_5,
         )
             .into_par_iter()
             .for_each(|(writer, values0, values1)| {
                 let denom0: PackedQM31 = range_check_7_2_5.combine(values0);
+                let denom1: PackedQM31 = range_check_4_3.combine(values1);
+                writer.write_frac(denom0 + denom1, denom0 * denom1);
+            });
+        col_gen.finalize_col();
+
+        let mut col_gen = logup_gen.new_col();
+        (
+            col_gen.par_iter_mut(),
+            &self.lookup_data.range_check_6_5,
+            &self.lookup_data.memory_address_to_id_8,
+        )
+            .into_par_iter()
+            .for_each(|(writer, values0, values1)| {
+                let denom0: PackedQM31 = range_check_6.combine(values0);
                 let denom1: PackedQM31 = memory_address_to_id.combine(values1);
                 writer.write_frac(denom0 + denom1, denom0 * denom1);
             });
@@ -3675,6 +4910,20 @@ impl InteractionClaimGenerator {
         let mut col_gen = logup_gen.new_col();
         (
             col_gen.par_iter_mut(),
+            &self.lookup_data.range_check_4_3_6,
+            &self.lookup_data.range_check_6_6,
+        )
+            .into_par_iter()
+            .for_each(|(writer, values0, values1)| {
+                let denom0: PackedQM31 = range_check_4_3.combine(values0);
+                let denom1: PackedQM31 = range_check_6.combine(values1);
+                writer.write_frac(denom0 + denom1, denom0 * denom1);
+            });
+        col_gen.finalize_col();
+
+        let mut col_gen = logup_gen.new_col();
+        (
+            col_gen.par_iter_mut(),
             &self.lookup_data.memory_address_to_id_9,
             &self.lookup_data.memory_id_to_big_9,
         )
@@ -3690,11 +4939,25 @@ impl InteractionClaimGenerator {
         (
             col_gen.par_iter_mut(),
             &self.lookup_data.range_check_7_2_5_7,
-            &self.lookup_data.memory_address_to_id_10,
+            &self.lookup_data.range_check_4_3_7,
         )
             .into_par_iter()
             .for_each(|(writer, values0, values1)| {
                 let denom0: PackedQM31 = range_check_7_2_5.combine(values0);
+                let denom1: PackedQM31 = range_check_4_3.combine(values1);
+                writer.write_frac(denom0 + denom1, denom0 * denom1);
+            });
+        col_gen.finalize_col();
+
+        let mut col_gen = logup_gen.new_col();
+        (
+            col_gen.par_iter_mut(),
+            &self.lookup_data.range_check_6_7,
+            &self.lookup_data.memory_address_to_id_10,
+        )
+            .into_par_iter()
+            .for_each(|(writer, values0, values1)| {
+                let denom0: PackedQM31 = range_check_6.combine(values0);
                 let denom1: PackedQM31 = memory_address_to_id.combine(values1);
                 writer.write_frac(denom0 + denom1, denom0 * denom1);
             });
@@ -3710,6 +4973,20 @@ impl InteractionClaimGenerator {
             .for_each(|(writer, values0, values1)| {
                 let denom0: PackedQM31 = memory_id_to_big.combine(values0);
                 let denom1: PackedQM31 = range_check_7_2_5.combine(values1);
+                writer.write_frac(denom0 + denom1, denom0 * denom1);
+            });
+        col_gen.finalize_col();
+
+        let mut col_gen = logup_gen.new_col();
+        (
+            col_gen.par_iter_mut(),
+            &self.lookup_data.range_check_4_3_8,
+            &self.lookup_data.range_check_6_8,
+        )
+            .into_par_iter()
+            .for_each(|(writer, values0, values1)| {
+                let denom0: PackedQM31 = range_check_4_3.combine(values0);
+                let denom1: PackedQM31 = range_check_6.combine(values1);
                 writer.write_frac(denom0 + denom1, denom0 * denom1);
             });
         col_gen.finalize_col();
@@ -3759,6 +5036,34 @@ impl InteractionClaimGenerator {
         let mut col_gen = logup_gen.new_col();
         (
             col_gen.par_iter_mut(),
+            &self.lookup_data.verify_bitwise_xor_8_b_0,
+            &self.lookup_data.verify_bitwise_xor_8_b_1,
+        )
+            .into_par_iter()
+            .for_each(|(writer, values0, values1)| {
+                let denom0: PackedQM31 = verify_bitwise_xor_8_b.combine(values0);
+                let denom1: PackedQM31 = verify_bitwise_xor_8_b.combine(values1);
+                writer.write_frac(denom0 + denom1, denom0 * denom1);
+            });
+        col_gen.finalize_col();
+
+        let mut col_gen = logup_gen.new_col();
+        (
+            col_gen.par_iter_mut(),
+            &self.lookup_data.verify_bitwise_xor_8_b_2,
+            &self.lookup_data.verify_bitwise_xor_8_b_3,
+        )
+            .into_par_iter()
+            .for_each(|(writer, values0, values1)| {
+                let denom0: PackedQM31 = verify_bitwise_xor_8_b.combine(values0);
+                let denom1: PackedQM31 = verify_bitwise_xor_8_b.combine(values1);
+                writer.write_frac(denom0 + denom1, denom0 * denom1);
+            });
+        col_gen.finalize_col();
+
+        let mut col_gen = logup_gen.new_col();
+        (
+            col_gen.par_iter_mut(),
             &self.lookup_data.blake_2_b_round_0,
             &self.lookup_data.blake_2_b_round_1,
         )
@@ -3773,13 +5078,13 @@ impl InteractionClaimGenerator {
         let mut col_gen = logup_gen.new_col();
         (
             col_gen.par_iter_mut(),
-            &self.lookup_data.triple_xor_32_0,
-            &self.lookup_data.triple_xor_32_1,
+            &self.lookup_data.triple_xor_64_0,
+            &self.lookup_data.triple_xor_64_1,
         )
             .into_par_iter()
             .for_each(|(writer, values0, values1)| {
-                let denom0: PackedQM31 = triple_xor_32.combine(values0);
-                let denom1: PackedQM31 = triple_xor_32.combine(values1);
+                let denom0: PackedQM31 = triple_xor_64.combine(values0);
+                let denom1: PackedQM31 = triple_xor_64.combine(values1);
                 writer.write_frac(denom0 + denom1, denom0 * denom1);
             });
         col_gen.finalize_col();
@@ -3787,13 +5092,13 @@ impl InteractionClaimGenerator {
         let mut col_gen = logup_gen.new_col();
         (
             col_gen.par_iter_mut(),
-            &self.lookup_data.triple_xor_32_2,
-            &self.lookup_data.triple_xor_32_3,
+            &self.lookup_data.triple_xor_64_2,
+            &self.lookup_data.triple_xor_64_3,
         )
             .into_par_iter()
             .for_each(|(writer, values0, values1)| {
-                let denom0: PackedQM31 = triple_xor_32.combine(values0);
-                let denom1: PackedQM31 = triple_xor_32.combine(values1);
+                let denom0: PackedQM31 = triple_xor_64.combine(values0);
+                let denom1: PackedQM31 = triple_xor_64.combine(values1);
                 writer.write_frac(denom0 + denom1, denom0 * denom1);
             });
         col_gen.finalize_col();
@@ -3801,13 +5106,13 @@ impl InteractionClaimGenerator {
         let mut col_gen = logup_gen.new_col();
         (
             col_gen.par_iter_mut(),
-            &self.lookup_data.triple_xor_32_4,
-            &self.lookup_data.triple_xor_32_5,
+            &self.lookup_data.triple_xor_64_4,
+            &self.lookup_data.triple_xor_64_5,
         )
             .into_par_iter()
             .for_each(|(writer, values0, values1)| {
-                let denom0: PackedQM31 = triple_xor_32.combine(values0);
-                let denom1: PackedQM31 = triple_xor_32.combine(values1);
+                let denom0: PackedQM31 = triple_xor_64.combine(values0);
+                let denom1: PackedQM31 = triple_xor_64.combine(values1);
                 writer.write_frac(denom0 + denom1, denom0 * denom1);
             });
         col_gen.finalize_col();
@@ -3815,13 +5120,13 @@ impl InteractionClaimGenerator {
         let mut col_gen = logup_gen.new_col();
         (
             col_gen.par_iter_mut(),
-            &self.lookup_data.triple_xor_32_6,
-            &self.lookup_data.triple_xor_32_7,
+            &self.lookup_data.triple_xor_64_6,
+            &self.lookup_data.triple_xor_64_7,
         )
             .into_par_iter()
             .for_each(|(writer, values0, values1)| {
-                let denom0: PackedQM31 = triple_xor_32.combine(values0);
-                let denom1: PackedQM31 = triple_xor_32.combine(values1);
+                let denom0: PackedQM31 = triple_xor_64.combine(values0);
+                let denom1: PackedQM31 = triple_xor_64.combine(values1);
                 writer.write_frac(denom0 + denom1, denom0 * denom1);
             });
         col_gen.finalize_col();
@@ -3830,11 +5135,25 @@ impl InteractionClaimGenerator {
         (
             col_gen.par_iter_mut(),
             &self.lookup_data.range_check_7_2_5_9,
-            &self.lookup_data.memory_address_to_id_12,
+            &self.lookup_data.range_check_4_3_9,
         )
             .into_par_iter()
             .for_each(|(writer, values0, values1)| {
                 let denom0: PackedQM31 = range_check_7_2_5.combine(values0);
+                let denom1: PackedQM31 = range_check_4_3.combine(values1);
+                writer.write_frac(denom0 + denom1, denom0 * denom1);
+            });
+        col_gen.finalize_col();
+
+        let mut col_gen = logup_gen.new_col();
+        (
+            col_gen.par_iter_mut(),
+            &self.lookup_data.range_check_6_9,
+            &self.lookup_data.memory_address_to_id_12,
+        )
+            .into_par_iter()
+            .for_each(|(writer, values0, values1)| {
+                let denom0: PackedQM31 = range_check_6.combine(values0);
                 let denom1: PackedQM31 = memory_address_to_id.combine(values1);
                 writer.write_frac(denom0 + denom1, denom0 * denom1);
             });
@@ -3857,6 +5176,20 @@ impl InteractionClaimGenerator {
         let mut col_gen = logup_gen.new_col();
         (
             col_gen.par_iter_mut(),
+            &self.lookup_data.range_check_4_3_10,
+            &self.lookup_data.range_check_6_10,
+        )
+            .into_par_iter()
+            .for_each(|(writer, values0, values1)| {
+                let denom0: PackedQM31 = range_check_4_3.combine(values0);
+                let denom1: PackedQM31 = range_check_6.combine(values1);
+                writer.write_frac(denom0 + denom1, denom0 * denom1);
+            });
+        col_gen.finalize_col();
+
+        let mut col_gen = logup_gen.new_col();
+        (
+            col_gen.par_iter_mut(),
             &self.lookup_data.memory_address_to_id_13,
             &self.lookup_data.memory_id_to_big_13,
         )
@@ -3872,11 +5205,25 @@ impl InteractionClaimGenerator {
         (
             col_gen.par_iter_mut(),
             &self.lookup_data.range_check_7_2_5_11,
-            &self.lookup_data.memory_address_to_id_14,
+            &self.lookup_data.range_check_4_3_11,
         )
             .into_par_iter()
             .for_each(|(writer, values0, values1)| {
                 let denom0: PackedQM31 = range_check_7_2_5.combine(values0);
+                let denom1: PackedQM31 = range_check_4_3.combine(values1);
+                writer.write_frac(denom0 + denom1, denom0 * denom1);
+            });
+        col_gen.finalize_col();
+
+        let mut col_gen = logup_gen.new_col();
+        (
+            col_gen.par_iter_mut(),
+            &self.lookup_data.range_check_6_11,
+            &self.lookup_data.memory_address_to_id_14,
+        )
+            .into_par_iter()
+            .for_each(|(writer, values0, values1)| {
+                let denom0: PackedQM31 = range_check_6.combine(values0);
                 let denom1: PackedQM31 = memory_address_to_id.combine(values1);
                 writer.write_frac(denom0 + denom1, denom0 * denom1);
             });
@@ -3899,6 +5246,20 @@ impl InteractionClaimGenerator {
         let mut col_gen = logup_gen.new_col();
         (
             col_gen.par_iter_mut(),
+            &self.lookup_data.range_check_4_3_12,
+            &self.lookup_data.range_check_6_12,
+        )
+            .into_par_iter()
+            .for_each(|(writer, values0, values1)| {
+                let denom0: PackedQM31 = range_check_4_3.combine(values0);
+                let denom1: PackedQM31 = range_check_6.combine(values1);
+                writer.write_frac(denom0 + denom1, denom0 * denom1);
+            });
+        col_gen.finalize_col();
+
+        let mut col_gen = logup_gen.new_col();
+        (
+            col_gen.par_iter_mut(),
             &self.lookup_data.memory_address_to_id_15,
             &self.lookup_data.memory_id_to_big_15,
         )
@@ -3914,11 +5275,25 @@ impl InteractionClaimGenerator {
         (
             col_gen.par_iter_mut(),
             &self.lookup_data.range_check_7_2_5_13,
-            &self.lookup_data.memory_address_to_id_16,
+            &self.lookup_data.range_check_4_3_13,
         )
             .into_par_iter()
             .for_each(|(writer, values0, values1)| {
                 let denom0: PackedQM31 = range_check_7_2_5.combine(values0);
+                let denom1: PackedQM31 = range_check_4_3.combine(values1);
+                writer.write_frac(denom0 + denom1, denom0 * denom1);
+            });
+        col_gen.finalize_col();
+
+        let mut col_gen = logup_gen.new_col();
+        (
+            col_gen.par_iter_mut(),
+            &self.lookup_data.range_check_6_13,
+            &self.lookup_data.memory_address_to_id_16,
+        )
+            .into_par_iter()
+            .for_each(|(writer, values0, values1)| {
+                let denom0: PackedQM31 = range_check_6.combine(values0);
                 let denom1: PackedQM31 = memory_address_to_id.combine(values1);
                 writer.write_frac(denom0 + denom1, denom0 * denom1);
             });
@@ -3941,6 +5316,20 @@ impl InteractionClaimGenerator {
         let mut col_gen = logup_gen.new_col();
         (
             col_gen.par_iter_mut(),
+            &self.lookup_data.range_check_4_3_14,
+            &self.lookup_data.range_check_6_14,
+        )
+            .into_par_iter()
+            .for_each(|(writer, values0, values1)| {
+                let denom0: PackedQM31 = range_check_4_3.combine(values0);
+                let denom1: PackedQM31 = range_check_6.combine(values1);
+                writer.write_frac(denom0 + denom1, denom0 * denom1);
+            });
+        col_gen.finalize_col();
+
+        let mut col_gen = logup_gen.new_col();
+        (
+            col_gen.par_iter_mut(),
             &self.lookup_data.memory_address_to_id_17,
             &self.lookup_data.memory_id_to_big_17,
         )
@@ -3956,11 +5345,25 @@ impl InteractionClaimGenerator {
         (
             col_gen.par_iter_mut(),
             &self.lookup_data.range_check_7_2_5_15,
-            &self.lookup_data.memory_address_to_id_18,
+            &self.lookup_data.range_check_4_3_15,
         )
             .into_par_iter()
             .for_each(|(writer, values0, values1)| {
                 let denom0: PackedQM31 = range_check_7_2_5.combine(values0);
+                let denom1: PackedQM31 = range_check_4_3.combine(values1);
+                writer.write_frac(denom0 + denom1, denom0 * denom1);
+            });
+        col_gen.finalize_col();
+
+        let mut col_gen = logup_gen.new_col();
+        (
+            col_gen.par_iter_mut(),
+            &self.lookup_data.range_check_6_15,
+            &self.lookup_data.memory_address_to_id_18,
+        )
+            .into_par_iter()
+            .for_each(|(writer, values0, values1)| {
+                let denom0: PackedQM31 = range_check_6.combine(values0);
                 let denom1: PackedQM31 = memory_address_to_id.combine(values1);
                 writer.write_frac(denom0 + denom1, denom0 * denom1);
             });
@@ -3976,6 +5379,20 @@ impl InteractionClaimGenerator {
             .for_each(|(writer, values0, values1)| {
                 let denom0: PackedQM31 = memory_id_to_big.combine(values0);
                 let denom1: PackedQM31 = range_check_7_2_5.combine(values1);
+                writer.write_frac(denom0 + denom1, denom0 * denom1);
+            });
+        col_gen.finalize_col();
+
+        let mut col_gen = logup_gen.new_col();
+        (
+            col_gen.par_iter_mut(),
+            &self.lookup_data.range_check_4_3_16,
+            &self.lookup_data.range_check_6_16,
+        )
+            .into_par_iter()
+            .for_each(|(writer, values0, values1)| {
+                let denom0: PackedQM31 = range_check_4_3.combine(values0);
+                let denom1: PackedQM31 = range_check_6.combine(values1);
                 writer.write_frac(denom0 + denom1, denom0 * denom1);
             });
         col_gen.finalize_col();

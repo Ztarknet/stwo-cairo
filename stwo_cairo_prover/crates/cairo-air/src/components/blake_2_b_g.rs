@@ -1,37 +1,21 @@
 // This file was created by the AIR team.
 
 use crate::components::prelude::*;
-use crate::components::subroutines::triple_sum_32::TripleSum32;
-use crate::components::subroutines::xor_rot_32_r_12::XorRot32R12;
-use crate::components::subroutines::xor_rot_32_r_16::XorRot32R16;
-use crate::components::subroutines::xor_rot_32_r_7::XorRot32R7;
-use crate::components::subroutines::xor_rot_32_r_8::XorRot32R8;
+use crate::components::subroutines::triple_sum_64::TripleSum64;
+use crate::components::subroutines::xor_rot_64_r_16::XorRot64R16;
+use crate::components::subroutines::xor_rot_64_r_24::XorRot64R24;
+use crate::components::subroutines::xor_rot_64_r_32::XorRot64R32;
+use crate::components::subroutines::xor_rot_64_r_63::XorRot64R63;
 
-pub const N_TRACE_COLUMNS: usize = 53;
-pub const RELATION_USES_PER_ROW: [RelationUse; 6] = [
-    RelationUse {
-        relation_id: "VerifyBitwiseXor_12",
-        uses: 2,
-    },
-    RelationUse {
-        relation_id: "VerifyBitwiseXor_4",
-        uses: 2,
-    },
-    RelationUse {
-        relation_id: "VerifyBitwiseXor_7",
-        uses: 2,
-    },
+pub const N_TRACE_COLUMNS: usize = 109;
+pub const RELATION_USES_PER_ROW: [RelationUse; 2] = [
     RelationUse {
         relation_id: "VerifyBitwiseXor_8",
-        uses: 4,
+        uses: 16,
     },
     RelationUse {
         relation_id: "VerifyBitwiseXor_8_B",
-        uses: 4,
-    },
-    RelationUse {
-        relation_id: "VerifyBitwiseXor_9",
-        uses: 2,
+        uses: 16,
     },
 ];
 
@@ -39,10 +23,6 @@ pub struct Eval {
     pub claim: Claim,
     pub verify_bitwise_xor_8_lookup_elements: relations::VerifyBitwiseXor_8,
     pub verify_bitwise_xor_8_b_lookup_elements: relations::VerifyBitwiseXor_8_B,
-    pub verify_bitwise_xor_12_lookup_elements: relations::VerifyBitwiseXor_12,
-    pub verify_bitwise_xor_4_lookup_elements: relations::VerifyBitwiseXor_4,
-    pub verify_bitwise_xor_7_lookup_elements: relations::VerifyBitwiseXor_7,
-    pub verify_bitwise_xor_9_lookup_elements: relations::VerifyBitwiseXor_9,
     pub blake_2_b_g_lookup_elements: relations::Blake2bG,
 }
 
@@ -53,7 +33,7 @@ pub struct Claim {
 impl Claim {
     pub fn log_sizes(&self) -> TreeVec<Vec<u32>> {
         let trace_log_sizes = vec![self.log_size; N_TRACE_COLUMNS];
-        let interaction_log_sizes = vec![self.log_size; SECURE_EXTENSION_DEGREE * 9];
+        let interaction_log_sizes = vec![self.log_size; SECURE_EXTENSION_DEGREE * 17];
         TreeVec::new(vec![vec![], trace_log_sizes, interaction_log_sizes])
     }
 
@@ -100,188 +80,328 @@ impl FrameworkEval for Eval {
         let input_limb_9_col9 = eval.next_trace_mask();
         let input_limb_10_col10 = eval.next_trace_mask();
         let input_limb_11_col11 = eval.next_trace_mask();
-        let triple_sum32_res_limb_0_col12 = eval.next_trace_mask();
-        let triple_sum32_res_limb_1_col13 = eval.next_trace_mask();
-        let ms_8_bits_col14 = eval.next_trace_mask();
-        let ms_8_bits_col15 = eval.next_trace_mask();
-        let ms_8_bits_col16 = eval.next_trace_mask();
-        let ms_8_bits_col17 = eval.next_trace_mask();
-        let xor_col18 = eval.next_trace_mask();
-        let xor_col19 = eval.next_trace_mask();
-        let xor_col20 = eval.next_trace_mask();
-        let xor_col21 = eval.next_trace_mask();
-        let triple_sum32_res_limb_0_col22 = eval.next_trace_mask();
-        let triple_sum32_res_limb_1_col23 = eval.next_trace_mask();
-        let ms_4_bits_col24 = eval.next_trace_mask();
-        let ms_4_bits_col25 = eval.next_trace_mask();
-        let ms_4_bits_col26 = eval.next_trace_mask();
-        let ms_4_bits_col27 = eval.next_trace_mask();
-        let xor_col28 = eval.next_trace_mask();
-        let xor_col29 = eval.next_trace_mask();
-        let xor_col30 = eval.next_trace_mask();
-        let xor_col31 = eval.next_trace_mask();
-        let triple_sum32_res_limb_0_col32 = eval.next_trace_mask();
-        let triple_sum32_res_limb_1_col33 = eval.next_trace_mask();
+        let input_limb_12_col12 = eval.next_trace_mask();
+        let input_limb_13_col13 = eval.next_trace_mask();
+        let input_limb_14_col14 = eval.next_trace_mask();
+        let input_limb_15_col15 = eval.next_trace_mask();
+        let input_limb_16_col16 = eval.next_trace_mask();
+        let input_limb_17_col17 = eval.next_trace_mask();
+        let input_limb_18_col18 = eval.next_trace_mask();
+        let input_limb_19_col19 = eval.next_trace_mask();
+        let input_limb_20_col20 = eval.next_trace_mask();
+        let input_limb_21_col21 = eval.next_trace_mask();
+        let input_limb_22_col22 = eval.next_trace_mask();
+        let input_limb_23_col23 = eval.next_trace_mask();
+        let triple_sum64_res_limb_0_col24 = eval.next_trace_mask();
+        let triple_sum64_res_limb_1_col25 = eval.next_trace_mask();
+        let triple_sum64_res_limb_2_col26 = eval.next_trace_mask();
+        let triple_sum64_res_limb_3_col27 = eval.next_trace_mask();
+        let ms_8_bits_col28 = eval.next_trace_mask();
+        let ms_8_bits_col29 = eval.next_trace_mask();
+        let ms_8_bits_col30 = eval.next_trace_mask();
+        let ms_8_bits_col31 = eval.next_trace_mask();
+        let ms_8_bits_col32 = eval.next_trace_mask();
+        let ms_8_bits_col33 = eval.next_trace_mask();
         let ms_8_bits_col34 = eval.next_trace_mask();
         let ms_8_bits_col35 = eval.next_trace_mask();
-        let ms_8_bits_col36 = eval.next_trace_mask();
-        let ms_8_bits_col37 = eval.next_trace_mask();
+        let xor_col36 = eval.next_trace_mask();
+        let xor_col37 = eval.next_trace_mask();
         let xor_col38 = eval.next_trace_mask();
         let xor_col39 = eval.next_trace_mask();
         let xor_col40 = eval.next_trace_mask();
         let xor_col41 = eval.next_trace_mask();
-        let triple_sum32_res_limb_0_col42 = eval.next_trace_mask();
-        let triple_sum32_res_limb_1_col43 = eval.next_trace_mask();
-        let ms_9_bits_col44 = eval.next_trace_mask();
-        let ms_9_bits_col45 = eval.next_trace_mask();
-        let ms_9_bits_col46 = eval.next_trace_mask();
-        let ms_9_bits_col47 = eval.next_trace_mask();
-        let xor_col48 = eval.next_trace_mask();
-        let xor_col49 = eval.next_trace_mask();
-        let xor_col50 = eval.next_trace_mask();
-        let xor_col51 = eval.next_trace_mask();
+        let xor_col42 = eval.next_trace_mask();
+        let xor_col43 = eval.next_trace_mask();
+        let triple_sum64_res_limb_0_col44 = eval.next_trace_mask();
+        let triple_sum64_res_limb_1_col45 = eval.next_trace_mask();
+        let triple_sum64_res_limb_2_col46 = eval.next_trace_mask();
+        let triple_sum64_res_limb_3_col47 = eval.next_trace_mask();
+        let ms_8_bits_col48 = eval.next_trace_mask();
+        let ms_8_bits_col49 = eval.next_trace_mask();
+        let ms_8_bits_col50 = eval.next_trace_mask();
+        let ms_8_bits_col51 = eval.next_trace_mask();
+        let ms_8_bits_col52 = eval.next_trace_mask();
+        let ms_8_bits_col53 = eval.next_trace_mask();
+        let ms_8_bits_col54 = eval.next_trace_mask();
+        let ms_8_bits_col55 = eval.next_trace_mask();
+        let xor_col56 = eval.next_trace_mask();
+        let xor_col57 = eval.next_trace_mask();
+        let xor_col58 = eval.next_trace_mask();
+        let xor_col59 = eval.next_trace_mask();
+        let xor_col60 = eval.next_trace_mask();
+        let xor_col61 = eval.next_trace_mask();
+        let xor_col62 = eval.next_trace_mask();
+        let xor_col63 = eval.next_trace_mask();
+        let triple_sum64_res_limb_0_col64 = eval.next_trace_mask();
+        let triple_sum64_res_limb_1_col65 = eval.next_trace_mask();
+        let triple_sum64_res_limb_2_col66 = eval.next_trace_mask();
+        let triple_sum64_res_limb_3_col67 = eval.next_trace_mask();
+        let ms_8_bits_col68 = eval.next_trace_mask();
+        let ms_8_bits_col69 = eval.next_trace_mask();
+        let ms_8_bits_col70 = eval.next_trace_mask();
+        let ms_8_bits_col71 = eval.next_trace_mask();
+        let ms_8_bits_col72 = eval.next_trace_mask();
+        let ms_8_bits_col73 = eval.next_trace_mask();
+        let ms_8_bits_col74 = eval.next_trace_mask();
+        let ms_8_bits_col75 = eval.next_trace_mask();
+        let xor_col76 = eval.next_trace_mask();
+        let xor_col77 = eval.next_trace_mask();
+        let xor_col78 = eval.next_trace_mask();
+        let xor_col79 = eval.next_trace_mask();
+        let xor_col80 = eval.next_trace_mask();
+        let xor_col81 = eval.next_trace_mask();
+        let xor_col82 = eval.next_trace_mask();
+        let xor_col83 = eval.next_trace_mask();
+        let triple_sum64_res_limb_0_col84 = eval.next_trace_mask();
+        let triple_sum64_res_limb_1_col85 = eval.next_trace_mask();
+        let triple_sum64_res_limb_2_col86 = eval.next_trace_mask();
+        let triple_sum64_res_limb_3_col87 = eval.next_trace_mask();
+        let ms_8_bits_col88 = eval.next_trace_mask();
+        let ms_8_bits_col89 = eval.next_trace_mask();
+        let ms_8_bits_col90 = eval.next_trace_mask();
+        let ms_8_bits_col91 = eval.next_trace_mask();
+        let ms_8_bits_col92 = eval.next_trace_mask();
+        let ms_8_bits_col93 = eval.next_trace_mask();
+        let ms_8_bits_col94 = eval.next_trace_mask();
+        let ms_8_bits_col95 = eval.next_trace_mask();
+        let xor_col96 = eval.next_trace_mask();
+        let xor_col97 = eval.next_trace_mask();
+        let xor_col98 = eval.next_trace_mask();
+        let xor_col99 = eval.next_trace_mask();
+        let xor_col100 = eval.next_trace_mask();
+        let xor_col101 = eval.next_trace_mask();
+        let xor_col102 = eval.next_trace_mask();
+        let xor_col103 = eval.next_trace_mask();
+        let ms_1_bits_col104 = eval.next_trace_mask();
+        let ms_1_bits_col105 = eval.next_trace_mask();
+        let ms_1_bits_col106 = eval.next_trace_mask();
+        let ms_1_bits_col107 = eval.next_trace_mask();
         let enabler = eval.next_trace_mask();
 
         eval.add_constraint(enabler.clone() * enabler.clone() - enabler.clone());
 
-        TripleSum32::evaluate(
+        TripleSum64::evaluate(
             [
                 input_limb_0_col0.clone(),
                 input_limb_1_col1.clone(),
                 input_limb_2_col2.clone(),
                 input_limb_3_col3.clone(),
-                input_limb_8_col8.clone(),
-                input_limb_9_col9.clone(),
-            ],
-            triple_sum32_res_limb_0_col12.clone(),
-            triple_sum32_res_limb_1_col13.clone(),
-            &mut eval,
-        );
-        #[allow(clippy::unused_unit)]
-        #[allow(unused_variables)]
-        let [xor_rot_32_r_16_output_tmp_fe2d5_21_limb_0, xor_rot_32_r_16_output_tmp_fe2d5_21_limb_1] =
-            XorRot32R16::evaluate(
-                [
-                    triple_sum32_res_limb_0_col12.clone(),
-                    triple_sum32_res_limb_1_col13.clone(),
-                    input_limb_6_col6.clone(),
-                    input_limb_7_col7.clone(),
-                ],
-                ms_8_bits_col14.clone(),
-                ms_8_bits_col15.clone(),
-                ms_8_bits_col16.clone(),
-                ms_8_bits_col17.clone(),
-                xor_col18.clone(),
-                xor_col19.clone(),
-                xor_col20.clone(),
-                xor_col21.clone(),
-                &self.verify_bitwise_xor_8_lookup_elements,
-                &self.verify_bitwise_xor_8_b_lookup_elements,
-                &mut eval,
-            );
-        TripleSum32::evaluate(
-            [
                 input_limb_4_col4.clone(),
                 input_limb_5_col5.clone(),
-                xor_rot_32_r_16_output_tmp_fe2d5_21_limb_0.clone(),
-                xor_rot_32_r_16_output_tmp_fe2d5_21_limb_1.clone(),
-                M31_0.clone(),
-                M31_0.clone(),
+                input_limb_6_col6.clone(),
+                input_limb_7_col7.clone(),
+                input_limb_16_col16.clone(),
+                input_limb_17_col17.clone(),
+                input_limb_18_col18.clone(),
+                input_limb_19_col19.clone(),
             ],
-            triple_sum32_res_limb_0_col22.clone(),
-            triple_sum32_res_limb_1_col23.clone(),
+            triple_sum64_res_limb_0_col24.clone(),
+            triple_sum64_res_limb_1_col25.clone(),
+            triple_sum64_res_limb_2_col26.clone(),
+            triple_sum64_res_limb_3_col27.clone(),
             &mut eval,
         );
         #[allow(clippy::unused_unit)]
         #[allow(unused_variables)]
-        let [xor_rot_32_r_12_output_tmp_fe2d5_43_limb_0, xor_rot_32_r_12_output_tmp_fe2d5_43_limb_1] =
-            XorRot32R12::evaluate(
+        let [xor_rot_64_r_32_output_tmp_fe2d5_41_limb_0, xor_rot_64_r_32_output_tmp_fe2d5_41_limb_1, xor_rot_64_r_32_output_tmp_fe2d5_41_limb_2, xor_rot_64_r_32_output_tmp_fe2d5_41_limb_3] =
+            XorRot64R32::evaluate(
                 [
-                    input_limb_2_col2.clone(),
-                    input_limb_3_col3.clone(),
-                    triple_sum32_res_limb_0_col22.clone(),
-                    triple_sum32_res_limb_1_col23.clone(),
+                    triple_sum64_res_limb_0_col24.clone(),
+                    triple_sum64_res_limb_1_col25.clone(),
+                    triple_sum64_res_limb_2_col26.clone(),
+                    triple_sum64_res_limb_3_col27.clone(),
+                    input_limb_12_col12.clone(),
+                    input_limb_13_col13.clone(),
+                    input_limb_14_col14.clone(),
+                    input_limb_15_col15.clone(),
                 ],
-                ms_4_bits_col24.clone(),
-                ms_4_bits_col25.clone(),
-                ms_4_bits_col26.clone(),
-                ms_4_bits_col27.clone(),
-                xor_col28.clone(),
-                xor_col29.clone(),
-                xor_col30.clone(),
-                xor_col31.clone(),
-                &self.verify_bitwise_xor_12_lookup_elements,
-                &self.verify_bitwise_xor_4_lookup_elements,
-                &mut eval,
-            );
-        TripleSum32::evaluate(
-            [
-                triple_sum32_res_limb_0_col12.clone(),
-                triple_sum32_res_limb_1_col13.clone(),
-                xor_rot_32_r_12_output_tmp_fe2d5_43_limb_0.clone(),
-                xor_rot_32_r_12_output_tmp_fe2d5_43_limb_1.clone(),
-                input_limb_10_col10.clone(),
-                input_limb_11_col11.clone(),
-            ],
-            triple_sum32_res_limb_0_col32.clone(),
-            triple_sum32_res_limb_1_col33.clone(),
-            &mut eval,
-        );
-        #[allow(clippy::unused_unit)]
-        #[allow(unused_variables)]
-        let [xor_rot_32_r_8_output_tmp_fe2d5_65_limb_0, xor_rot_32_r_8_output_tmp_fe2d5_65_limb_1] =
-            XorRot32R8::evaluate(
-                [
-                    triple_sum32_res_limb_0_col32.clone(),
-                    triple_sum32_res_limb_1_col33.clone(),
-                    xor_rot_32_r_16_output_tmp_fe2d5_21_limb_0.clone(),
-                    xor_rot_32_r_16_output_tmp_fe2d5_21_limb_1.clone(),
-                ],
+                ms_8_bits_col28.clone(),
+                ms_8_bits_col29.clone(),
+                ms_8_bits_col30.clone(),
+                ms_8_bits_col31.clone(),
+                ms_8_bits_col32.clone(),
+                ms_8_bits_col33.clone(),
                 ms_8_bits_col34.clone(),
                 ms_8_bits_col35.clone(),
-                ms_8_bits_col36.clone(),
-                ms_8_bits_col37.clone(),
+                xor_col36.clone(),
+                xor_col37.clone(),
                 xor_col38.clone(),
                 xor_col39.clone(),
                 xor_col40.clone(),
                 xor_col41.clone(),
+                xor_col42.clone(),
+                xor_col43.clone(),
                 &self.verify_bitwise_xor_8_lookup_elements,
                 &self.verify_bitwise_xor_8_b_lookup_elements,
                 &mut eval,
             );
-        TripleSum32::evaluate(
+        TripleSum64::evaluate(
             [
-                triple_sum32_res_limb_0_col22.clone(),
-                triple_sum32_res_limb_1_col23.clone(),
-                xor_rot_32_r_8_output_tmp_fe2d5_65_limb_0.clone(),
-                xor_rot_32_r_8_output_tmp_fe2d5_65_limb_1.clone(),
+                input_limb_8_col8.clone(),
+                input_limb_9_col9.clone(),
+                input_limb_10_col10.clone(),
+                input_limb_11_col11.clone(),
+                xor_rot_64_r_32_output_tmp_fe2d5_41_limb_0.clone(),
+                xor_rot_64_r_32_output_tmp_fe2d5_41_limb_1.clone(),
+                xor_rot_64_r_32_output_tmp_fe2d5_41_limb_2.clone(),
+                xor_rot_64_r_32_output_tmp_fe2d5_41_limb_3.clone(),
+                M31_0.clone(),
+                M31_0.clone(),
                 M31_0.clone(),
                 M31_0.clone(),
             ],
-            triple_sum32_res_limb_0_col42.clone(),
-            triple_sum32_res_limb_1_col43.clone(),
+            triple_sum64_res_limb_0_col44.clone(),
+            triple_sum64_res_limb_1_col45.clone(),
+            triple_sum64_res_limb_2_col46.clone(),
+            triple_sum64_res_limb_3_col47.clone(),
             &mut eval,
         );
         #[allow(clippy::unused_unit)]
         #[allow(unused_variables)]
-        let [xor_rot_32_r_7_output_tmp_fe2d5_87_limb_0, xor_rot_32_r_7_output_tmp_fe2d5_87_limb_1] =
-            XorRot32R7::evaluate(
+        let [xor_rot_64_r_24_output_tmp_fe2d5_83_limb_0, xor_rot_64_r_24_output_tmp_fe2d5_83_limb_1, xor_rot_64_r_24_output_tmp_fe2d5_83_limb_2, xor_rot_64_r_24_output_tmp_fe2d5_83_limb_3] =
+            XorRot64R24::evaluate(
                 [
-                    xor_rot_32_r_12_output_tmp_fe2d5_43_limb_0.clone(),
-                    xor_rot_32_r_12_output_tmp_fe2d5_43_limb_1.clone(),
-                    triple_sum32_res_limb_0_col42.clone(),
-                    triple_sum32_res_limb_1_col43.clone(),
+                    input_limb_4_col4.clone(),
+                    input_limb_5_col5.clone(),
+                    input_limb_6_col6.clone(),
+                    input_limb_7_col7.clone(),
+                    triple_sum64_res_limb_0_col44.clone(),
+                    triple_sum64_res_limb_1_col45.clone(),
+                    triple_sum64_res_limb_2_col46.clone(),
+                    triple_sum64_res_limb_3_col47.clone(),
                 ],
-                ms_9_bits_col44.clone(),
-                ms_9_bits_col45.clone(),
-                ms_9_bits_col46.clone(),
-                ms_9_bits_col47.clone(),
-                xor_col48.clone(),
-                xor_col49.clone(),
-                xor_col50.clone(),
-                xor_col51.clone(),
-                &self.verify_bitwise_xor_7_lookup_elements,
-                &self.verify_bitwise_xor_9_lookup_elements,
+                ms_8_bits_col48.clone(),
+                ms_8_bits_col49.clone(),
+                ms_8_bits_col50.clone(),
+                ms_8_bits_col51.clone(),
+                ms_8_bits_col52.clone(),
+                ms_8_bits_col53.clone(),
+                ms_8_bits_col54.clone(),
+                ms_8_bits_col55.clone(),
+                xor_col56.clone(),
+                xor_col57.clone(),
+                xor_col58.clone(),
+                xor_col59.clone(),
+                xor_col60.clone(),
+                xor_col61.clone(),
+                xor_col62.clone(),
+                xor_col63.clone(),
+                &self.verify_bitwise_xor_8_lookup_elements,
+                &self.verify_bitwise_xor_8_b_lookup_elements,
+                &mut eval,
+            );
+        TripleSum64::evaluate(
+            [
+                triple_sum64_res_limb_0_col24.clone(),
+                triple_sum64_res_limb_1_col25.clone(),
+                triple_sum64_res_limb_2_col26.clone(),
+                triple_sum64_res_limb_3_col27.clone(),
+                xor_rot_64_r_24_output_tmp_fe2d5_83_limb_0.clone(),
+                xor_rot_64_r_24_output_tmp_fe2d5_83_limb_1.clone(),
+                xor_rot_64_r_24_output_tmp_fe2d5_83_limb_2.clone(),
+                xor_rot_64_r_24_output_tmp_fe2d5_83_limb_3.clone(),
+                input_limb_20_col20.clone(),
+                input_limb_21_col21.clone(),
+                input_limb_22_col22.clone(),
+                input_limb_23_col23.clone(),
+            ],
+            triple_sum64_res_limb_0_col64.clone(),
+            triple_sum64_res_limb_1_col65.clone(),
+            triple_sum64_res_limb_2_col66.clone(),
+            triple_sum64_res_limb_3_col67.clone(),
+            &mut eval,
+        );
+        #[allow(clippy::unused_unit)]
+        #[allow(unused_variables)]
+        let [xor_rot_64_r_16_output_tmp_fe2d5_125_limb_0, xor_rot_64_r_16_output_tmp_fe2d5_125_limb_1, xor_rot_64_r_16_output_tmp_fe2d5_125_limb_2, xor_rot_64_r_16_output_tmp_fe2d5_125_limb_3] =
+            XorRot64R16::evaluate(
+                [
+                    triple_sum64_res_limb_0_col64.clone(),
+                    triple_sum64_res_limb_1_col65.clone(),
+                    triple_sum64_res_limb_2_col66.clone(),
+                    triple_sum64_res_limb_3_col67.clone(),
+                    xor_rot_64_r_32_output_tmp_fe2d5_41_limb_0.clone(),
+                    xor_rot_64_r_32_output_tmp_fe2d5_41_limb_1.clone(),
+                    xor_rot_64_r_32_output_tmp_fe2d5_41_limb_2.clone(),
+                    xor_rot_64_r_32_output_tmp_fe2d5_41_limb_3.clone(),
+                ],
+                ms_8_bits_col68.clone(),
+                ms_8_bits_col69.clone(),
+                ms_8_bits_col70.clone(),
+                ms_8_bits_col71.clone(),
+                ms_8_bits_col72.clone(),
+                ms_8_bits_col73.clone(),
+                ms_8_bits_col74.clone(),
+                ms_8_bits_col75.clone(),
+                xor_col76.clone(),
+                xor_col77.clone(),
+                xor_col78.clone(),
+                xor_col79.clone(),
+                xor_col80.clone(),
+                xor_col81.clone(),
+                xor_col82.clone(),
+                xor_col83.clone(),
+                &self.verify_bitwise_xor_8_lookup_elements,
+                &self.verify_bitwise_xor_8_b_lookup_elements,
+                &mut eval,
+            );
+        TripleSum64::evaluate(
+            [
+                triple_sum64_res_limb_0_col44.clone(),
+                triple_sum64_res_limb_1_col45.clone(),
+                triple_sum64_res_limb_2_col46.clone(),
+                triple_sum64_res_limb_3_col47.clone(),
+                xor_rot_64_r_16_output_tmp_fe2d5_125_limb_0.clone(),
+                xor_rot_64_r_16_output_tmp_fe2d5_125_limb_1.clone(),
+                xor_rot_64_r_16_output_tmp_fe2d5_125_limb_2.clone(),
+                xor_rot_64_r_16_output_tmp_fe2d5_125_limb_3.clone(),
+                M31_0.clone(),
+                M31_0.clone(),
+                M31_0.clone(),
+                M31_0.clone(),
+            ],
+            triple_sum64_res_limb_0_col84.clone(),
+            triple_sum64_res_limb_1_col85.clone(),
+            triple_sum64_res_limb_2_col86.clone(),
+            triple_sum64_res_limb_3_col87.clone(),
+            &mut eval,
+        );
+        #[allow(clippy::unused_unit)]
+        #[allow(unused_variables)]
+        let [xor_rot_64_r_63_output_tmp_fe2d5_175_limb_0, xor_rot_64_r_63_output_tmp_fe2d5_175_limb_1, xor_rot_64_r_63_output_tmp_fe2d5_175_limb_2, xor_rot_64_r_63_output_tmp_fe2d5_175_limb_3] =
+            XorRot64R63::evaluate(
+                [
+                    xor_rot_64_r_24_output_tmp_fe2d5_83_limb_0.clone(),
+                    xor_rot_64_r_24_output_tmp_fe2d5_83_limb_1.clone(),
+                    xor_rot_64_r_24_output_tmp_fe2d5_83_limb_2.clone(),
+                    xor_rot_64_r_24_output_tmp_fe2d5_83_limb_3.clone(),
+                    triple_sum64_res_limb_0_col84.clone(),
+                    triple_sum64_res_limb_1_col85.clone(),
+                    triple_sum64_res_limb_2_col86.clone(),
+                    triple_sum64_res_limb_3_col87.clone(),
+                ],
+                ms_8_bits_col88.clone(),
+                ms_8_bits_col89.clone(),
+                ms_8_bits_col90.clone(),
+                ms_8_bits_col91.clone(),
+                ms_8_bits_col92.clone(),
+                ms_8_bits_col93.clone(),
+                ms_8_bits_col94.clone(),
+                ms_8_bits_col95.clone(),
+                xor_col96.clone(),
+                xor_col97.clone(),
+                xor_col98.clone(),
+                xor_col99.clone(),
+                xor_col100.clone(),
+                xor_col101.clone(),
+                xor_col102.clone(),
+                xor_col103.clone(),
+                ms_1_bits_col104.clone(),
+                ms_1_bits_col105.clone(),
+                ms_1_bits_col106.clone(),
+                ms_1_bits_col107.clone(),
+                &self.verify_bitwise_xor_8_lookup_elements,
+                &self.verify_bitwise_xor_8_b_lookup_elements,
                 &mut eval,
             );
         eval.add_to_relation(RelationEntry::new(
@@ -300,14 +420,34 @@ impl FrameworkEval for Eval {
                 input_limb_9_col9.clone(),
                 input_limb_10_col10.clone(),
                 input_limb_11_col11.clone(),
-                triple_sum32_res_limb_0_col32.clone(),
-                triple_sum32_res_limb_1_col33.clone(),
-                xor_rot_32_r_7_output_tmp_fe2d5_87_limb_0.clone(),
-                xor_rot_32_r_7_output_tmp_fe2d5_87_limb_1.clone(),
-                triple_sum32_res_limb_0_col42.clone(),
-                triple_sum32_res_limb_1_col43.clone(),
-                xor_rot_32_r_8_output_tmp_fe2d5_65_limb_0.clone(),
-                xor_rot_32_r_8_output_tmp_fe2d5_65_limb_1.clone(),
+                input_limb_12_col12.clone(),
+                input_limb_13_col13.clone(),
+                input_limb_14_col14.clone(),
+                input_limb_15_col15.clone(),
+                input_limb_16_col16.clone(),
+                input_limb_17_col17.clone(),
+                input_limb_18_col18.clone(),
+                input_limb_19_col19.clone(),
+                input_limb_20_col20.clone(),
+                input_limb_21_col21.clone(),
+                input_limb_22_col22.clone(),
+                input_limb_23_col23.clone(),
+                triple_sum64_res_limb_0_col64.clone(),
+                triple_sum64_res_limb_1_col65.clone(),
+                triple_sum64_res_limb_2_col66.clone(),
+                triple_sum64_res_limb_3_col67.clone(),
+                xor_rot_64_r_63_output_tmp_fe2d5_175_limb_0.clone(),
+                xor_rot_64_r_63_output_tmp_fe2d5_175_limb_1.clone(),
+                xor_rot_64_r_63_output_tmp_fe2d5_175_limb_2.clone(),
+                xor_rot_64_r_63_output_tmp_fe2d5_175_limb_3.clone(),
+                triple_sum64_res_limb_0_col84.clone(),
+                triple_sum64_res_limb_1_col85.clone(),
+                triple_sum64_res_limb_2_col86.clone(),
+                triple_sum64_res_limb_3_col87.clone(),
+                xor_rot_64_r_16_output_tmp_fe2d5_125_limb_0.clone(),
+                xor_rot_64_r_16_output_tmp_fe2d5_125_limb_1.clone(),
+                xor_rot_64_r_16_output_tmp_fe2d5_125_limb_2.clone(),
+                xor_rot_64_r_16_output_tmp_fe2d5_125_limb_3.clone(),
             ],
         ));
 
@@ -334,10 +474,6 @@ mod tests {
             claim: Claim { log_size: 4 },
             verify_bitwise_xor_8_lookup_elements: relations::VerifyBitwiseXor_8::dummy(),
             verify_bitwise_xor_8_b_lookup_elements: relations::VerifyBitwiseXor_8_B::dummy(),
-            verify_bitwise_xor_12_lookup_elements: relations::VerifyBitwiseXor_12::dummy(),
-            verify_bitwise_xor_4_lookup_elements: relations::VerifyBitwiseXor_4::dummy(),
-            verify_bitwise_xor_7_lookup_elements: relations::VerifyBitwiseXor_7::dummy(),
-            verify_bitwise_xor_9_lookup_elements: relations::VerifyBitwiseXor_9::dummy(),
             blake_2_b_g_lookup_elements: relations::Blake2bG::dummy(),
         };
         let expr_eval = eval.evaluate(ExprEvaluator::new());

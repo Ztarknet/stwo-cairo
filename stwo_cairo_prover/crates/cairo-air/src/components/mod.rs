@@ -107,3 +107,4 @@ pub mod blake_2_b_compress_opcode;
 pub mod blake_2_b_g;
 pub mod blake_2_b_round;
 pub mod blake_2_b_round_sigma;
+pub mod triple_xor_64;

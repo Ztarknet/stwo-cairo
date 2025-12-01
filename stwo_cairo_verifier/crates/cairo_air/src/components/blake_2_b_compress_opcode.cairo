@@ -3,13 +3,14 @@
 use crate::components::subroutines::create_blake_2_b_output::create_blake_2_b_output_evaluate;
 use crate::components::subroutines::create_blake_2_b_round_input::create_blake_2_b_round_input_evaluate;
 use crate::components::subroutines::decode_blake_2_b_opcode::decode_blake_2_b_opcode_evaluate;
-use crate::components::subroutines::verify_u_32::verify_u_32_evaluate;
+use crate::components::subroutines::verify_u_64::verify_u_64_evaluate;
 use crate::prelude::*;
 
-pub const N_TRACE_COLUMNS: usize = 174;
-pub const RELATION_USES_PER_ROW: [(felt252, u32); 8] = [
+pub const N_TRACE_COLUMNS: usize = 314;
+pub const RELATION_USES_PER_ROW: [(felt252, u32); 11] = [
     ('VerifyInstruction', 1), ('MemoryAddressToId', 20), ('MemoryIdToBig', 20),
-    ('RangeCheck_7_2_5', 17), ('VerifyBitwiseXor_8', 4), ('Blake2bRound', 1), ('TripleXor32', 8),
+    ('RangeCheck_7_2_5', 17), ('RangeCheck_4_3', 17), ('RangeCheck_6', 17),
+    ('VerifyBitwiseXor_8', 4), ('VerifyBitwiseXor_8_B', 4), ('Blake2bRound', 1), ('TripleXor64', 8),
     ('Opcodes', 1),
 ];
 
@@ -23,7 +24,7 @@ pub impl ClaimImpl of ClaimTrait<Claim> {
         let log_size = *(self.log_size);
         let preprocessed_log_sizes = array![log_size].span();
         let trace_log_sizes = [log_size; N_TRACE_COLUMNS].span();
-        let interaction_log_sizes = [log_size; 148].span();
+        let interaction_log_sizes = [log_size; 224].span();
         array![preprocessed_log_sizes, trace_log_sizes, interaction_log_sizes]
     }
 
@@ -57,9 +58,12 @@ pub struct Component {
     pub memory_address_to_id_lookup_elements: crate::MemoryAddressToIdElements,
     pub memory_id_to_big_lookup_elements: crate::MemoryIdToBigElements,
     pub range_check_7_2_5_lookup_elements: crate::RangeCheck_7_2_5Elements,
+    pub range_check_4_3_lookup_elements: crate::RangeCheck_4_3Elements,
+    pub range_check_6_lookup_elements: crate::RangeCheck_6Elements,
     pub verify_bitwise_xor_8_lookup_elements: crate::VerifyBitwiseXor_8Elements,
+    pub verify_bitwise_xor_8_b_lookup_elements: crate::VerifyBitwiseXor_8_BElements,
     pub blake_2_b_round_lookup_elements: crate::Blake2bRoundElements,
-    pub triple_xor_32_lookup_elements: crate::TripleXor32Elements,
+    pub triple_xor_64_lookup_elements: crate::TripleXor64Elements,
     pub opcodes_lookup_elements: crate::OpcodesElements,
 }
 
@@ -79,9 +83,14 @@ pub impl NewComponentImpl of NewComponent<Component> {
             memory_address_to_id_lookup_elements: interaction_elements.memory_address_to_id.clone(),
             memory_id_to_big_lookup_elements: interaction_elements.memory_id_to_value.clone(),
             range_check_7_2_5_lookup_elements: interaction_elements.range_checks.rc_7_2_5.clone(),
+            range_check_4_3_lookup_elements: interaction_elements.range_checks.rc_4_3.clone(),
+            range_check_6_lookup_elements: interaction_elements.range_checks.rc_6.clone(),
             verify_bitwise_xor_8_lookup_elements: interaction_elements.verify_bitwise_xor_8.clone(),
+            verify_bitwise_xor_8_b_lookup_elements: interaction_elements
+                .verify_bitwise_xor_8_b
+                .clone(),
             blake_2_b_round_lookup_elements: interaction_elements.blake_2_b_round.clone(),
-            triple_xor_32_lookup_elements: interaction_elements.triple_xor_32.clone(),
+            triple_xor_64_lookup_elements: interaction_elements.triple_xor_64.clone(),
             opcodes_lookup_elements: interaction_elements.opcodes.clone(),
         }
     }
@@ -110,72 +119,110 @@ pub impl CairoComponentImpl of CairoComponent<Component> {
         let mut memory_address_to_id_sum_5: QM31 = Zero::zero();
         let mut memory_id_to_big_sum_6: QM31 = Zero::zero();
         let mut range_check_7_2_5_sum_7: QM31 = Zero::zero();
-        let mut memory_address_to_id_sum_8: QM31 = Zero::zero();
-        let mut memory_id_to_big_sum_9: QM31 = Zero::zero();
-        let mut range_check_7_2_5_sum_10: QM31 = Zero::zero();
-        let mut memory_address_to_id_sum_11: QM31 = Zero::zero();
-        let mut memory_id_to_big_sum_12: QM31 = Zero::zero();
-        let mut range_check_7_2_5_sum_13: QM31 = Zero::zero();
-        let mut memory_address_to_id_sum_14: QM31 = Zero::zero();
-        let mut memory_id_to_big_sum_15: QM31 = Zero::zero();
-        let mut range_check_7_2_5_sum_16: QM31 = Zero::zero();
-        let mut memory_address_to_id_sum_17: QM31 = Zero::zero();
-        let mut memory_id_to_big_sum_18: QM31 = Zero::zero();
-        let mut range_check_7_2_5_sum_19: QM31 = Zero::zero();
+        let mut range_check_4_3_sum_8: QM31 = Zero::zero();
+        let mut range_check_6_sum_9: QM31 = Zero::zero();
+        let mut memory_address_to_id_sum_10: QM31 = Zero::zero();
+        let mut memory_id_to_big_sum_11: QM31 = Zero::zero();
+        let mut range_check_7_2_5_sum_12: QM31 = Zero::zero();
+        let mut range_check_4_3_sum_13: QM31 = Zero::zero();
+        let mut range_check_6_sum_14: QM31 = Zero::zero();
+        let mut memory_address_to_id_sum_15: QM31 = Zero::zero();
+        let mut memory_id_to_big_sum_16: QM31 = Zero::zero();
+        let mut range_check_7_2_5_sum_17: QM31 = Zero::zero();
+        let mut range_check_4_3_sum_18: QM31 = Zero::zero();
+        let mut range_check_6_sum_19: QM31 = Zero::zero();
         let mut memory_address_to_id_sum_20: QM31 = Zero::zero();
         let mut memory_id_to_big_sum_21: QM31 = Zero::zero();
         let mut range_check_7_2_5_sum_22: QM31 = Zero::zero();
-        let mut memory_address_to_id_sum_23: QM31 = Zero::zero();
-        let mut memory_id_to_big_sum_24: QM31 = Zero::zero();
-        let mut range_check_7_2_5_sum_25: QM31 = Zero::zero();
-        let mut memory_address_to_id_sum_26: QM31 = Zero::zero();
-        let mut memory_id_to_big_sum_27: QM31 = Zero::zero();
-        let mut range_check_7_2_5_sum_28: QM31 = Zero::zero();
-        let mut memory_address_to_id_sum_29: QM31 = Zero::zero();
-        let mut memory_id_to_big_sum_30: QM31 = Zero::zero();
-        let mut range_check_7_2_5_sum_31: QM31 = Zero::zero();
-        let mut memory_address_to_id_sum_32: QM31 = Zero::zero();
-        let mut memory_id_to_big_sum_33: QM31 = Zero::zero();
-        let mut verify_bitwise_xor_8_sum_34: QM31 = Zero::zero();
-        let mut verify_bitwise_xor_8_sum_35: QM31 = Zero::zero();
-        let mut verify_bitwise_xor_8_sum_36: QM31 = Zero::zero();
-        let mut verify_bitwise_xor_8_sum_37: QM31 = Zero::zero();
-        let mut blake_2_b_round_sum_38: QM31 = Zero::zero();
-        let mut blake_2_b_round_sum_39: QM31 = Zero::zero();
-        let mut triple_xor_32_sum_40: QM31 = Zero::zero();
-        let mut triple_xor_32_sum_41: QM31 = Zero::zero();
-        let mut triple_xor_32_sum_42: QM31 = Zero::zero();
-        let mut triple_xor_32_sum_43: QM31 = Zero::zero();
-        let mut triple_xor_32_sum_44: QM31 = Zero::zero();
-        let mut triple_xor_32_sum_45: QM31 = Zero::zero();
-        let mut triple_xor_32_sum_46: QM31 = Zero::zero();
-        let mut triple_xor_32_sum_47: QM31 = Zero::zero();
-        let mut range_check_7_2_5_sum_48: QM31 = Zero::zero();
-        let mut memory_address_to_id_sum_49: QM31 = Zero::zero();
-        let mut memory_id_to_big_sum_50: QM31 = Zero::zero();
-        let mut range_check_7_2_5_sum_51: QM31 = Zero::zero();
-        let mut memory_address_to_id_sum_52: QM31 = Zero::zero();
-        let mut memory_id_to_big_sum_53: QM31 = Zero::zero();
-        let mut range_check_7_2_5_sum_54: QM31 = Zero::zero();
-        let mut memory_address_to_id_sum_55: QM31 = Zero::zero();
-        let mut memory_id_to_big_sum_56: QM31 = Zero::zero();
-        let mut range_check_7_2_5_sum_57: QM31 = Zero::zero();
-        let mut memory_address_to_id_sum_58: QM31 = Zero::zero();
-        let mut memory_id_to_big_sum_59: QM31 = Zero::zero();
-        let mut range_check_7_2_5_sum_60: QM31 = Zero::zero();
-        let mut memory_address_to_id_sum_61: QM31 = Zero::zero();
-        let mut memory_id_to_big_sum_62: QM31 = Zero::zero();
-        let mut range_check_7_2_5_sum_63: QM31 = Zero::zero();
-        let mut memory_address_to_id_sum_64: QM31 = Zero::zero();
-        let mut memory_id_to_big_sum_65: QM31 = Zero::zero();
-        let mut range_check_7_2_5_sum_66: QM31 = Zero::zero();
-        let mut memory_address_to_id_sum_67: QM31 = Zero::zero();
-        let mut memory_id_to_big_sum_68: QM31 = Zero::zero();
-        let mut range_check_7_2_5_sum_69: QM31 = Zero::zero();
-        let mut memory_address_to_id_sum_70: QM31 = Zero::zero();
-        let mut memory_id_to_big_sum_71: QM31 = Zero::zero();
-        let mut opcodes_sum_72: QM31 = Zero::zero();
-        let mut opcodes_sum_73: QM31 = Zero::zero();
+        let mut range_check_4_3_sum_23: QM31 = Zero::zero();
+        let mut range_check_6_sum_24: QM31 = Zero::zero();
+        let mut memory_address_to_id_sum_25: QM31 = Zero::zero();
+        let mut memory_id_to_big_sum_26: QM31 = Zero::zero();
+        let mut range_check_7_2_5_sum_27: QM31 = Zero::zero();
+        let mut range_check_4_3_sum_28: QM31 = Zero::zero();
+        let mut range_check_6_sum_29: QM31 = Zero::zero();
+        let mut memory_address_to_id_sum_30: QM31 = Zero::zero();
+        let mut memory_id_to_big_sum_31: QM31 = Zero::zero();
+        let mut range_check_7_2_5_sum_32: QM31 = Zero::zero();
+        let mut range_check_4_3_sum_33: QM31 = Zero::zero();
+        let mut range_check_6_sum_34: QM31 = Zero::zero();
+        let mut memory_address_to_id_sum_35: QM31 = Zero::zero();
+        let mut memory_id_to_big_sum_36: QM31 = Zero::zero();
+        let mut range_check_7_2_5_sum_37: QM31 = Zero::zero();
+        let mut range_check_4_3_sum_38: QM31 = Zero::zero();
+        let mut range_check_6_sum_39: QM31 = Zero::zero();
+        let mut memory_address_to_id_sum_40: QM31 = Zero::zero();
+        let mut memory_id_to_big_sum_41: QM31 = Zero::zero();
+        let mut range_check_7_2_5_sum_42: QM31 = Zero::zero();
+        let mut range_check_4_3_sum_43: QM31 = Zero::zero();
+        let mut range_check_6_sum_44: QM31 = Zero::zero();
+        let mut memory_address_to_id_sum_45: QM31 = Zero::zero();
+        let mut memory_id_to_big_sum_46: QM31 = Zero::zero();
+        let mut range_check_7_2_5_sum_47: QM31 = Zero::zero();
+        let mut range_check_4_3_sum_48: QM31 = Zero::zero();
+        let mut range_check_6_sum_49: QM31 = Zero::zero();
+        let mut memory_address_to_id_sum_50: QM31 = Zero::zero();
+        let mut memory_id_to_big_sum_51: QM31 = Zero::zero();
+        let mut verify_bitwise_xor_8_sum_52: QM31 = Zero::zero();
+        let mut verify_bitwise_xor_8_sum_53: QM31 = Zero::zero();
+        let mut verify_bitwise_xor_8_sum_54: QM31 = Zero::zero();
+        let mut verify_bitwise_xor_8_sum_55: QM31 = Zero::zero();
+        let mut verify_bitwise_xor_8_b_sum_56: QM31 = Zero::zero();
+        let mut verify_bitwise_xor_8_b_sum_57: QM31 = Zero::zero();
+        let mut verify_bitwise_xor_8_b_sum_58: QM31 = Zero::zero();
+        let mut verify_bitwise_xor_8_b_sum_59: QM31 = Zero::zero();
+        let mut blake_2_b_round_sum_60: QM31 = Zero::zero();
+        let mut blake_2_b_round_sum_61: QM31 = Zero::zero();
+        let mut triple_xor_64_sum_62: QM31 = Zero::zero();
+        let mut triple_xor_64_sum_63: QM31 = Zero::zero();
+        let mut triple_xor_64_sum_64: QM31 = Zero::zero();
+        let mut triple_xor_64_sum_65: QM31 = Zero::zero();
+        let mut triple_xor_64_sum_66: QM31 = Zero::zero();
+        let mut triple_xor_64_sum_67: QM31 = Zero::zero();
+        let mut triple_xor_64_sum_68: QM31 = Zero::zero();
+        let mut triple_xor_64_sum_69: QM31 = Zero::zero();
+        let mut range_check_7_2_5_sum_70: QM31 = Zero::zero();
+        let mut range_check_4_3_sum_71: QM31 = Zero::zero();
+        let mut range_check_6_sum_72: QM31 = Zero::zero();
+        let mut memory_address_to_id_sum_73: QM31 = Zero::zero();
+        let mut memory_id_to_big_sum_74: QM31 = Zero::zero();
+        let mut range_check_7_2_5_sum_75: QM31 = Zero::zero();
+        let mut range_check_4_3_sum_76: QM31 = Zero::zero();
+        let mut range_check_6_sum_77: QM31 = Zero::zero();
+        let mut memory_address_to_id_sum_78: QM31 = Zero::zero();
+        let mut memory_id_to_big_sum_79: QM31 = Zero::zero();
+        let mut range_check_7_2_5_sum_80: QM31 = Zero::zero();
+        let mut range_check_4_3_sum_81: QM31 = Zero::zero();
+        let mut range_check_6_sum_82: QM31 = Zero::zero();
+        let mut memory_address_to_id_sum_83: QM31 = Zero::zero();
+        let mut memory_id_to_big_sum_84: QM31 = Zero::zero();
+        let mut range_check_7_2_5_sum_85: QM31 = Zero::zero();
+        let mut range_check_4_3_sum_86: QM31 = Zero::zero();
+        let mut range_check_6_sum_87: QM31 = Zero::zero();
+        let mut memory_address_to_id_sum_88: QM31 = Zero::zero();
+        let mut memory_id_to_big_sum_89: QM31 = Zero::zero();
+        let mut range_check_7_2_5_sum_90: QM31 = Zero::zero();
+        let mut range_check_4_3_sum_91: QM31 = Zero::zero();
+        let mut range_check_6_sum_92: QM31 = Zero::zero();
+        let mut memory_address_to_id_sum_93: QM31 = Zero::zero();
+        let mut memory_id_to_big_sum_94: QM31 = Zero::zero();
+        let mut range_check_7_2_5_sum_95: QM31 = Zero::zero();
+        let mut range_check_4_3_sum_96: QM31 = Zero::zero();
+        let mut range_check_6_sum_97: QM31 = Zero::zero();
+        let mut memory_address_to_id_sum_98: QM31 = Zero::zero();
+        let mut memory_id_to_big_sum_99: QM31 = Zero::zero();
+        let mut range_check_7_2_5_sum_100: QM31 = Zero::zero();
+        let mut range_check_4_3_sum_101: QM31 = Zero::zero();
+        let mut range_check_6_sum_102: QM31 = Zero::zero();
+        let mut memory_address_to_id_sum_103: QM31 = Zero::zero();
+        let mut memory_id_to_big_sum_104: QM31 = Zero::zero();
+        let mut range_check_7_2_5_sum_105: QM31 = Zero::zero();
+        let mut range_check_4_3_sum_106: QM31 = Zero::zero();
+        let mut range_check_6_sum_107: QM31 = Zero::zero();
+        let mut memory_address_to_id_sum_108: QM31 = Zero::zero();
+        let mut memory_id_to_big_sum_109: QM31 = Zero::zero();
+        let mut opcodes_sum_110: QM31 = Zero::zero();
+        let mut opcodes_sum_111: QM31 = Zero::zero();
         let seq = preprocessed_mask_values
             .get_and_mark_used(seq_column_idx(*(self.claim.log_size)));
 
@@ -212,149 +259,289 @@ pub impl CairoComponentImpl of CairoComponent<Component> {
             ap_limb_3_col29,
             partial_limb_msb_col30,
             mem_dst_base_col31,
-            low_16_bits_col32,
-            high_16_bits_col33,
-            low_7_ms_bits_col34,
-            high_14_ms_bits_col35,
-            high_5_ms_bits_col36,
-            dst_id_col37,
-            low_16_bits_col38,
-            high_16_bits_col39,
-            low_7_ms_bits_col40,
-            high_14_ms_bits_col41,
-            high_5_ms_bits_col42,
-            state_0_id_col43,
-            low_16_bits_col44,
-            high_16_bits_col45,
-            low_7_ms_bits_col46,
-            high_14_ms_bits_col47,
-            high_5_ms_bits_col48,
-            state_1_id_col49,
-            low_16_bits_col50,
-            high_16_bits_col51,
-            low_7_ms_bits_col52,
-            high_14_ms_bits_col53,
-            high_5_ms_bits_col54,
-            state_2_id_col55,
-            low_16_bits_col56,
-            high_16_bits_col57,
-            low_7_ms_bits_col58,
-            high_14_ms_bits_col59,
-            high_5_ms_bits_col60,
-            state_3_id_col61,
-            low_16_bits_col62,
-            high_16_bits_col63,
-            low_7_ms_bits_col64,
-            high_14_ms_bits_col65,
-            high_5_ms_bits_col66,
-            state_4_id_col67,
-            low_16_bits_col68,
-            high_16_bits_col69,
-            low_7_ms_bits_col70,
-            high_14_ms_bits_col71,
-            high_5_ms_bits_col72,
-            state_5_id_col73,
-            low_16_bits_col74,
-            high_16_bits_col75,
-            low_7_ms_bits_col76,
-            high_14_ms_bits_col77,
-            high_5_ms_bits_col78,
-            state_6_id_col79,
-            low_16_bits_col80,
-            high_16_bits_col81,
-            low_7_ms_bits_col82,
-            high_14_ms_bits_col83,
-            high_5_ms_bits_col84,
-            state_7_id_col85,
-            ms_8_bits_col86,
-            ms_8_bits_col87,
-            xor_col88,
-            xor_col89,
-            xor_col90,
-            xor_col91,
-            blake_2_b_round_output_limb_0_col92,
-            blake_2_b_round_output_limb_1_col93,
-            blake_2_b_round_output_limb_2_col94,
-            blake_2_b_round_output_limb_3_col95,
-            blake_2_b_round_output_limb_4_col96,
-            blake_2_b_round_output_limb_5_col97,
-            blake_2_b_round_output_limb_6_col98,
-            blake_2_b_round_output_limb_7_col99,
-            blake_2_b_round_output_limb_8_col100,
-            blake_2_b_round_output_limb_9_col101,
-            blake_2_b_round_output_limb_10_col102,
-            blake_2_b_round_output_limb_11_col103,
-            blake_2_b_round_output_limb_12_col104,
-            blake_2_b_round_output_limb_13_col105,
-            blake_2_b_round_output_limb_14_col106,
-            blake_2_b_round_output_limb_15_col107,
-            blake_2_b_round_output_limb_16_col108,
-            blake_2_b_round_output_limb_17_col109,
-            blake_2_b_round_output_limb_18_col110,
-            blake_2_b_round_output_limb_19_col111,
-            blake_2_b_round_output_limb_20_col112,
-            blake_2_b_round_output_limb_21_col113,
-            blake_2_b_round_output_limb_22_col114,
-            blake_2_b_round_output_limb_23_col115,
-            blake_2_b_round_output_limb_24_col116,
-            blake_2_b_round_output_limb_25_col117,
-            blake_2_b_round_output_limb_26_col118,
-            blake_2_b_round_output_limb_27_col119,
-            blake_2_b_round_output_limb_28_col120,
-            blake_2_b_round_output_limb_29_col121,
-            blake_2_b_round_output_limb_30_col122,
-            blake_2_b_round_output_limb_31_col123,
-            blake_2_b_round_output_limb_32_col124,
-            triple_xor_32_output_limb_0_col125,
-            triple_xor_32_output_limb_1_col126,
-            triple_xor_32_output_limb_0_col127,
-            triple_xor_32_output_limb_1_col128,
-            triple_xor_32_output_limb_0_col129,
-            triple_xor_32_output_limb_1_col130,
-            triple_xor_32_output_limb_0_col131,
-            triple_xor_32_output_limb_1_col132,
-            triple_xor_32_output_limb_0_col133,
-            triple_xor_32_output_limb_1_col134,
-            triple_xor_32_output_limb_0_col135,
-            triple_xor_32_output_limb_1_col136,
-            triple_xor_32_output_limb_0_col137,
-            triple_xor_32_output_limb_1_col138,
-            triple_xor_32_output_limb_0_col139,
-            triple_xor_32_output_limb_1_col140,
-            low_7_ms_bits_col141,
-            high_14_ms_bits_col142,
-            high_5_ms_bits_col143,
-            new_state_0_id_col144,
-            low_7_ms_bits_col145,
-            high_14_ms_bits_col146,
-            high_5_ms_bits_col147,
-            new_state_1_id_col148,
-            low_7_ms_bits_col149,
-            high_14_ms_bits_col150,
-            high_5_ms_bits_col151,
-            new_state_2_id_col152,
-            low_7_ms_bits_col153,
-            high_14_ms_bits_col154,
-            high_5_ms_bits_col155,
-            new_state_3_id_col156,
-            low_7_ms_bits_col157,
-            high_14_ms_bits_col158,
-            high_5_ms_bits_col159,
-            new_state_4_id_col160,
-            low_7_ms_bits_col161,
-            high_14_ms_bits_col162,
-            high_5_ms_bits_col163,
-            new_state_5_id_col164,
-            low_7_ms_bits_col165,
-            high_14_ms_bits_col166,
-            high_5_ms_bits_col167,
-            new_state_6_id_col168,
-            low_7_ms_bits_col169,
-            high_14_ms_bits_col170,
-            high_5_ms_bits_col171,
-            new_state_7_id_col172,
+            u16_0_col32,
+            u16_1_col33,
+            u16_2_col34,
+            u16_3_col35,
+            u16_0_7_ms_col36,
+            u16_1_14_ms_col37,
+            u16_1_5_ms_col38,
+            u16_2_12_ms_col39,
+            u16_2_3_ms_col40,
+            u16_3_10_ms_col41,
+            u16_3_1_ms_col42,
+            dst_id_col43,
+            u16_0_col44,
+            u16_1_col45,
+            u16_2_col46,
+            u16_3_col47,
+            u16_0_7_ms_col48,
+            u16_1_14_ms_col49,
+            u16_1_5_ms_col50,
+            u16_2_12_ms_col51,
+            u16_2_3_ms_col52,
+            u16_3_10_ms_col53,
+            u16_3_1_ms_col54,
+            state_0_id_col55,
+            u16_0_col56,
+            u16_1_col57,
+            u16_2_col58,
+            u16_3_col59,
+            u16_0_7_ms_col60,
+            u16_1_14_ms_col61,
+            u16_1_5_ms_col62,
+            u16_2_12_ms_col63,
+            u16_2_3_ms_col64,
+            u16_3_10_ms_col65,
+            u16_3_1_ms_col66,
+            state_1_id_col67,
+            u16_0_col68,
+            u16_1_col69,
+            u16_2_col70,
+            u16_3_col71,
+            u16_0_7_ms_col72,
+            u16_1_14_ms_col73,
+            u16_1_5_ms_col74,
+            u16_2_12_ms_col75,
+            u16_2_3_ms_col76,
+            u16_3_10_ms_col77,
+            u16_3_1_ms_col78,
+            state_2_id_col79,
+            u16_0_col80,
+            u16_1_col81,
+            u16_2_col82,
+            u16_3_col83,
+            u16_0_7_ms_col84,
+            u16_1_14_ms_col85,
+            u16_1_5_ms_col86,
+            u16_2_12_ms_col87,
+            u16_2_3_ms_col88,
+            u16_3_10_ms_col89,
+            u16_3_1_ms_col90,
+            state_3_id_col91,
+            u16_0_col92,
+            u16_1_col93,
+            u16_2_col94,
+            u16_3_col95,
+            u16_0_7_ms_col96,
+            u16_1_14_ms_col97,
+            u16_1_5_ms_col98,
+            u16_2_12_ms_col99,
+            u16_2_3_ms_col100,
+            u16_3_10_ms_col101,
+            u16_3_1_ms_col102,
+            state_4_id_col103,
+            u16_0_col104,
+            u16_1_col105,
+            u16_2_col106,
+            u16_3_col107,
+            u16_0_7_ms_col108,
+            u16_1_14_ms_col109,
+            u16_1_5_ms_col110,
+            u16_2_12_ms_col111,
+            u16_2_3_ms_col112,
+            u16_3_10_ms_col113,
+            u16_3_1_ms_col114,
+            state_5_id_col115,
+            u16_0_col116,
+            u16_1_col117,
+            u16_2_col118,
+            u16_3_col119,
+            u16_0_7_ms_col120,
+            u16_1_14_ms_col121,
+            u16_1_5_ms_col122,
+            u16_2_12_ms_col123,
+            u16_2_3_ms_col124,
+            u16_3_10_ms_col125,
+            u16_3_1_ms_col126,
+            state_6_id_col127,
+            u16_0_col128,
+            u16_1_col129,
+            u16_2_col130,
+            u16_3_col131,
+            u16_0_7_ms_col132,
+            u16_1_14_ms_col133,
+            u16_1_5_ms_col134,
+            u16_2_12_ms_col135,
+            u16_2_3_ms_col136,
+            u16_3_10_ms_col137,
+            u16_3_1_ms_col138,
+            state_7_id_col139,
+            ms_8_bits_col140,
+            ms_8_bits_col141,
+            ms_8_bits_col142,
+            ms_8_bits_col143,
+            xor_col144,
+            xor_col145,
+            xor_col146,
+            xor_col147,
+            xor_col148,
+            xor_col149,
+            xor_col150,
+            xor_col151,
+            blake_2_b_round_output_limb_0_col152,
+            blake_2_b_round_output_limb_1_col153,
+            blake_2_b_round_output_limb_2_col154,
+            blake_2_b_round_output_limb_3_col155,
+            blake_2_b_round_output_limb_4_col156,
+            blake_2_b_round_output_limb_5_col157,
+            blake_2_b_round_output_limb_6_col158,
+            blake_2_b_round_output_limb_7_col159,
+            blake_2_b_round_output_limb_8_col160,
+            blake_2_b_round_output_limb_9_col161,
+            blake_2_b_round_output_limb_10_col162,
+            blake_2_b_round_output_limb_11_col163,
+            blake_2_b_round_output_limb_12_col164,
+            blake_2_b_round_output_limb_13_col165,
+            blake_2_b_round_output_limb_14_col166,
+            blake_2_b_round_output_limb_15_col167,
+            blake_2_b_round_output_limb_16_col168,
+            blake_2_b_round_output_limb_17_col169,
+            blake_2_b_round_output_limb_18_col170,
+            blake_2_b_round_output_limb_19_col171,
+            blake_2_b_round_output_limb_20_col172,
+            blake_2_b_round_output_limb_21_col173,
+            blake_2_b_round_output_limb_22_col174,
+            blake_2_b_round_output_limb_23_col175,
+            blake_2_b_round_output_limb_24_col176,
+            blake_2_b_round_output_limb_25_col177,
+            blake_2_b_round_output_limb_26_col178,
+            blake_2_b_round_output_limb_27_col179,
+            blake_2_b_round_output_limb_28_col180,
+            blake_2_b_round_output_limb_29_col181,
+            blake_2_b_round_output_limb_30_col182,
+            blake_2_b_round_output_limb_31_col183,
+            blake_2_b_round_output_limb_32_col184,
+            blake_2_b_round_output_limb_33_col185,
+            blake_2_b_round_output_limb_34_col186,
+            blake_2_b_round_output_limb_35_col187,
+            blake_2_b_round_output_limb_36_col188,
+            blake_2_b_round_output_limb_37_col189,
+            blake_2_b_round_output_limb_38_col190,
+            blake_2_b_round_output_limb_39_col191,
+            blake_2_b_round_output_limb_40_col192,
+            blake_2_b_round_output_limb_41_col193,
+            blake_2_b_round_output_limb_42_col194,
+            blake_2_b_round_output_limb_43_col195,
+            blake_2_b_round_output_limb_44_col196,
+            blake_2_b_round_output_limb_45_col197,
+            blake_2_b_round_output_limb_46_col198,
+            blake_2_b_round_output_limb_47_col199,
+            blake_2_b_round_output_limb_48_col200,
+            blake_2_b_round_output_limb_49_col201,
+            blake_2_b_round_output_limb_50_col202,
+            blake_2_b_round_output_limb_51_col203,
+            blake_2_b_round_output_limb_52_col204,
+            blake_2_b_round_output_limb_53_col205,
+            blake_2_b_round_output_limb_54_col206,
+            blake_2_b_round_output_limb_55_col207,
+            blake_2_b_round_output_limb_56_col208,
+            blake_2_b_round_output_limb_57_col209,
+            blake_2_b_round_output_limb_58_col210,
+            blake_2_b_round_output_limb_59_col211,
+            blake_2_b_round_output_limb_60_col212,
+            blake_2_b_round_output_limb_61_col213,
+            blake_2_b_round_output_limb_62_col214,
+            blake_2_b_round_output_limb_63_col215,
+            blake_2_b_round_output_limb_64_col216,
+            triple_xor_64_output_limb_0_col217,
+            triple_xor_64_output_limb_1_col218,
+            triple_xor_64_output_limb_2_col219,
+            triple_xor_64_output_limb_3_col220,
+            triple_xor_64_output_limb_0_col221,
+            triple_xor_64_output_limb_1_col222,
+            triple_xor_64_output_limb_2_col223,
+            triple_xor_64_output_limb_3_col224,
+            triple_xor_64_output_limb_0_col225,
+            triple_xor_64_output_limb_1_col226,
+            triple_xor_64_output_limb_2_col227,
+            triple_xor_64_output_limb_3_col228,
+            triple_xor_64_output_limb_0_col229,
+            triple_xor_64_output_limb_1_col230,
+            triple_xor_64_output_limb_2_col231,
+            triple_xor_64_output_limb_3_col232,
+            triple_xor_64_output_limb_0_col233,
+            triple_xor_64_output_limb_1_col234,
+            triple_xor_64_output_limb_2_col235,
+            triple_xor_64_output_limb_3_col236,
+            triple_xor_64_output_limb_0_col237,
+            triple_xor_64_output_limb_1_col238,
+            triple_xor_64_output_limb_2_col239,
+            triple_xor_64_output_limb_3_col240,
+            triple_xor_64_output_limb_0_col241,
+            triple_xor_64_output_limb_1_col242,
+            triple_xor_64_output_limb_2_col243,
+            triple_xor_64_output_limb_3_col244,
+            triple_xor_64_output_limb_0_col245,
+            triple_xor_64_output_limb_1_col246,
+            triple_xor_64_output_limb_2_col247,
+            triple_xor_64_output_limb_3_col248,
+            u16_0_7_ms_col249,
+            u16_1_14_ms_col250,
+            u16_1_5_ms_col251,
+            u16_2_12_ms_col252,
+            u16_2_3_ms_col253,
+            u16_3_10_ms_col254,
+            u16_3_1_ms_col255,
+            new_state_0_id_col256,
+            u16_0_7_ms_col257,
+            u16_1_14_ms_col258,
+            u16_1_5_ms_col259,
+            u16_2_12_ms_col260,
+            u16_2_3_ms_col261,
+            u16_3_10_ms_col262,
+            u16_3_1_ms_col263,
+            new_state_1_id_col264,
+            u16_0_7_ms_col265,
+            u16_1_14_ms_col266,
+            u16_1_5_ms_col267,
+            u16_2_12_ms_col268,
+            u16_2_3_ms_col269,
+            u16_3_10_ms_col270,
+            u16_3_1_ms_col271,
+            new_state_2_id_col272,
+            u16_0_7_ms_col273,
+            u16_1_14_ms_col274,
+            u16_1_5_ms_col275,
+            u16_2_12_ms_col276,
+            u16_2_3_ms_col277,
+            u16_3_10_ms_col278,
+            u16_3_1_ms_col279,
+            new_state_3_id_col280,
+            u16_0_7_ms_col281,
+            u16_1_14_ms_col282,
+            u16_1_5_ms_col283,
+            u16_2_12_ms_col284,
+            u16_2_3_ms_col285,
+            u16_3_10_ms_col286,
+            u16_3_1_ms_col287,
+            new_state_4_id_col288,
+            u16_0_7_ms_col289,
+            u16_1_14_ms_col290,
+            u16_1_5_ms_col291,
+            u16_2_12_ms_col292,
+            u16_2_3_ms_col293,
+            u16_3_10_ms_col294,
+            u16_3_1_ms_col295,
+            new_state_5_id_col296,
+            u16_0_7_ms_col297,
+            u16_1_14_ms_col298,
+            u16_1_5_ms_col299,
+            u16_2_12_ms_col300,
+            u16_2_3_ms_col301,
+            u16_3_10_ms_col302,
+            u16_3_1_ms_col303,
+            new_state_6_id_col304,
+            u16_0_7_ms_col305,
+            u16_1_14_ms_col306,
+            u16_1_5_ms_col307,
+            u16_2_12_ms_col308,
+            u16_2_3_ms_col309,
+            u16_3_10_ms_col310,
+            u16_3_1_ms_col311,
+            new_state_7_id_col312,
             enabler,
-        ]: [Span<QM31>; 174] =
+        ]: [Span<QM31>; 314] =
             (*trace_mask_values
             .multi_pop_front()
             .unwrap())
@@ -395,351 +582,650 @@ pub impl CairoComponentImpl of CairoComponent<Component> {
         let [partial_limb_msb_col30]: [QM31; 1] = (*partial_limb_msb_col30.try_into().unwrap())
             .unbox();
         let [mem_dst_base_col31]: [QM31; 1] = (*mem_dst_base_col31.try_into().unwrap()).unbox();
-        let [low_16_bits_col32]: [QM31; 1] = (*low_16_bits_col32.try_into().unwrap()).unbox();
-        let [high_16_bits_col33]: [QM31; 1] = (*high_16_bits_col33.try_into().unwrap()).unbox();
-        let [low_7_ms_bits_col34]: [QM31; 1] = (*low_7_ms_bits_col34.try_into().unwrap()).unbox();
-        let [high_14_ms_bits_col35]: [QM31; 1] = (*high_14_ms_bits_col35.try_into().unwrap())
-            .unbox();
-        let [high_5_ms_bits_col36]: [QM31; 1] = (*high_5_ms_bits_col36.try_into().unwrap()).unbox();
-        let [dst_id_col37]: [QM31; 1] = (*dst_id_col37.try_into().unwrap()).unbox();
-        let [low_16_bits_col38]: [QM31; 1] = (*low_16_bits_col38.try_into().unwrap()).unbox();
-        let [high_16_bits_col39]: [QM31; 1] = (*high_16_bits_col39.try_into().unwrap()).unbox();
-        let [low_7_ms_bits_col40]: [QM31; 1] = (*low_7_ms_bits_col40.try_into().unwrap()).unbox();
-        let [high_14_ms_bits_col41]: [QM31; 1] = (*high_14_ms_bits_col41.try_into().unwrap())
-            .unbox();
-        let [high_5_ms_bits_col42]: [QM31; 1] = (*high_5_ms_bits_col42.try_into().unwrap()).unbox();
-        let [state_0_id_col43]: [QM31; 1] = (*state_0_id_col43.try_into().unwrap()).unbox();
-        let [low_16_bits_col44]: [QM31; 1] = (*low_16_bits_col44.try_into().unwrap()).unbox();
-        let [high_16_bits_col45]: [QM31; 1] = (*high_16_bits_col45.try_into().unwrap()).unbox();
-        let [low_7_ms_bits_col46]: [QM31; 1] = (*low_7_ms_bits_col46.try_into().unwrap()).unbox();
-        let [high_14_ms_bits_col47]: [QM31; 1] = (*high_14_ms_bits_col47.try_into().unwrap())
-            .unbox();
-        let [high_5_ms_bits_col48]: [QM31; 1] = (*high_5_ms_bits_col48.try_into().unwrap()).unbox();
-        let [state_1_id_col49]: [QM31; 1] = (*state_1_id_col49.try_into().unwrap()).unbox();
-        let [low_16_bits_col50]: [QM31; 1] = (*low_16_bits_col50.try_into().unwrap()).unbox();
-        let [high_16_bits_col51]: [QM31; 1] = (*high_16_bits_col51.try_into().unwrap()).unbox();
-        let [low_7_ms_bits_col52]: [QM31; 1] = (*low_7_ms_bits_col52.try_into().unwrap()).unbox();
-        let [high_14_ms_bits_col53]: [QM31; 1] = (*high_14_ms_bits_col53.try_into().unwrap())
-            .unbox();
-        let [high_5_ms_bits_col54]: [QM31; 1] = (*high_5_ms_bits_col54.try_into().unwrap()).unbox();
-        let [state_2_id_col55]: [QM31; 1] = (*state_2_id_col55.try_into().unwrap()).unbox();
-        let [low_16_bits_col56]: [QM31; 1] = (*low_16_bits_col56.try_into().unwrap()).unbox();
-        let [high_16_bits_col57]: [QM31; 1] = (*high_16_bits_col57.try_into().unwrap()).unbox();
-        let [low_7_ms_bits_col58]: [QM31; 1] = (*low_7_ms_bits_col58.try_into().unwrap()).unbox();
-        let [high_14_ms_bits_col59]: [QM31; 1] = (*high_14_ms_bits_col59.try_into().unwrap())
-            .unbox();
-        let [high_5_ms_bits_col60]: [QM31; 1] = (*high_5_ms_bits_col60.try_into().unwrap()).unbox();
-        let [state_3_id_col61]: [QM31; 1] = (*state_3_id_col61.try_into().unwrap()).unbox();
-        let [low_16_bits_col62]: [QM31; 1] = (*low_16_bits_col62.try_into().unwrap()).unbox();
-        let [high_16_bits_col63]: [QM31; 1] = (*high_16_bits_col63.try_into().unwrap()).unbox();
-        let [low_7_ms_bits_col64]: [QM31; 1] = (*low_7_ms_bits_col64.try_into().unwrap()).unbox();
-        let [high_14_ms_bits_col65]: [QM31; 1] = (*high_14_ms_bits_col65.try_into().unwrap())
-            .unbox();
-        let [high_5_ms_bits_col66]: [QM31; 1] = (*high_5_ms_bits_col66.try_into().unwrap()).unbox();
-        let [state_4_id_col67]: [QM31; 1] = (*state_4_id_col67.try_into().unwrap()).unbox();
-        let [low_16_bits_col68]: [QM31; 1] = (*low_16_bits_col68.try_into().unwrap()).unbox();
-        let [high_16_bits_col69]: [QM31; 1] = (*high_16_bits_col69.try_into().unwrap()).unbox();
-        let [low_7_ms_bits_col70]: [QM31; 1] = (*low_7_ms_bits_col70.try_into().unwrap()).unbox();
-        let [high_14_ms_bits_col71]: [QM31; 1] = (*high_14_ms_bits_col71.try_into().unwrap())
-            .unbox();
-        let [high_5_ms_bits_col72]: [QM31; 1] = (*high_5_ms_bits_col72.try_into().unwrap()).unbox();
-        let [state_5_id_col73]: [QM31; 1] = (*state_5_id_col73.try_into().unwrap()).unbox();
-        let [low_16_bits_col74]: [QM31; 1] = (*low_16_bits_col74.try_into().unwrap()).unbox();
-        let [high_16_bits_col75]: [QM31; 1] = (*high_16_bits_col75.try_into().unwrap()).unbox();
-        let [low_7_ms_bits_col76]: [QM31; 1] = (*low_7_ms_bits_col76.try_into().unwrap()).unbox();
-        let [high_14_ms_bits_col77]: [QM31; 1] = (*high_14_ms_bits_col77.try_into().unwrap())
-            .unbox();
-        let [high_5_ms_bits_col78]: [QM31; 1] = (*high_5_ms_bits_col78.try_into().unwrap()).unbox();
-        let [state_6_id_col79]: [QM31; 1] = (*state_6_id_col79.try_into().unwrap()).unbox();
-        let [low_16_bits_col80]: [QM31; 1] = (*low_16_bits_col80.try_into().unwrap()).unbox();
-        let [high_16_bits_col81]: [QM31; 1] = (*high_16_bits_col81.try_into().unwrap()).unbox();
-        let [low_7_ms_bits_col82]: [QM31; 1] = (*low_7_ms_bits_col82.try_into().unwrap()).unbox();
-        let [high_14_ms_bits_col83]: [QM31; 1] = (*high_14_ms_bits_col83.try_into().unwrap())
-            .unbox();
-        let [high_5_ms_bits_col84]: [QM31; 1] = (*high_5_ms_bits_col84.try_into().unwrap()).unbox();
-        let [state_7_id_col85]: [QM31; 1] = (*state_7_id_col85.try_into().unwrap()).unbox();
-        let [ms_8_bits_col86]: [QM31; 1] = (*ms_8_bits_col86.try_into().unwrap()).unbox();
-        let [ms_8_bits_col87]: [QM31; 1] = (*ms_8_bits_col87.try_into().unwrap()).unbox();
-        let [xor_col88]: [QM31; 1] = (*xor_col88.try_into().unwrap()).unbox();
-        let [xor_col89]: [QM31; 1] = (*xor_col89.try_into().unwrap()).unbox();
-        let [xor_col90]: [QM31; 1] = (*xor_col90.try_into().unwrap()).unbox();
-        let [xor_col91]: [QM31; 1] = (*xor_col91.try_into().unwrap()).unbox();
-        let [blake_2_b_round_output_limb_0_col92]: [QM31; 1] = (*blake_2_b_round_output_limb_0_col92
+        let [u16_0_col32]: [QM31; 1] = (*u16_0_col32.try_into().unwrap()).unbox();
+        let [u16_1_col33]: [QM31; 1] = (*u16_1_col33.try_into().unwrap()).unbox();
+        let [u16_2_col34]: [QM31; 1] = (*u16_2_col34.try_into().unwrap()).unbox();
+        let [u16_3_col35]: [QM31; 1] = (*u16_3_col35.try_into().unwrap()).unbox();
+        let [u16_0_7_ms_col36]: [QM31; 1] = (*u16_0_7_ms_col36.try_into().unwrap()).unbox();
+        let [u16_1_14_ms_col37]: [QM31; 1] = (*u16_1_14_ms_col37.try_into().unwrap()).unbox();
+        let [u16_1_5_ms_col38]: [QM31; 1] = (*u16_1_5_ms_col38.try_into().unwrap()).unbox();
+        let [u16_2_12_ms_col39]: [QM31; 1] = (*u16_2_12_ms_col39.try_into().unwrap()).unbox();
+        let [u16_2_3_ms_col40]: [QM31; 1] = (*u16_2_3_ms_col40.try_into().unwrap()).unbox();
+        let [u16_3_10_ms_col41]: [QM31; 1] = (*u16_3_10_ms_col41.try_into().unwrap()).unbox();
+        let [u16_3_1_ms_col42]: [QM31; 1] = (*u16_3_1_ms_col42.try_into().unwrap()).unbox();
+        let [dst_id_col43]: [QM31; 1] = (*dst_id_col43.try_into().unwrap()).unbox();
+        let [u16_0_col44]: [QM31; 1] = (*u16_0_col44.try_into().unwrap()).unbox();
+        let [u16_1_col45]: [QM31; 1] = (*u16_1_col45.try_into().unwrap()).unbox();
+        let [u16_2_col46]: [QM31; 1] = (*u16_2_col46.try_into().unwrap()).unbox();
+        let [u16_3_col47]: [QM31; 1] = (*u16_3_col47.try_into().unwrap()).unbox();
+        let [u16_0_7_ms_col48]: [QM31; 1] = (*u16_0_7_ms_col48.try_into().unwrap()).unbox();
+        let [u16_1_14_ms_col49]: [QM31; 1] = (*u16_1_14_ms_col49.try_into().unwrap()).unbox();
+        let [u16_1_5_ms_col50]: [QM31; 1] = (*u16_1_5_ms_col50.try_into().unwrap()).unbox();
+        let [u16_2_12_ms_col51]: [QM31; 1] = (*u16_2_12_ms_col51.try_into().unwrap()).unbox();
+        let [u16_2_3_ms_col52]: [QM31; 1] = (*u16_2_3_ms_col52.try_into().unwrap()).unbox();
+        let [u16_3_10_ms_col53]: [QM31; 1] = (*u16_3_10_ms_col53.try_into().unwrap()).unbox();
+        let [u16_3_1_ms_col54]: [QM31; 1] = (*u16_3_1_ms_col54.try_into().unwrap()).unbox();
+        let [state_0_id_col55]: [QM31; 1] = (*state_0_id_col55.try_into().unwrap()).unbox();
+        let [u16_0_col56]: [QM31; 1] = (*u16_0_col56.try_into().unwrap()).unbox();
+        let [u16_1_col57]: [QM31; 1] = (*u16_1_col57.try_into().unwrap()).unbox();
+        let [u16_2_col58]: [QM31; 1] = (*u16_2_col58.try_into().unwrap()).unbox();
+        let [u16_3_col59]: [QM31; 1] = (*u16_3_col59.try_into().unwrap()).unbox();
+        let [u16_0_7_ms_col60]: [QM31; 1] = (*u16_0_7_ms_col60.try_into().unwrap()).unbox();
+        let [u16_1_14_ms_col61]: [QM31; 1] = (*u16_1_14_ms_col61.try_into().unwrap()).unbox();
+        let [u16_1_5_ms_col62]: [QM31; 1] = (*u16_1_5_ms_col62.try_into().unwrap()).unbox();
+        let [u16_2_12_ms_col63]: [QM31; 1] = (*u16_2_12_ms_col63.try_into().unwrap()).unbox();
+        let [u16_2_3_ms_col64]: [QM31; 1] = (*u16_2_3_ms_col64.try_into().unwrap()).unbox();
+        let [u16_3_10_ms_col65]: [QM31; 1] = (*u16_3_10_ms_col65.try_into().unwrap()).unbox();
+        let [u16_3_1_ms_col66]: [QM31; 1] = (*u16_3_1_ms_col66.try_into().unwrap()).unbox();
+        let [state_1_id_col67]: [QM31; 1] = (*state_1_id_col67.try_into().unwrap()).unbox();
+        let [u16_0_col68]: [QM31; 1] = (*u16_0_col68.try_into().unwrap()).unbox();
+        let [u16_1_col69]: [QM31; 1] = (*u16_1_col69.try_into().unwrap()).unbox();
+        let [u16_2_col70]: [QM31; 1] = (*u16_2_col70.try_into().unwrap()).unbox();
+        let [u16_3_col71]: [QM31; 1] = (*u16_3_col71.try_into().unwrap()).unbox();
+        let [u16_0_7_ms_col72]: [QM31; 1] = (*u16_0_7_ms_col72.try_into().unwrap()).unbox();
+        let [u16_1_14_ms_col73]: [QM31; 1] = (*u16_1_14_ms_col73.try_into().unwrap()).unbox();
+        let [u16_1_5_ms_col74]: [QM31; 1] = (*u16_1_5_ms_col74.try_into().unwrap()).unbox();
+        let [u16_2_12_ms_col75]: [QM31; 1] = (*u16_2_12_ms_col75.try_into().unwrap()).unbox();
+        let [u16_2_3_ms_col76]: [QM31; 1] = (*u16_2_3_ms_col76.try_into().unwrap()).unbox();
+        let [u16_3_10_ms_col77]: [QM31; 1] = (*u16_3_10_ms_col77.try_into().unwrap()).unbox();
+        let [u16_3_1_ms_col78]: [QM31; 1] = (*u16_3_1_ms_col78.try_into().unwrap()).unbox();
+        let [state_2_id_col79]: [QM31; 1] = (*state_2_id_col79.try_into().unwrap()).unbox();
+        let [u16_0_col80]: [QM31; 1] = (*u16_0_col80.try_into().unwrap()).unbox();
+        let [u16_1_col81]: [QM31; 1] = (*u16_1_col81.try_into().unwrap()).unbox();
+        let [u16_2_col82]: [QM31; 1] = (*u16_2_col82.try_into().unwrap()).unbox();
+        let [u16_3_col83]: [QM31; 1] = (*u16_3_col83.try_into().unwrap()).unbox();
+        let [u16_0_7_ms_col84]: [QM31; 1] = (*u16_0_7_ms_col84.try_into().unwrap()).unbox();
+        let [u16_1_14_ms_col85]: [QM31; 1] = (*u16_1_14_ms_col85.try_into().unwrap()).unbox();
+        let [u16_1_5_ms_col86]: [QM31; 1] = (*u16_1_5_ms_col86.try_into().unwrap()).unbox();
+        let [u16_2_12_ms_col87]: [QM31; 1] = (*u16_2_12_ms_col87.try_into().unwrap()).unbox();
+        let [u16_2_3_ms_col88]: [QM31; 1] = (*u16_2_3_ms_col88.try_into().unwrap()).unbox();
+        let [u16_3_10_ms_col89]: [QM31; 1] = (*u16_3_10_ms_col89.try_into().unwrap()).unbox();
+        let [u16_3_1_ms_col90]: [QM31; 1] = (*u16_3_1_ms_col90.try_into().unwrap()).unbox();
+        let [state_3_id_col91]: [QM31; 1] = (*state_3_id_col91.try_into().unwrap()).unbox();
+        let [u16_0_col92]: [QM31; 1] = (*u16_0_col92.try_into().unwrap()).unbox();
+        let [u16_1_col93]: [QM31; 1] = (*u16_1_col93.try_into().unwrap()).unbox();
+        let [u16_2_col94]: [QM31; 1] = (*u16_2_col94.try_into().unwrap()).unbox();
+        let [u16_3_col95]: [QM31; 1] = (*u16_3_col95.try_into().unwrap()).unbox();
+        let [u16_0_7_ms_col96]: [QM31; 1] = (*u16_0_7_ms_col96.try_into().unwrap()).unbox();
+        let [u16_1_14_ms_col97]: [QM31; 1] = (*u16_1_14_ms_col97.try_into().unwrap()).unbox();
+        let [u16_1_5_ms_col98]: [QM31; 1] = (*u16_1_5_ms_col98.try_into().unwrap()).unbox();
+        let [u16_2_12_ms_col99]: [QM31; 1] = (*u16_2_12_ms_col99.try_into().unwrap()).unbox();
+        let [u16_2_3_ms_col100]: [QM31; 1] = (*u16_2_3_ms_col100.try_into().unwrap()).unbox();
+        let [u16_3_10_ms_col101]: [QM31; 1] = (*u16_3_10_ms_col101.try_into().unwrap()).unbox();
+        let [u16_3_1_ms_col102]: [QM31; 1] = (*u16_3_1_ms_col102.try_into().unwrap()).unbox();
+        let [state_4_id_col103]: [QM31; 1] = (*state_4_id_col103.try_into().unwrap()).unbox();
+        let [u16_0_col104]: [QM31; 1] = (*u16_0_col104.try_into().unwrap()).unbox();
+        let [u16_1_col105]: [QM31; 1] = (*u16_1_col105.try_into().unwrap()).unbox();
+        let [u16_2_col106]: [QM31; 1] = (*u16_2_col106.try_into().unwrap()).unbox();
+        let [u16_3_col107]: [QM31; 1] = (*u16_3_col107.try_into().unwrap()).unbox();
+        let [u16_0_7_ms_col108]: [QM31; 1] = (*u16_0_7_ms_col108.try_into().unwrap()).unbox();
+        let [u16_1_14_ms_col109]: [QM31; 1] = (*u16_1_14_ms_col109.try_into().unwrap()).unbox();
+        let [u16_1_5_ms_col110]: [QM31; 1] = (*u16_1_5_ms_col110.try_into().unwrap()).unbox();
+        let [u16_2_12_ms_col111]: [QM31; 1] = (*u16_2_12_ms_col111.try_into().unwrap()).unbox();
+        let [u16_2_3_ms_col112]: [QM31; 1] = (*u16_2_3_ms_col112.try_into().unwrap()).unbox();
+        let [u16_3_10_ms_col113]: [QM31; 1] = (*u16_3_10_ms_col113.try_into().unwrap()).unbox();
+        let [u16_3_1_ms_col114]: [QM31; 1] = (*u16_3_1_ms_col114.try_into().unwrap()).unbox();
+        let [state_5_id_col115]: [QM31; 1] = (*state_5_id_col115.try_into().unwrap()).unbox();
+        let [u16_0_col116]: [QM31; 1] = (*u16_0_col116.try_into().unwrap()).unbox();
+        let [u16_1_col117]: [QM31; 1] = (*u16_1_col117.try_into().unwrap()).unbox();
+        let [u16_2_col118]: [QM31; 1] = (*u16_2_col118.try_into().unwrap()).unbox();
+        let [u16_3_col119]: [QM31; 1] = (*u16_3_col119.try_into().unwrap()).unbox();
+        let [u16_0_7_ms_col120]: [QM31; 1] = (*u16_0_7_ms_col120.try_into().unwrap()).unbox();
+        let [u16_1_14_ms_col121]: [QM31; 1] = (*u16_1_14_ms_col121.try_into().unwrap()).unbox();
+        let [u16_1_5_ms_col122]: [QM31; 1] = (*u16_1_5_ms_col122.try_into().unwrap()).unbox();
+        let [u16_2_12_ms_col123]: [QM31; 1] = (*u16_2_12_ms_col123.try_into().unwrap()).unbox();
+        let [u16_2_3_ms_col124]: [QM31; 1] = (*u16_2_3_ms_col124.try_into().unwrap()).unbox();
+        let [u16_3_10_ms_col125]: [QM31; 1] = (*u16_3_10_ms_col125.try_into().unwrap()).unbox();
+        let [u16_3_1_ms_col126]: [QM31; 1] = (*u16_3_1_ms_col126.try_into().unwrap()).unbox();
+        let [state_6_id_col127]: [QM31; 1] = (*state_6_id_col127.try_into().unwrap()).unbox();
+        let [u16_0_col128]: [QM31; 1] = (*u16_0_col128.try_into().unwrap()).unbox();
+        let [u16_1_col129]: [QM31; 1] = (*u16_1_col129.try_into().unwrap()).unbox();
+        let [u16_2_col130]: [QM31; 1] = (*u16_2_col130.try_into().unwrap()).unbox();
+        let [u16_3_col131]: [QM31; 1] = (*u16_3_col131.try_into().unwrap()).unbox();
+        let [u16_0_7_ms_col132]: [QM31; 1] = (*u16_0_7_ms_col132.try_into().unwrap()).unbox();
+        let [u16_1_14_ms_col133]: [QM31; 1] = (*u16_1_14_ms_col133.try_into().unwrap()).unbox();
+        let [u16_1_5_ms_col134]: [QM31; 1] = (*u16_1_5_ms_col134.try_into().unwrap()).unbox();
+        let [u16_2_12_ms_col135]: [QM31; 1] = (*u16_2_12_ms_col135.try_into().unwrap()).unbox();
+        let [u16_2_3_ms_col136]: [QM31; 1] = (*u16_2_3_ms_col136.try_into().unwrap()).unbox();
+        let [u16_3_10_ms_col137]: [QM31; 1] = (*u16_3_10_ms_col137.try_into().unwrap()).unbox();
+        let [u16_3_1_ms_col138]: [QM31; 1] = (*u16_3_1_ms_col138.try_into().unwrap()).unbox();
+        let [state_7_id_col139]: [QM31; 1] = (*state_7_id_col139.try_into().unwrap()).unbox();
+        let [ms_8_bits_col140]: [QM31; 1] = (*ms_8_bits_col140.try_into().unwrap()).unbox();
+        let [ms_8_bits_col141]: [QM31; 1] = (*ms_8_bits_col141.try_into().unwrap()).unbox();
+        let [ms_8_bits_col142]: [QM31; 1] = (*ms_8_bits_col142.try_into().unwrap()).unbox();
+        let [ms_8_bits_col143]: [QM31; 1] = (*ms_8_bits_col143.try_into().unwrap()).unbox();
+        let [xor_col144]: [QM31; 1] = (*xor_col144.try_into().unwrap()).unbox();
+        let [xor_col145]: [QM31; 1] = (*xor_col145.try_into().unwrap()).unbox();
+        let [xor_col146]: [QM31; 1] = (*xor_col146.try_into().unwrap()).unbox();
+        let [xor_col147]: [QM31; 1] = (*xor_col147.try_into().unwrap()).unbox();
+        let [xor_col148]: [QM31; 1] = (*xor_col148.try_into().unwrap()).unbox();
+        let [xor_col149]: [QM31; 1] = (*xor_col149.try_into().unwrap()).unbox();
+        let [xor_col150]: [QM31; 1] = (*xor_col150.try_into().unwrap()).unbox();
+        let [xor_col151]: [QM31; 1] = (*xor_col151.try_into().unwrap()).unbox();
+        let [blake_2_b_round_output_limb_0_col152]: [QM31; 1] =
+            (*blake_2_b_round_output_limb_0_col152
             .try_into()
             .unwrap())
             .unbox();
-        let [blake_2_b_round_output_limb_1_col93]: [QM31; 1] = (*blake_2_b_round_output_limb_1_col93
+        let [blake_2_b_round_output_limb_1_col153]: [QM31; 1] =
+            (*blake_2_b_round_output_limb_1_col153
             .try_into()
             .unwrap())
             .unbox();
-        let [blake_2_b_round_output_limb_2_col94]: [QM31; 1] = (*blake_2_b_round_output_limb_2_col94
+        let [blake_2_b_round_output_limb_2_col154]: [QM31; 1] =
+            (*blake_2_b_round_output_limb_2_col154
             .try_into()
             .unwrap())
             .unbox();
-        let [blake_2_b_round_output_limb_3_col95]: [QM31; 1] = (*blake_2_b_round_output_limb_3_col95
+        let [blake_2_b_round_output_limb_3_col155]: [QM31; 1] =
+            (*blake_2_b_round_output_limb_3_col155
             .try_into()
             .unwrap())
             .unbox();
-        let [blake_2_b_round_output_limb_4_col96]: [QM31; 1] = (*blake_2_b_round_output_limb_4_col96
+        let [blake_2_b_round_output_limb_4_col156]: [QM31; 1] =
+            (*blake_2_b_round_output_limb_4_col156
             .try_into()
             .unwrap())
             .unbox();
-        let [blake_2_b_round_output_limb_5_col97]: [QM31; 1] = (*blake_2_b_round_output_limb_5_col97
+        let [blake_2_b_round_output_limb_5_col157]: [QM31; 1] =
+            (*blake_2_b_round_output_limb_5_col157
             .try_into()
             .unwrap())
             .unbox();
-        let [blake_2_b_round_output_limb_6_col98]: [QM31; 1] = (*blake_2_b_round_output_limb_6_col98
+        let [blake_2_b_round_output_limb_6_col158]: [QM31; 1] =
+            (*blake_2_b_round_output_limb_6_col158
             .try_into()
             .unwrap())
             .unbox();
-        let [blake_2_b_round_output_limb_7_col99]: [QM31; 1] = (*blake_2_b_round_output_limb_7_col99
+        let [blake_2_b_round_output_limb_7_col159]: [QM31; 1] =
+            (*blake_2_b_round_output_limb_7_col159
             .try_into()
             .unwrap())
             .unbox();
-        let [blake_2_b_round_output_limb_8_col100]: [QM31; 1] =
-            (*blake_2_b_round_output_limb_8_col100
+        let [blake_2_b_round_output_limb_8_col160]: [QM31; 1] =
+            (*blake_2_b_round_output_limb_8_col160
             .try_into()
             .unwrap())
             .unbox();
-        let [blake_2_b_round_output_limb_9_col101]: [QM31; 1] =
-            (*blake_2_b_round_output_limb_9_col101
+        let [blake_2_b_round_output_limb_9_col161]: [QM31; 1] =
+            (*blake_2_b_round_output_limb_9_col161
             .try_into()
             .unwrap())
             .unbox();
-        let [blake_2_b_round_output_limb_10_col102]: [QM31; 1] =
-            (*blake_2_b_round_output_limb_10_col102
+        let [blake_2_b_round_output_limb_10_col162]: [QM31; 1] =
+            (*blake_2_b_round_output_limb_10_col162
             .try_into()
             .unwrap())
             .unbox();
-        let [blake_2_b_round_output_limb_11_col103]: [QM31; 1] =
-            (*blake_2_b_round_output_limb_11_col103
+        let [blake_2_b_round_output_limb_11_col163]: [QM31; 1] =
+            (*blake_2_b_round_output_limb_11_col163
             .try_into()
             .unwrap())
             .unbox();
-        let [blake_2_b_round_output_limb_12_col104]: [QM31; 1] =
-            (*blake_2_b_round_output_limb_12_col104
+        let [blake_2_b_round_output_limb_12_col164]: [QM31; 1] =
+            (*blake_2_b_round_output_limb_12_col164
             .try_into()
             .unwrap())
             .unbox();
-        let [blake_2_b_round_output_limb_13_col105]: [QM31; 1] =
-            (*blake_2_b_round_output_limb_13_col105
+        let [blake_2_b_round_output_limb_13_col165]: [QM31; 1] =
+            (*blake_2_b_round_output_limb_13_col165
             .try_into()
             .unwrap())
             .unbox();
-        let [blake_2_b_round_output_limb_14_col106]: [QM31; 1] =
-            (*blake_2_b_round_output_limb_14_col106
+        let [blake_2_b_round_output_limb_14_col166]: [QM31; 1] =
+            (*blake_2_b_round_output_limb_14_col166
             .try_into()
             .unwrap())
             .unbox();
-        let [blake_2_b_round_output_limb_15_col107]: [QM31; 1] =
-            (*blake_2_b_round_output_limb_15_col107
+        let [blake_2_b_round_output_limb_15_col167]: [QM31; 1] =
+            (*blake_2_b_round_output_limb_15_col167
             .try_into()
             .unwrap())
             .unbox();
-        let [blake_2_b_round_output_limb_16_col108]: [QM31; 1] =
-            (*blake_2_b_round_output_limb_16_col108
+        let [blake_2_b_round_output_limb_16_col168]: [QM31; 1] =
+            (*blake_2_b_round_output_limb_16_col168
             .try_into()
             .unwrap())
             .unbox();
-        let [blake_2_b_round_output_limb_17_col109]: [QM31; 1] =
-            (*blake_2_b_round_output_limb_17_col109
+        let [blake_2_b_round_output_limb_17_col169]: [QM31; 1] =
+            (*blake_2_b_round_output_limb_17_col169
             .try_into()
             .unwrap())
             .unbox();
-        let [blake_2_b_round_output_limb_18_col110]: [QM31; 1] =
-            (*blake_2_b_round_output_limb_18_col110
+        let [blake_2_b_round_output_limb_18_col170]: [QM31; 1] =
+            (*blake_2_b_round_output_limb_18_col170
             .try_into()
             .unwrap())
             .unbox();
-        let [blake_2_b_round_output_limb_19_col111]: [QM31; 1] =
-            (*blake_2_b_round_output_limb_19_col111
+        let [blake_2_b_round_output_limb_19_col171]: [QM31; 1] =
+            (*blake_2_b_round_output_limb_19_col171
             .try_into()
             .unwrap())
             .unbox();
-        let [blake_2_b_round_output_limb_20_col112]: [QM31; 1] =
-            (*blake_2_b_round_output_limb_20_col112
+        let [blake_2_b_round_output_limb_20_col172]: [QM31; 1] =
+            (*blake_2_b_round_output_limb_20_col172
             .try_into()
             .unwrap())
             .unbox();
-        let [blake_2_b_round_output_limb_21_col113]: [QM31; 1] =
-            (*blake_2_b_round_output_limb_21_col113
+        let [blake_2_b_round_output_limb_21_col173]: [QM31; 1] =
+            (*blake_2_b_round_output_limb_21_col173
             .try_into()
             .unwrap())
             .unbox();
-        let [blake_2_b_round_output_limb_22_col114]: [QM31; 1] =
-            (*blake_2_b_round_output_limb_22_col114
+        let [blake_2_b_round_output_limb_22_col174]: [QM31; 1] =
+            (*blake_2_b_round_output_limb_22_col174
             .try_into()
             .unwrap())
             .unbox();
-        let [blake_2_b_round_output_limb_23_col115]: [QM31; 1] =
-            (*blake_2_b_round_output_limb_23_col115
+        let [blake_2_b_round_output_limb_23_col175]: [QM31; 1] =
+            (*blake_2_b_round_output_limb_23_col175
             .try_into()
             .unwrap())
             .unbox();
-        let [blake_2_b_round_output_limb_24_col116]: [QM31; 1] =
-            (*blake_2_b_round_output_limb_24_col116
+        let [blake_2_b_round_output_limb_24_col176]: [QM31; 1] =
+            (*blake_2_b_round_output_limb_24_col176
             .try_into()
             .unwrap())
             .unbox();
-        let [blake_2_b_round_output_limb_25_col117]: [QM31; 1] =
-            (*blake_2_b_round_output_limb_25_col117
+        let [blake_2_b_round_output_limb_25_col177]: [QM31; 1] =
+            (*blake_2_b_round_output_limb_25_col177
             .try_into()
             .unwrap())
             .unbox();
-        let [blake_2_b_round_output_limb_26_col118]: [QM31; 1] =
-            (*blake_2_b_round_output_limb_26_col118
+        let [blake_2_b_round_output_limb_26_col178]: [QM31; 1] =
+            (*blake_2_b_round_output_limb_26_col178
             .try_into()
             .unwrap())
             .unbox();
-        let [blake_2_b_round_output_limb_27_col119]: [QM31; 1] =
-            (*blake_2_b_round_output_limb_27_col119
+        let [blake_2_b_round_output_limb_27_col179]: [QM31; 1] =
+            (*blake_2_b_round_output_limb_27_col179
             .try_into()
             .unwrap())
             .unbox();
-        let [blake_2_b_round_output_limb_28_col120]: [QM31; 1] =
-            (*blake_2_b_round_output_limb_28_col120
+        let [blake_2_b_round_output_limb_28_col180]: [QM31; 1] =
+            (*blake_2_b_round_output_limb_28_col180
             .try_into()
             .unwrap())
             .unbox();
-        let [blake_2_b_round_output_limb_29_col121]: [QM31; 1] =
-            (*blake_2_b_round_output_limb_29_col121
+        let [blake_2_b_round_output_limb_29_col181]: [QM31; 1] =
+            (*blake_2_b_round_output_limb_29_col181
             .try_into()
             .unwrap())
             .unbox();
-        let [blake_2_b_round_output_limb_30_col122]: [QM31; 1] =
-            (*blake_2_b_round_output_limb_30_col122
+        let [blake_2_b_round_output_limb_30_col182]: [QM31; 1] =
+            (*blake_2_b_round_output_limb_30_col182
             .try_into()
             .unwrap())
             .unbox();
-        let [blake_2_b_round_output_limb_31_col123]: [QM31; 1] =
-            (*blake_2_b_round_output_limb_31_col123
+        let [blake_2_b_round_output_limb_31_col183]: [QM31; 1] =
+            (*blake_2_b_round_output_limb_31_col183
             .try_into()
             .unwrap())
             .unbox();
-        let [blake_2_b_round_output_limb_32_col124]: [QM31; 1] =
-            (*blake_2_b_round_output_limb_32_col124
+        let [blake_2_b_round_output_limb_32_col184]: [QM31; 1] =
+            (*blake_2_b_round_output_limb_32_col184
             .try_into()
             .unwrap())
             .unbox();
-        let [triple_xor_32_output_limb_0_col125]: [QM31; 1] = (*triple_xor_32_output_limb_0_col125
+        let [blake_2_b_round_output_limb_33_col185]: [QM31; 1] =
+            (*blake_2_b_round_output_limb_33_col185
             .try_into()
             .unwrap())
             .unbox();
-        let [triple_xor_32_output_limb_1_col126]: [QM31; 1] = (*triple_xor_32_output_limb_1_col126
+        let [blake_2_b_round_output_limb_34_col186]: [QM31; 1] =
+            (*blake_2_b_round_output_limb_34_col186
             .try_into()
             .unwrap())
             .unbox();
-        let [triple_xor_32_output_limb_0_col127]: [QM31; 1] = (*triple_xor_32_output_limb_0_col127
+        let [blake_2_b_round_output_limb_35_col187]: [QM31; 1] =
+            (*blake_2_b_round_output_limb_35_col187
             .try_into()
             .unwrap())
             .unbox();
-        let [triple_xor_32_output_limb_1_col128]: [QM31; 1] = (*triple_xor_32_output_limb_1_col128
+        let [blake_2_b_round_output_limb_36_col188]: [QM31; 1] =
+            (*blake_2_b_round_output_limb_36_col188
             .try_into()
             .unwrap())
             .unbox();
-        let [triple_xor_32_output_limb_0_col129]: [QM31; 1] = (*triple_xor_32_output_limb_0_col129
+        let [blake_2_b_round_output_limb_37_col189]: [QM31; 1] =
+            (*blake_2_b_round_output_limb_37_col189
             .try_into()
             .unwrap())
             .unbox();
-        let [triple_xor_32_output_limb_1_col130]: [QM31; 1] = (*triple_xor_32_output_limb_1_col130
+        let [blake_2_b_round_output_limb_38_col190]: [QM31; 1] =
+            (*blake_2_b_round_output_limb_38_col190
             .try_into()
             .unwrap())
             .unbox();
-        let [triple_xor_32_output_limb_0_col131]: [QM31; 1] = (*triple_xor_32_output_limb_0_col131
+        let [blake_2_b_round_output_limb_39_col191]: [QM31; 1] =
+            (*blake_2_b_round_output_limb_39_col191
             .try_into()
             .unwrap())
             .unbox();
-        let [triple_xor_32_output_limb_1_col132]: [QM31; 1] = (*triple_xor_32_output_limb_1_col132
+        let [blake_2_b_round_output_limb_40_col192]: [QM31; 1] =
+            (*blake_2_b_round_output_limb_40_col192
             .try_into()
             .unwrap())
             .unbox();
-        let [triple_xor_32_output_limb_0_col133]: [QM31; 1] = (*triple_xor_32_output_limb_0_col133
+        let [blake_2_b_round_output_limb_41_col193]: [QM31; 1] =
+            (*blake_2_b_round_output_limb_41_col193
             .try_into()
             .unwrap())
             .unbox();
-        let [triple_xor_32_output_limb_1_col134]: [QM31; 1] = (*triple_xor_32_output_limb_1_col134
+        let [blake_2_b_round_output_limb_42_col194]: [QM31; 1] =
+            (*blake_2_b_round_output_limb_42_col194
             .try_into()
             .unwrap())
             .unbox();
-        let [triple_xor_32_output_limb_0_col135]: [QM31; 1] = (*triple_xor_32_output_limb_0_col135
+        let [blake_2_b_round_output_limb_43_col195]: [QM31; 1] =
+            (*blake_2_b_round_output_limb_43_col195
             .try_into()
             .unwrap())
             .unbox();
-        let [triple_xor_32_output_limb_1_col136]: [QM31; 1] = (*triple_xor_32_output_limb_1_col136
+        let [blake_2_b_round_output_limb_44_col196]: [QM31; 1] =
+            (*blake_2_b_round_output_limb_44_col196
             .try_into()
             .unwrap())
             .unbox();
-        let [triple_xor_32_output_limb_0_col137]: [QM31; 1] = (*triple_xor_32_output_limb_0_col137
+        let [blake_2_b_round_output_limb_45_col197]: [QM31; 1] =
+            (*blake_2_b_round_output_limb_45_col197
             .try_into()
             .unwrap())
             .unbox();
-        let [triple_xor_32_output_limb_1_col138]: [QM31; 1] = (*triple_xor_32_output_limb_1_col138
+        let [blake_2_b_round_output_limb_46_col198]: [QM31; 1] =
+            (*blake_2_b_round_output_limb_46_col198
             .try_into()
             .unwrap())
             .unbox();
-        let [triple_xor_32_output_limb_0_col139]: [QM31; 1] = (*triple_xor_32_output_limb_0_col139
+        let [blake_2_b_round_output_limb_47_col199]: [QM31; 1] =
+            (*blake_2_b_round_output_limb_47_col199
             .try_into()
             .unwrap())
             .unbox();
-        let [triple_xor_32_output_limb_1_col140]: [QM31; 1] = (*triple_xor_32_output_limb_1_col140
+        let [blake_2_b_round_output_limb_48_col200]: [QM31; 1] =
+            (*blake_2_b_round_output_limb_48_col200
             .try_into()
             .unwrap())
             .unbox();
-        let [low_7_ms_bits_col141]: [QM31; 1] = (*low_7_ms_bits_col141.try_into().unwrap()).unbox();
-        let [high_14_ms_bits_col142]: [QM31; 1] = (*high_14_ms_bits_col142.try_into().unwrap())
+        let [blake_2_b_round_output_limb_49_col201]: [QM31; 1] =
+            (*blake_2_b_round_output_limb_49_col201
+            .try_into()
+            .unwrap())
             .unbox();
-        let [high_5_ms_bits_col143]: [QM31; 1] = (*high_5_ms_bits_col143.try_into().unwrap())
+        let [blake_2_b_round_output_limb_50_col202]: [QM31; 1] =
+            (*blake_2_b_round_output_limb_50_col202
+            .try_into()
+            .unwrap())
             .unbox();
-        let [new_state_0_id_col144]: [QM31; 1] = (*new_state_0_id_col144.try_into().unwrap())
+        let [blake_2_b_round_output_limb_51_col203]: [QM31; 1] =
+            (*blake_2_b_round_output_limb_51_col203
+            .try_into()
+            .unwrap())
             .unbox();
-        let [low_7_ms_bits_col145]: [QM31; 1] = (*low_7_ms_bits_col145.try_into().unwrap()).unbox();
-        let [high_14_ms_bits_col146]: [QM31; 1] = (*high_14_ms_bits_col146.try_into().unwrap())
+        let [blake_2_b_round_output_limb_52_col204]: [QM31; 1] =
+            (*blake_2_b_round_output_limb_52_col204
+            .try_into()
+            .unwrap())
             .unbox();
-        let [high_5_ms_bits_col147]: [QM31; 1] = (*high_5_ms_bits_col147.try_into().unwrap())
+        let [blake_2_b_round_output_limb_53_col205]: [QM31; 1] =
+            (*blake_2_b_round_output_limb_53_col205
+            .try_into()
+            .unwrap())
             .unbox();
-        let [new_state_1_id_col148]: [QM31; 1] = (*new_state_1_id_col148.try_into().unwrap())
+        let [blake_2_b_round_output_limb_54_col206]: [QM31; 1] =
+            (*blake_2_b_round_output_limb_54_col206
+            .try_into()
+            .unwrap())
             .unbox();
-        let [low_7_ms_bits_col149]: [QM31; 1] = (*low_7_ms_bits_col149.try_into().unwrap()).unbox();
-        let [high_14_ms_bits_col150]: [QM31; 1] = (*high_14_ms_bits_col150.try_into().unwrap())
+        let [blake_2_b_round_output_limb_55_col207]: [QM31; 1] =
+            (*blake_2_b_round_output_limb_55_col207
+            .try_into()
+            .unwrap())
             .unbox();
-        let [high_5_ms_bits_col151]: [QM31; 1] = (*high_5_ms_bits_col151.try_into().unwrap())
+        let [blake_2_b_round_output_limb_56_col208]: [QM31; 1] =
+            (*blake_2_b_round_output_limb_56_col208
+            .try_into()
+            .unwrap())
             .unbox();
-        let [new_state_2_id_col152]: [QM31; 1] = (*new_state_2_id_col152.try_into().unwrap())
+        let [blake_2_b_round_output_limb_57_col209]: [QM31; 1] =
+            (*blake_2_b_round_output_limb_57_col209
+            .try_into()
+            .unwrap())
             .unbox();
-        let [low_7_ms_bits_col153]: [QM31; 1] = (*low_7_ms_bits_col153.try_into().unwrap()).unbox();
-        let [high_14_ms_bits_col154]: [QM31; 1] = (*high_14_ms_bits_col154.try_into().unwrap())
+        let [blake_2_b_round_output_limb_58_col210]: [QM31; 1] =
+            (*blake_2_b_round_output_limb_58_col210
+            .try_into()
+            .unwrap())
             .unbox();
-        let [high_5_ms_bits_col155]: [QM31; 1] = (*high_5_ms_bits_col155.try_into().unwrap())
+        let [blake_2_b_round_output_limb_59_col211]: [QM31; 1] =
+            (*blake_2_b_round_output_limb_59_col211
+            .try_into()
+            .unwrap())
             .unbox();
-        let [new_state_3_id_col156]: [QM31; 1] = (*new_state_3_id_col156.try_into().unwrap())
+        let [blake_2_b_round_output_limb_60_col212]: [QM31; 1] =
+            (*blake_2_b_round_output_limb_60_col212
+            .try_into()
+            .unwrap())
             .unbox();
-        let [low_7_ms_bits_col157]: [QM31; 1] = (*low_7_ms_bits_col157.try_into().unwrap()).unbox();
-        let [high_14_ms_bits_col158]: [QM31; 1] = (*high_14_ms_bits_col158.try_into().unwrap())
+        let [blake_2_b_round_output_limb_61_col213]: [QM31; 1] =
+            (*blake_2_b_round_output_limb_61_col213
+            .try_into()
+            .unwrap())
             .unbox();
-        let [high_5_ms_bits_col159]: [QM31; 1] = (*high_5_ms_bits_col159.try_into().unwrap())
+        let [blake_2_b_round_output_limb_62_col214]: [QM31; 1] =
+            (*blake_2_b_round_output_limb_62_col214
+            .try_into()
+            .unwrap())
             .unbox();
-        let [new_state_4_id_col160]: [QM31; 1] = (*new_state_4_id_col160.try_into().unwrap())
+        let [blake_2_b_round_output_limb_63_col215]: [QM31; 1] =
+            (*blake_2_b_round_output_limb_63_col215
+            .try_into()
+            .unwrap())
             .unbox();
-        let [low_7_ms_bits_col161]: [QM31; 1] = (*low_7_ms_bits_col161.try_into().unwrap()).unbox();
-        let [high_14_ms_bits_col162]: [QM31; 1] = (*high_14_ms_bits_col162.try_into().unwrap())
+        let [blake_2_b_round_output_limb_64_col216]: [QM31; 1] =
+            (*blake_2_b_round_output_limb_64_col216
+            .try_into()
+            .unwrap())
             .unbox();
-        let [high_5_ms_bits_col163]: [QM31; 1] = (*high_5_ms_bits_col163.try_into().unwrap())
+        let [triple_xor_64_output_limb_0_col217]: [QM31; 1] = (*triple_xor_64_output_limb_0_col217
+            .try_into()
+            .unwrap())
             .unbox();
-        let [new_state_5_id_col164]: [QM31; 1] = (*new_state_5_id_col164.try_into().unwrap())
+        let [triple_xor_64_output_limb_1_col218]: [QM31; 1] = (*triple_xor_64_output_limb_1_col218
+            .try_into()
+            .unwrap())
             .unbox();
-        let [low_7_ms_bits_col165]: [QM31; 1] = (*low_7_ms_bits_col165.try_into().unwrap()).unbox();
-        let [high_14_ms_bits_col166]: [QM31; 1] = (*high_14_ms_bits_col166.try_into().unwrap())
+        let [triple_xor_64_output_limb_2_col219]: [QM31; 1] = (*triple_xor_64_output_limb_2_col219
+            .try_into()
+            .unwrap())
             .unbox();
-        let [high_5_ms_bits_col167]: [QM31; 1] = (*high_5_ms_bits_col167.try_into().unwrap())
+        let [triple_xor_64_output_limb_3_col220]: [QM31; 1] = (*triple_xor_64_output_limb_3_col220
+            .try_into()
+            .unwrap())
             .unbox();
-        let [new_state_6_id_col168]: [QM31; 1] = (*new_state_6_id_col168.try_into().unwrap())
+        let [triple_xor_64_output_limb_0_col221]: [QM31; 1] = (*triple_xor_64_output_limb_0_col221
+            .try_into()
+            .unwrap())
             .unbox();
-        let [low_7_ms_bits_col169]: [QM31; 1] = (*low_7_ms_bits_col169.try_into().unwrap()).unbox();
-        let [high_14_ms_bits_col170]: [QM31; 1] = (*high_14_ms_bits_col170.try_into().unwrap())
+        let [triple_xor_64_output_limb_1_col222]: [QM31; 1] = (*triple_xor_64_output_limb_1_col222
+            .try_into()
+            .unwrap())
             .unbox();
-        let [high_5_ms_bits_col171]: [QM31; 1] = (*high_5_ms_bits_col171.try_into().unwrap())
+        let [triple_xor_64_output_limb_2_col223]: [QM31; 1] = (*triple_xor_64_output_limb_2_col223
+            .try_into()
+            .unwrap())
             .unbox();
-        let [new_state_7_id_col172]: [QM31; 1] = (*new_state_7_id_col172.try_into().unwrap())
+        let [triple_xor_64_output_limb_3_col224]: [QM31; 1] = (*triple_xor_64_output_limb_3_col224
+            .try_into()
+            .unwrap())
+            .unbox();
+        let [triple_xor_64_output_limb_0_col225]: [QM31; 1] = (*triple_xor_64_output_limb_0_col225
+            .try_into()
+            .unwrap())
+            .unbox();
+        let [triple_xor_64_output_limb_1_col226]: [QM31; 1] = (*triple_xor_64_output_limb_1_col226
+            .try_into()
+            .unwrap())
+            .unbox();
+        let [triple_xor_64_output_limb_2_col227]: [QM31; 1] = (*triple_xor_64_output_limb_2_col227
+            .try_into()
+            .unwrap())
+            .unbox();
+        let [triple_xor_64_output_limb_3_col228]: [QM31; 1] = (*triple_xor_64_output_limb_3_col228
+            .try_into()
+            .unwrap())
+            .unbox();
+        let [triple_xor_64_output_limb_0_col229]: [QM31; 1] = (*triple_xor_64_output_limb_0_col229
+            .try_into()
+            .unwrap())
+            .unbox();
+        let [triple_xor_64_output_limb_1_col230]: [QM31; 1] = (*triple_xor_64_output_limb_1_col230
+            .try_into()
+            .unwrap())
+            .unbox();
+        let [triple_xor_64_output_limb_2_col231]: [QM31; 1] = (*triple_xor_64_output_limb_2_col231
+            .try_into()
+            .unwrap())
+            .unbox();
+        let [triple_xor_64_output_limb_3_col232]: [QM31; 1] = (*triple_xor_64_output_limb_3_col232
+            .try_into()
+            .unwrap())
+            .unbox();
+        let [triple_xor_64_output_limb_0_col233]: [QM31; 1] = (*triple_xor_64_output_limb_0_col233
+            .try_into()
+            .unwrap())
+            .unbox();
+        let [triple_xor_64_output_limb_1_col234]: [QM31; 1] = (*triple_xor_64_output_limb_1_col234
+            .try_into()
+            .unwrap())
+            .unbox();
+        let [triple_xor_64_output_limb_2_col235]: [QM31; 1] = (*triple_xor_64_output_limb_2_col235
+            .try_into()
+            .unwrap())
+            .unbox();
+        let [triple_xor_64_output_limb_3_col236]: [QM31; 1] = (*triple_xor_64_output_limb_3_col236
+            .try_into()
+            .unwrap())
+            .unbox();
+        let [triple_xor_64_output_limb_0_col237]: [QM31; 1] = (*triple_xor_64_output_limb_0_col237
+            .try_into()
+            .unwrap())
+            .unbox();
+        let [triple_xor_64_output_limb_1_col238]: [QM31; 1] = (*triple_xor_64_output_limb_1_col238
+            .try_into()
+            .unwrap())
+            .unbox();
+        let [triple_xor_64_output_limb_2_col239]: [QM31; 1] = (*triple_xor_64_output_limb_2_col239
+            .try_into()
+            .unwrap())
+            .unbox();
+        let [triple_xor_64_output_limb_3_col240]: [QM31; 1] = (*triple_xor_64_output_limb_3_col240
+            .try_into()
+            .unwrap())
+            .unbox();
+        let [triple_xor_64_output_limb_0_col241]: [QM31; 1] = (*triple_xor_64_output_limb_0_col241
+            .try_into()
+            .unwrap())
+            .unbox();
+        let [triple_xor_64_output_limb_1_col242]: [QM31; 1] = (*triple_xor_64_output_limb_1_col242
+            .try_into()
+            .unwrap())
+            .unbox();
+        let [triple_xor_64_output_limb_2_col243]: [QM31; 1] = (*triple_xor_64_output_limb_2_col243
+            .try_into()
+            .unwrap())
+            .unbox();
+        let [triple_xor_64_output_limb_3_col244]: [QM31; 1] = (*triple_xor_64_output_limb_3_col244
+            .try_into()
+            .unwrap())
+            .unbox();
+        let [triple_xor_64_output_limb_0_col245]: [QM31; 1] = (*triple_xor_64_output_limb_0_col245
+            .try_into()
+            .unwrap())
+            .unbox();
+        let [triple_xor_64_output_limb_1_col246]: [QM31; 1] = (*triple_xor_64_output_limb_1_col246
+            .try_into()
+            .unwrap())
+            .unbox();
+        let [triple_xor_64_output_limb_2_col247]: [QM31; 1] = (*triple_xor_64_output_limb_2_col247
+            .try_into()
+            .unwrap())
+            .unbox();
+        let [triple_xor_64_output_limb_3_col248]: [QM31; 1] = (*triple_xor_64_output_limb_3_col248
+            .try_into()
+            .unwrap())
+            .unbox();
+        let [u16_0_7_ms_col249]: [QM31; 1] = (*u16_0_7_ms_col249.try_into().unwrap()).unbox();
+        let [u16_1_14_ms_col250]: [QM31; 1] = (*u16_1_14_ms_col250.try_into().unwrap()).unbox();
+        let [u16_1_5_ms_col251]: [QM31; 1] = (*u16_1_5_ms_col251.try_into().unwrap()).unbox();
+        let [u16_2_12_ms_col252]: [QM31; 1] = (*u16_2_12_ms_col252.try_into().unwrap()).unbox();
+        let [u16_2_3_ms_col253]: [QM31; 1] = (*u16_2_3_ms_col253.try_into().unwrap()).unbox();
+        let [u16_3_10_ms_col254]: [QM31; 1] = (*u16_3_10_ms_col254.try_into().unwrap()).unbox();
+        let [u16_3_1_ms_col255]: [QM31; 1] = (*u16_3_1_ms_col255.try_into().unwrap()).unbox();
+        let [new_state_0_id_col256]: [QM31; 1] = (*new_state_0_id_col256.try_into().unwrap())
+            .unbox();
+        let [u16_0_7_ms_col257]: [QM31; 1] = (*u16_0_7_ms_col257.try_into().unwrap()).unbox();
+        let [u16_1_14_ms_col258]: [QM31; 1] = (*u16_1_14_ms_col258.try_into().unwrap()).unbox();
+        let [u16_1_5_ms_col259]: [QM31; 1] = (*u16_1_5_ms_col259.try_into().unwrap()).unbox();
+        let [u16_2_12_ms_col260]: [QM31; 1] = (*u16_2_12_ms_col260.try_into().unwrap()).unbox();
+        let [u16_2_3_ms_col261]: [QM31; 1] = (*u16_2_3_ms_col261.try_into().unwrap()).unbox();
+        let [u16_3_10_ms_col262]: [QM31; 1] = (*u16_3_10_ms_col262.try_into().unwrap()).unbox();
+        let [u16_3_1_ms_col263]: [QM31; 1] = (*u16_3_1_ms_col263.try_into().unwrap()).unbox();
+        let [new_state_1_id_col264]: [QM31; 1] = (*new_state_1_id_col264.try_into().unwrap())
+            .unbox();
+        let [u16_0_7_ms_col265]: [QM31; 1] = (*u16_0_7_ms_col265.try_into().unwrap()).unbox();
+        let [u16_1_14_ms_col266]: [QM31; 1] = (*u16_1_14_ms_col266.try_into().unwrap()).unbox();
+        let [u16_1_5_ms_col267]: [QM31; 1] = (*u16_1_5_ms_col267.try_into().unwrap()).unbox();
+        let [u16_2_12_ms_col268]: [QM31; 1] = (*u16_2_12_ms_col268.try_into().unwrap()).unbox();
+        let [u16_2_3_ms_col269]: [QM31; 1] = (*u16_2_3_ms_col269.try_into().unwrap()).unbox();
+        let [u16_3_10_ms_col270]: [QM31; 1] = (*u16_3_10_ms_col270.try_into().unwrap()).unbox();
+        let [u16_3_1_ms_col271]: [QM31; 1] = (*u16_3_1_ms_col271.try_into().unwrap()).unbox();
+        let [new_state_2_id_col272]: [QM31; 1] = (*new_state_2_id_col272.try_into().unwrap())
+            .unbox();
+        let [u16_0_7_ms_col273]: [QM31; 1] = (*u16_0_7_ms_col273.try_into().unwrap()).unbox();
+        let [u16_1_14_ms_col274]: [QM31; 1] = (*u16_1_14_ms_col274.try_into().unwrap()).unbox();
+        let [u16_1_5_ms_col275]: [QM31; 1] = (*u16_1_5_ms_col275.try_into().unwrap()).unbox();
+        let [u16_2_12_ms_col276]: [QM31; 1] = (*u16_2_12_ms_col276.try_into().unwrap()).unbox();
+        let [u16_2_3_ms_col277]: [QM31; 1] = (*u16_2_3_ms_col277.try_into().unwrap()).unbox();
+        let [u16_3_10_ms_col278]: [QM31; 1] = (*u16_3_10_ms_col278.try_into().unwrap()).unbox();
+        let [u16_3_1_ms_col279]: [QM31; 1] = (*u16_3_1_ms_col279.try_into().unwrap()).unbox();
+        let [new_state_3_id_col280]: [QM31; 1] = (*new_state_3_id_col280.try_into().unwrap())
+            .unbox();
+        let [u16_0_7_ms_col281]: [QM31; 1] = (*u16_0_7_ms_col281.try_into().unwrap()).unbox();
+        let [u16_1_14_ms_col282]: [QM31; 1] = (*u16_1_14_ms_col282.try_into().unwrap()).unbox();
+        let [u16_1_5_ms_col283]: [QM31; 1] = (*u16_1_5_ms_col283.try_into().unwrap()).unbox();
+        let [u16_2_12_ms_col284]: [QM31; 1] = (*u16_2_12_ms_col284.try_into().unwrap()).unbox();
+        let [u16_2_3_ms_col285]: [QM31; 1] = (*u16_2_3_ms_col285.try_into().unwrap()).unbox();
+        let [u16_3_10_ms_col286]: [QM31; 1] = (*u16_3_10_ms_col286.try_into().unwrap()).unbox();
+        let [u16_3_1_ms_col287]: [QM31; 1] = (*u16_3_1_ms_col287.try_into().unwrap()).unbox();
+        let [new_state_4_id_col288]: [QM31; 1] = (*new_state_4_id_col288.try_into().unwrap())
+            .unbox();
+        let [u16_0_7_ms_col289]: [QM31; 1] = (*u16_0_7_ms_col289.try_into().unwrap()).unbox();
+        let [u16_1_14_ms_col290]: [QM31; 1] = (*u16_1_14_ms_col290.try_into().unwrap()).unbox();
+        let [u16_1_5_ms_col291]: [QM31; 1] = (*u16_1_5_ms_col291.try_into().unwrap()).unbox();
+        let [u16_2_12_ms_col292]: [QM31; 1] = (*u16_2_12_ms_col292.try_into().unwrap()).unbox();
+        let [u16_2_3_ms_col293]: [QM31; 1] = (*u16_2_3_ms_col293.try_into().unwrap()).unbox();
+        let [u16_3_10_ms_col294]: [QM31; 1] = (*u16_3_10_ms_col294.try_into().unwrap()).unbox();
+        let [u16_3_1_ms_col295]: [QM31; 1] = (*u16_3_1_ms_col295.try_into().unwrap()).unbox();
+        let [new_state_5_id_col296]: [QM31; 1] = (*new_state_5_id_col296.try_into().unwrap())
+            .unbox();
+        let [u16_0_7_ms_col297]: [QM31; 1] = (*u16_0_7_ms_col297.try_into().unwrap()).unbox();
+        let [u16_1_14_ms_col298]: [QM31; 1] = (*u16_1_14_ms_col298.try_into().unwrap()).unbox();
+        let [u16_1_5_ms_col299]: [QM31; 1] = (*u16_1_5_ms_col299.try_into().unwrap()).unbox();
+        let [u16_2_12_ms_col300]: [QM31; 1] = (*u16_2_12_ms_col300.try_into().unwrap()).unbox();
+        let [u16_2_3_ms_col301]: [QM31; 1] = (*u16_2_3_ms_col301.try_into().unwrap()).unbox();
+        let [u16_3_10_ms_col302]: [QM31; 1] = (*u16_3_10_ms_col302.try_into().unwrap()).unbox();
+        let [u16_3_1_ms_col303]: [QM31; 1] = (*u16_3_1_ms_col303.try_into().unwrap()).unbox();
+        let [new_state_6_id_col304]: [QM31; 1] = (*new_state_6_id_col304.try_into().unwrap())
+            .unbox();
+        let [u16_0_7_ms_col305]: [QM31; 1] = (*u16_0_7_ms_col305.try_into().unwrap()).unbox();
+        let [u16_1_14_ms_col306]: [QM31; 1] = (*u16_1_14_ms_col306.try_into().unwrap()).unbox();
+        let [u16_1_5_ms_col307]: [QM31; 1] = (*u16_1_5_ms_col307.try_into().unwrap()).unbox();
+        let [u16_2_12_ms_col308]: [QM31; 1] = (*u16_2_12_ms_col308.try_into().unwrap()).unbox();
+        let [u16_2_3_ms_col309]: [QM31; 1] = (*u16_2_3_ms_col309.try_into().unwrap()).unbox();
+        let [u16_3_10_ms_col310]: [QM31; 1] = (*u16_3_10_ms_col310.try_into().unwrap()).unbox();
+        let [u16_3_1_ms_col311]: [QM31; 1] = (*u16_3_1_ms_col311.try_into().unwrap()).unbox();
+        let [new_state_7_id_col312]: [QM31; 1] = (*new_state_7_id_col312.try_into().unwrap())
             .unbox();
         let [enabler]: [QM31; 1] = (*enabler.try_into().unwrap()).unbox();
 
@@ -748,10 +1234,10 @@ pub impl CairoComponentImpl of CairoComponent<Component> {
         let constraint_quotient = (enabler * enabler - enabler) * domain_vanishing_eval_inv;
         sum = sum * random_coeff + constraint_quotient;
         let [
-            decode_blake_2_b_opcode_output_tmp_3530f_42_limb_0,
-            decode_blake_2_b_opcode_output_tmp_3530f_42_limb_1,
-            decode_blake_2_b_opcode_output_tmp_3530f_42_limb_2,
-            decode_blake_2_b_opcode_output_tmp_3530f_42_limb_6,
+            decode_blake_2_b_opcode_output_tmp_3530f_52_limb_0,
+            decode_blake_2_b_opcode_output_tmp_3530f_52_limb_1,
+            decode_blake_2_b_opcode_output_tmp_3530f_52_limb_2,
+            decode_blake_2_b_opcode_output_tmp_3530f_52_limb_8,
         ] =
             decode_blake_2_b_opcode_evaluate(
             [input_pc_col0, input_ap_col1, input_fp_col2],
@@ -784,16 +1270,24 @@ pub impl CairoComponentImpl of CairoComponent<Component> {
             ap_limb_3_col29,
             partial_limb_msb_col30,
             mem_dst_base_col31,
-            low_16_bits_col32,
-            high_16_bits_col33,
-            low_7_ms_bits_col34,
-            high_14_ms_bits_col35,
-            high_5_ms_bits_col36,
-            dst_id_col37,
+            u16_0_col32,
+            u16_1_col33,
+            u16_2_col34,
+            u16_3_col35,
+            u16_0_7_ms_col36,
+            u16_1_14_ms_col37,
+            u16_1_5_ms_col38,
+            u16_2_12_ms_col39,
+            u16_2_3_ms_col40,
+            u16_3_10_ms_col41,
+            u16_3_1_ms_col42,
+            dst_id_col43,
             self.verify_instruction_lookup_elements,
             self.memory_address_to_id_lookup_elements,
             self.memory_id_to_big_lookup_elements,
             self.range_check_7_2_5_lookup_elements,
+            self.range_check_4_3_lookup_elements,
+            self.range_check_6_lookup_elements,
             ref verify_instruction_sum_0,
             ref memory_address_to_id_sum_1,
             ref memory_id_to_big_sum_2,
@@ -802,370 +1296,586 @@ pub impl CairoComponentImpl of CairoComponent<Component> {
             ref memory_address_to_id_sum_5,
             ref memory_id_to_big_sum_6,
             ref range_check_7_2_5_sum_7,
-            ref memory_address_to_id_sum_8,
-            ref memory_id_to_big_sum_9,
+            ref range_check_4_3_sum_8,
+            ref range_check_6_sum_9,
+            ref memory_address_to_id_sum_10,
+            ref memory_id_to_big_sum_11,
             ref sum,
             domain_vanishing_eval_inv,
             random_coeff,
         );
         let [
-            create_blake_2_b_round_input_output_tmp_3530f_143_limb_24,
-            create_blake_2_b_round_input_output_tmp_3530f_143_limb_25,
-            create_blake_2_b_round_input_output_tmp_3530f_143_limb_28,
-            create_blake_2_b_round_input_output_tmp_3530f_143_limb_29,
+            create_blake_2_b_round_input_output_tmp_3530f_251_limb_48,
+            create_blake_2_b_round_input_output_tmp_3530f_251_limb_49,
+            create_blake_2_b_round_input_output_tmp_3530f_251_limb_50,
+            create_blake_2_b_round_input_output_tmp_3530f_251_limb_51,
+            create_blake_2_b_round_input_output_tmp_3530f_251_limb_56,
+            create_blake_2_b_round_input_output_tmp_3530f_251_limb_57,
+            create_blake_2_b_round_input_output_tmp_3530f_251_limb_58,
+            create_blake_2_b_round_input_output_tmp_3530f_251_limb_59,
         ] =
             create_blake_2_b_round_input_evaluate(
             [
-                decode_blake_2_b_opcode_output_tmp_3530f_42_limb_0, low_16_bits_col32,
-                high_16_bits_col33, decode_blake_2_b_opcode_output_tmp_3530f_42_limb_6,
+                decode_blake_2_b_opcode_output_tmp_3530f_52_limb_0, u16_0_col32, u16_1_col33,
+                u16_2_col34, u16_3_col35, decode_blake_2_b_opcode_output_tmp_3530f_52_limb_8,
             ],
-            low_16_bits_col38,
-            high_16_bits_col39,
-            low_7_ms_bits_col40,
-            high_14_ms_bits_col41,
-            high_5_ms_bits_col42,
-            state_0_id_col43,
-            low_16_bits_col44,
-            high_16_bits_col45,
-            low_7_ms_bits_col46,
-            high_14_ms_bits_col47,
-            high_5_ms_bits_col48,
-            state_1_id_col49,
-            low_16_bits_col50,
-            high_16_bits_col51,
-            low_7_ms_bits_col52,
-            high_14_ms_bits_col53,
-            high_5_ms_bits_col54,
-            state_2_id_col55,
-            low_16_bits_col56,
-            high_16_bits_col57,
-            low_7_ms_bits_col58,
-            high_14_ms_bits_col59,
-            high_5_ms_bits_col60,
-            state_3_id_col61,
-            low_16_bits_col62,
-            high_16_bits_col63,
-            low_7_ms_bits_col64,
-            high_14_ms_bits_col65,
-            high_5_ms_bits_col66,
-            state_4_id_col67,
-            low_16_bits_col68,
-            high_16_bits_col69,
-            low_7_ms_bits_col70,
-            high_14_ms_bits_col71,
-            high_5_ms_bits_col72,
-            state_5_id_col73,
-            low_16_bits_col74,
-            high_16_bits_col75,
-            low_7_ms_bits_col76,
-            high_14_ms_bits_col77,
-            high_5_ms_bits_col78,
-            state_6_id_col79,
-            low_16_bits_col80,
-            high_16_bits_col81,
-            low_7_ms_bits_col82,
-            high_14_ms_bits_col83,
-            high_5_ms_bits_col84,
-            state_7_id_col85,
-            ms_8_bits_col86,
-            ms_8_bits_col87,
-            xor_col88,
-            xor_col89,
-            xor_col90,
-            xor_col91,
+            u16_0_col44,
+            u16_1_col45,
+            u16_2_col46,
+            u16_3_col47,
+            u16_0_7_ms_col48,
+            u16_1_14_ms_col49,
+            u16_1_5_ms_col50,
+            u16_2_12_ms_col51,
+            u16_2_3_ms_col52,
+            u16_3_10_ms_col53,
+            u16_3_1_ms_col54,
+            state_0_id_col55,
+            u16_0_col56,
+            u16_1_col57,
+            u16_2_col58,
+            u16_3_col59,
+            u16_0_7_ms_col60,
+            u16_1_14_ms_col61,
+            u16_1_5_ms_col62,
+            u16_2_12_ms_col63,
+            u16_2_3_ms_col64,
+            u16_3_10_ms_col65,
+            u16_3_1_ms_col66,
+            state_1_id_col67,
+            u16_0_col68,
+            u16_1_col69,
+            u16_2_col70,
+            u16_3_col71,
+            u16_0_7_ms_col72,
+            u16_1_14_ms_col73,
+            u16_1_5_ms_col74,
+            u16_2_12_ms_col75,
+            u16_2_3_ms_col76,
+            u16_3_10_ms_col77,
+            u16_3_1_ms_col78,
+            state_2_id_col79,
+            u16_0_col80,
+            u16_1_col81,
+            u16_2_col82,
+            u16_3_col83,
+            u16_0_7_ms_col84,
+            u16_1_14_ms_col85,
+            u16_1_5_ms_col86,
+            u16_2_12_ms_col87,
+            u16_2_3_ms_col88,
+            u16_3_10_ms_col89,
+            u16_3_1_ms_col90,
+            state_3_id_col91,
+            u16_0_col92,
+            u16_1_col93,
+            u16_2_col94,
+            u16_3_col95,
+            u16_0_7_ms_col96,
+            u16_1_14_ms_col97,
+            u16_1_5_ms_col98,
+            u16_2_12_ms_col99,
+            u16_2_3_ms_col100,
+            u16_3_10_ms_col101,
+            u16_3_1_ms_col102,
+            state_4_id_col103,
+            u16_0_col104,
+            u16_1_col105,
+            u16_2_col106,
+            u16_3_col107,
+            u16_0_7_ms_col108,
+            u16_1_14_ms_col109,
+            u16_1_5_ms_col110,
+            u16_2_12_ms_col111,
+            u16_2_3_ms_col112,
+            u16_3_10_ms_col113,
+            u16_3_1_ms_col114,
+            state_5_id_col115,
+            u16_0_col116,
+            u16_1_col117,
+            u16_2_col118,
+            u16_3_col119,
+            u16_0_7_ms_col120,
+            u16_1_14_ms_col121,
+            u16_1_5_ms_col122,
+            u16_2_12_ms_col123,
+            u16_2_3_ms_col124,
+            u16_3_10_ms_col125,
+            u16_3_1_ms_col126,
+            state_6_id_col127,
+            u16_0_col128,
+            u16_1_col129,
+            u16_2_col130,
+            u16_3_col131,
+            u16_0_7_ms_col132,
+            u16_1_14_ms_col133,
+            u16_1_5_ms_col134,
+            u16_2_12_ms_col135,
+            u16_2_3_ms_col136,
+            u16_3_10_ms_col137,
+            u16_3_1_ms_col138,
+            state_7_id_col139,
+            ms_8_bits_col140,
+            ms_8_bits_col141,
+            ms_8_bits_col142,
+            ms_8_bits_col143,
+            xor_col144,
+            xor_col145,
+            xor_col146,
+            xor_col147,
+            xor_col148,
+            xor_col149,
+            xor_col150,
+            xor_col151,
             self.range_check_7_2_5_lookup_elements,
+            self.range_check_4_3_lookup_elements,
+            self.range_check_6_lookup_elements,
             self.memory_address_to_id_lookup_elements,
             self.memory_id_to_big_lookup_elements,
             self.verify_bitwise_xor_8_lookup_elements,
-            ref range_check_7_2_5_sum_10,
-            ref memory_address_to_id_sum_11,
-            ref memory_id_to_big_sum_12,
-            ref range_check_7_2_5_sum_13,
-            ref memory_address_to_id_sum_14,
-            ref memory_id_to_big_sum_15,
-            ref range_check_7_2_5_sum_16,
-            ref memory_address_to_id_sum_17,
-            ref memory_id_to_big_sum_18,
-            ref range_check_7_2_5_sum_19,
+            self.verify_bitwise_xor_8_b_lookup_elements,
+            ref range_check_7_2_5_sum_12,
+            ref range_check_4_3_sum_13,
+            ref range_check_6_sum_14,
+            ref memory_address_to_id_sum_15,
+            ref memory_id_to_big_sum_16,
+            ref range_check_7_2_5_sum_17,
+            ref range_check_4_3_sum_18,
+            ref range_check_6_sum_19,
             ref memory_address_to_id_sum_20,
             ref memory_id_to_big_sum_21,
             ref range_check_7_2_5_sum_22,
-            ref memory_address_to_id_sum_23,
-            ref memory_id_to_big_sum_24,
-            ref range_check_7_2_5_sum_25,
-            ref memory_address_to_id_sum_26,
-            ref memory_id_to_big_sum_27,
-            ref range_check_7_2_5_sum_28,
-            ref memory_address_to_id_sum_29,
-            ref memory_id_to_big_sum_30,
-            ref range_check_7_2_5_sum_31,
-            ref memory_address_to_id_sum_32,
-            ref memory_id_to_big_sum_33,
-            ref verify_bitwise_xor_8_sum_34,
-            ref verify_bitwise_xor_8_sum_35,
-            ref verify_bitwise_xor_8_sum_36,
-            ref verify_bitwise_xor_8_sum_37,
+            ref range_check_4_3_sum_23,
+            ref range_check_6_sum_24,
+            ref memory_address_to_id_sum_25,
+            ref memory_id_to_big_sum_26,
+            ref range_check_7_2_5_sum_27,
+            ref range_check_4_3_sum_28,
+            ref range_check_6_sum_29,
+            ref memory_address_to_id_sum_30,
+            ref memory_id_to_big_sum_31,
+            ref range_check_7_2_5_sum_32,
+            ref range_check_4_3_sum_33,
+            ref range_check_6_sum_34,
+            ref memory_address_to_id_sum_35,
+            ref memory_id_to_big_sum_36,
+            ref range_check_7_2_5_sum_37,
+            ref range_check_4_3_sum_38,
+            ref range_check_6_sum_39,
+            ref memory_address_to_id_sum_40,
+            ref memory_id_to_big_sum_41,
+            ref range_check_7_2_5_sum_42,
+            ref range_check_4_3_sum_43,
+            ref range_check_6_sum_44,
+            ref memory_address_to_id_sum_45,
+            ref memory_id_to_big_sum_46,
+            ref range_check_7_2_5_sum_47,
+            ref range_check_4_3_sum_48,
+            ref range_check_6_sum_49,
+            ref memory_address_to_id_sum_50,
+            ref memory_id_to_big_sum_51,
+            ref verify_bitwise_xor_8_sum_52,
+            ref verify_bitwise_xor_8_sum_53,
+            ref verify_bitwise_xor_8_sum_54,
+            ref verify_bitwise_xor_8_sum_55,
+            ref verify_bitwise_xor_8_b_sum_56,
+            ref verify_bitwise_xor_8_b_sum_57,
+            ref verify_bitwise_xor_8_b_sum_58,
+            ref verify_bitwise_xor_8_b_sum_59,
             ref sum,
             domain_vanishing_eval_inv,
             random_coeff,
         );
 
-        blake_2_b_round_sum_38 = self
+        blake_2_b_round_sum_60 = self
             .blake_2_b_round_lookup_elements
             .combine_qm31(
                 [
-                    seq, qm31_const::<0, 0, 0, 0>(), low_16_bits_col38, high_16_bits_col39,
-                    low_16_bits_col44, high_16_bits_col45, low_16_bits_col50, high_16_bits_col51,
-                    low_16_bits_col56, high_16_bits_col57, low_16_bits_col62, high_16_bits_col63,
-                    low_16_bits_col68, high_16_bits_col69, low_16_bits_col74, high_16_bits_col75,
-                    low_16_bits_col80, high_16_bits_col81, qm31_const::<58983, 0, 0, 0>(),
-                    qm31_const::<27145, 0, 0, 0>(), qm31_const::<44677, 0, 0, 0>(),
-                    qm31_const::<47975, 0, 0, 0>(), qm31_const::<62322, 0, 0, 0>(),
-                    qm31_const::<15470, 0, 0, 0>(), qm31_const::<62778, 0, 0, 0>(),
-                    qm31_const::<42319, 0, 0, 0>(),
-                    create_blake_2_b_round_input_output_tmp_3530f_143_limb_24,
-                    create_blake_2_b_round_input_output_tmp_3530f_143_limb_25,
+                    seq, qm31_const::<0, 0, 0, 0>(), u16_0_col44, u16_1_col45, u16_2_col46,
+                    u16_3_col47, u16_0_col56, u16_1_col57, u16_2_col58, u16_3_col59, u16_0_col68,
+                    u16_1_col69, u16_2_col70, u16_3_col71, u16_0_col80, u16_1_col81, u16_2_col82,
+                    u16_3_col83, u16_0_col92, u16_1_col93, u16_2_col94, u16_3_col95, u16_0_col104,
+                    u16_1_col105, u16_2_col106, u16_3_col107, u16_0_col116, u16_1_col117,
+                    u16_2_col118, u16_3_col119, u16_0_col128, u16_1_col129, u16_2_col130,
+                    u16_3_col131, qm31_const::<51464, 0, 0, 0>(), qm31_const::<62396, 0, 0, 0>(),
+                    qm31_const::<58983, 0, 0, 0>(), qm31_const::<27145, 0, 0, 0>(),
+                    qm31_const::<42811, 0, 0, 0>(), qm31_const::<33994, 0, 0, 0>(),
+                    qm31_const::<44677, 0, 0, 0>(), qm31_const::<47975, 0, 0, 0>(),
+                    qm31_const::<63531, 0, 0, 0>(), qm31_const::<65172, 0, 0, 0>(),
+                    qm31_const::<62322, 0, 0, 0>(), qm31_const::<15470, 0, 0, 0>(),
+                    qm31_const::<14065, 0, 0, 0>(), qm31_const::<24349, 0, 0, 0>(),
+                    qm31_const::<62778, 0, 0, 0>(), qm31_const::<42319, 0, 0, 0>(),
+                    create_blake_2_b_round_input_output_tmp_3530f_251_limb_48,
+                    create_blake_2_b_round_input_output_tmp_3530f_251_limb_49,
+                    create_blake_2_b_round_input_output_tmp_3530f_251_limb_50,
+                    create_blake_2_b_round_input_output_tmp_3530f_251_limb_51,
+                    qm31_const::<27679, 0, 0, 0>(), qm31_const::<11070, 0, 0, 0>(),
                     qm31_const::<26764, 0, 0, 0>(), qm31_const::<39685, 0, 0, 0>(),
-                    create_blake_2_b_round_input_output_tmp_3530f_143_limb_28,
-                    create_blake_2_b_round_input_output_tmp_3530f_143_limb_29,
+                    create_blake_2_b_round_input_output_tmp_3530f_251_limb_56,
+                    create_blake_2_b_round_input_output_tmp_3530f_251_limb_57,
+                    create_blake_2_b_round_input_output_tmp_3530f_251_limb_58,
+                    create_blake_2_b_round_input_output_tmp_3530f_251_limb_59,
+                    qm31_const::<8569, 0, 0, 0>(), qm31_const::<4990, 0, 0, 0>(),
                     qm31_const::<52505, 0, 0, 0>(), qm31_const::<23520, 0, 0, 0>(),
-                    decode_blake_2_b_opcode_output_tmp_3530f_42_limb_1,
+                    decode_blake_2_b_opcode_output_tmp_3530f_52_limb_1,
                 ],
             );
 
-        blake_2_b_round_sum_39 = self
+        blake_2_b_round_sum_61 = self
             .blake_2_b_round_lookup_elements
             .combine_qm31(
                 [
-                    seq, qm31_const::<12, 0, 0, 0>(), blake_2_b_round_output_limb_0_col92,
-                    blake_2_b_round_output_limb_1_col93, blake_2_b_round_output_limb_2_col94,
-                    blake_2_b_round_output_limb_3_col95, blake_2_b_round_output_limb_4_col96,
-                    blake_2_b_round_output_limb_5_col97, blake_2_b_round_output_limb_6_col98,
-                    blake_2_b_round_output_limb_7_col99, blake_2_b_round_output_limb_8_col100,
-                    blake_2_b_round_output_limb_9_col101, blake_2_b_round_output_limb_10_col102,
-                    blake_2_b_round_output_limb_11_col103, blake_2_b_round_output_limb_12_col104,
-                    blake_2_b_round_output_limb_13_col105, blake_2_b_round_output_limb_14_col106,
-                    blake_2_b_round_output_limb_15_col107, blake_2_b_round_output_limb_16_col108,
-                    blake_2_b_round_output_limb_17_col109, blake_2_b_round_output_limb_18_col110,
-                    blake_2_b_round_output_limb_19_col111, blake_2_b_round_output_limb_20_col112,
-                    blake_2_b_round_output_limb_21_col113, blake_2_b_round_output_limb_22_col114,
-                    blake_2_b_round_output_limb_23_col115, blake_2_b_round_output_limb_24_col116,
-                    blake_2_b_round_output_limb_25_col117, blake_2_b_round_output_limb_26_col118,
-                    blake_2_b_round_output_limb_27_col119, blake_2_b_round_output_limb_28_col120,
-                    blake_2_b_round_output_limb_29_col121, blake_2_b_round_output_limb_30_col122,
-                    blake_2_b_round_output_limb_31_col123, blake_2_b_round_output_limb_32_col124,
+                    seq, qm31_const::<12, 0, 0, 0>(), blake_2_b_round_output_limb_0_col152,
+                    blake_2_b_round_output_limb_1_col153, blake_2_b_round_output_limb_2_col154,
+                    blake_2_b_round_output_limb_3_col155, blake_2_b_round_output_limb_4_col156,
+                    blake_2_b_round_output_limb_5_col157, blake_2_b_round_output_limb_6_col158,
+                    blake_2_b_round_output_limb_7_col159, blake_2_b_round_output_limb_8_col160,
+                    blake_2_b_round_output_limb_9_col161, blake_2_b_round_output_limb_10_col162,
+                    blake_2_b_round_output_limb_11_col163, blake_2_b_round_output_limb_12_col164,
+                    blake_2_b_round_output_limb_13_col165, blake_2_b_round_output_limb_14_col166,
+                    blake_2_b_round_output_limb_15_col167, blake_2_b_round_output_limb_16_col168,
+                    blake_2_b_round_output_limb_17_col169, blake_2_b_round_output_limb_18_col170,
+                    blake_2_b_round_output_limb_19_col171, blake_2_b_round_output_limb_20_col172,
+                    blake_2_b_round_output_limb_21_col173, blake_2_b_round_output_limb_22_col174,
+                    blake_2_b_round_output_limb_23_col175, blake_2_b_round_output_limb_24_col176,
+                    blake_2_b_round_output_limb_25_col177, blake_2_b_round_output_limb_26_col178,
+                    blake_2_b_round_output_limb_27_col179, blake_2_b_round_output_limb_28_col180,
+                    blake_2_b_round_output_limb_29_col181, blake_2_b_round_output_limb_30_col182,
+                    blake_2_b_round_output_limb_31_col183, blake_2_b_round_output_limb_32_col184,
+                    blake_2_b_round_output_limb_33_col185, blake_2_b_round_output_limb_34_col186,
+                    blake_2_b_round_output_limb_35_col187, blake_2_b_round_output_limb_36_col188,
+                    blake_2_b_round_output_limb_37_col189, blake_2_b_round_output_limb_38_col190,
+                    blake_2_b_round_output_limb_39_col191, blake_2_b_round_output_limb_40_col192,
+                    blake_2_b_round_output_limb_41_col193, blake_2_b_round_output_limb_42_col194,
+                    blake_2_b_round_output_limb_43_col195, blake_2_b_round_output_limb_44_col196,
+                    blake_2_b_round_output_limb_45_col197, blake_2_b_round_output_limb_46_col198,
+                    blake_2_b_round_output_limb_47_col199, blake_2_b_round_output_limb_48_col200,
+                    blake_2_b_round_output_limb_49_col201, blake_2_b_round_output_limb_50_col202,
+                    blake_2_b_round_output_limb_51_col203, blake_2_b_round_output_limb_52_col204,
+                    blake_2_b_round_output_limb_53_col205, blake_2_b_round_output_limb_54_col206,
+                    blake_2_b_round_output_limb_55_col207, blake_2_b_round_output_limb_56_col208,
+                    blake_2_b_round_output_limb_57_col209, blake_2_b_round_output_limb_58_col210,
+                    blake_2_b_round_output_limb_59_col211, blake_2_b_round_output_limb_60_col212,
+                    blake_2_b_round_output_limb_61_col213, blake_2_b_round_output_limb_62_col214,
+                    blake_2_b_round_output_limb_63_col215, blake_2_b_round_output_limb_64_col216,
                 ],
             );
         create_blake_2_b_output_evaluate(
             [
-                low_16_bits_col38, high_16_bits_col39, low_16_bits_col44, high_16_bits_col45,
-                low_16_bits_col50, high_16_bits_col51, low_16_bits_col56, high_16_bits_col57,
-                low_16_bits_col62, high_16_bits_col63, low_16_bits_col68, high_16_bits_col69,
-                low_16_bits_col74, high_16_bits_col75, low_16_bits_col80, high_16_bits_col81,
-                blake_2_b_round_output_limb_0_col92, blake_2_b_round_output_limb_1_col93,
-                blake_2_b_round_output_limb_2_col94, blake_2_b_round_output_limb_3_col95,
-                blake_2_b_round_output_limb_4_col96, blake_2_b_round_output_limb_5_col97,
-                blake_2_b_round_output_limb_6_col98, blake_2_b_round_output_limb_7_col99,
-                blake_2_b_round_output_limb_8_col100, blake_2_b_round_output_limb_9_col101,
-                blake_2_b_round_output_limb_10_col102, blake_2_b_round_output_limb_11_col103,
-                blake_2_b_round_output_limb_12_col104, blake_2_b_round_output_limb_13_col105,
-                blake_2_b_round_output_limb_14_col106, blake_2_b_round_output_limb_15_col107,
-                blake_2_b_round_output_limb_16_col108, blake_2_b_round_output_limb_17_col109,
-                blake_2_b_round_output_limb_18_col110, blake_2_b_round_output_limb_19_col111,
-                blake_2_b_round_output_limb_20_col112, blake_2_b_round_output_limb_21_col113,
-                blake_2_b_round_output_limb_22_col114, blake_2_b_round_output_limb_23_col115,
-                blake_2_b_round_output_limb_24_col116, blake_2_b_round_output_limb_25_col117,
-                blake_2_b_round_output_limb_26_col118, blake_2_b_round_output_limb_27_col119,
-                blake_2_b_round_output_limb_28_col120, blake_2_b_round_output_limb_29_col121,
-                blake_2_b_round_output_limb_30_col122, blake_2_b_round_output_limb_31_col123,
+                u16_0_col44, u16_1_col45, u16_2_col46, u16_3_col47, u16_0_col56, u16_1_col57,
+                u16_2_col58, u16_3_col59, u16_0_col68, u16_1_col69, u16_2_col70, u16_3_col71,
+                u16_0_col80, u16_1_col81, u16_2_col82, u16_3_col83, u16_0_col92, u16_1_col93,
+                u16_2_col94, u16_3_col95, u16_0_col104, u16_1_col105, u16_2_col106, u16_3_col107,
+                u16_0_col116, u16_1_col117, u16_2_col118, u16_3_col119, u16_0_col128, u16_1_col129,
+                u16_2_col130, u16_3_col131, blake_2_b_round_output_limb_0_col152,
+                blake_2_b_round_output_limb_1_col153, blake_2_b_round_output_limb_2_col154,
+                blake_2_b_round_output_limb_3_col155, blake_2_b_round_output_limb_4_col156,
+                blake_2_b_round_output_limb_5_col157, blake_2_b_round_output_limb_6_col158,
+                blake_2_b_round_output_limb_7_col159, blake_2_b_round_output_limb_8_col160,
+                blake_2_b_round_output_limb_9_col161, blake_2_b_round_output_limb_10_col162,
+                blake_2_b_round_output_limb_11_col163, blake_2_b_round_output_limb_12_col164,
+                blake_2_b_round_output_limb_13_col165, blake_2_b_round_output_limb_14_col166,
+                blake_2_b_round_output_limb_15_col167, blake_2_b_round_output_limb_16_col168,
+                blake_2_b_round_output_limb_17_col169, blake_2_b_round_output_limb_18_col170,
+                blake_2_b_round_output_limb_19_col171, blake_2_b_round_output_limb_20_col172,
+                blake_2_b_round_output_limb_21_col173, blake_2_b_round_output_limb_22_col174,
+                blake_2_b_round_output_limb_23_col175, blake_2_b_round_output_limb_24_col176,
+                blake_2_b_round_output_limb_25_col177, blake_2_b_round_output_limb_26_col178,
+                blake_2_b_round_output_limb_27_col179, blake_2_b_round_output_limb_28_col180,
+                blake_2_b_round_output_limb_29_col181, blake_2_b_round_output_limb_30_col182,
+                blake_2_b_round_output_limb_31_col183, blake_2_b_round_output_limb_32_col184,
+                blake_2_b_round_output_limb_33_col185, blake_2_b_round_output_limb_34_col186,
+                blake_2_b_round_output_limb_35_col187, blake_2_b_round_output_limb_36_col188,
+                blake_2_b_round_output_limb_37_col189, blake_2_b_round_output_limb_38_col190,
+                blake_2_b_round_output_limb_39_col191, blake_2_b_round_output_limb_40_col192,
+                blake_2_b_round_output_limb_41_col193, blake_2_b_round_output_limb_42_col194,
+                blake_2_b_round_output_limb_43_col195, blake_2_b_round_output_limb_44_col196,
+                blake_2_b_round_output_limb_45_col197, blake_2_b_round_output_limb_46_col198,
+                blake_2_b_round_output_limb_47_col199, blake_2_b_round_output_limb_48_col200,
+                blake_2_b_round_output_limb_49_col201, blake_2_b_round_output_limb_50_col202,
+                blake_2_b_round_output_limb_51_col203, blake_2_b_round_output_limb_52_col204,
+                blake_2_b_round_output_limb_53_col205, blake_2_b_round_output_limb_54_col206,
+                blake_2_b_round_output_limb_55_col207, blake_2_b_round_output_limb_56_col208,
+                blake_2_b_round_output_limb_57_col209, blake_2_b_round_output_limb_58_col210,
+                blake_2_b_round_output_limb_59_col211, blake_2_b_round_output_limb_60_col212,
+                blake_2_b_round_output_limb_61_col213, blake_2_b_round_output_limb_62_col214,
+                blake_2_b_round_output_limb_63_col215,
             ],
-            triple_xor_32_output_limb_0_col125,
-            triple_xor_32_output_limb_1_col126,
-            triple_xor_32_output_limb_0_col127,
-            triple_xor_32_output_limb_1_col128,
-            triple_xor_32_output_limb_0_col129,
-            triple_xor_32_output_limb_1_col130,
-            triple_xor_32_output_limb_0_col131,
-            triple_xor_32_output_limb_1_col132,
-            triple_xor_32_output_limb_0_col133,
-            triple_xor_32_output_limb_1_col134,
-            triple_xor_32_output_limb_0_col135,
-            triple_xor_32_output_limb_1_col136,
-            triple_xor_32_output_limb_0_col137,
-            triple_xor_32_output_limb_1_col138,
-            triple_xor_32_output_limb_0_col139,
-            triple_xor_32_output_limb_1_col140,
-            self.triple_xor_32_lookup_elements,
-            ref triple_xor_32_sum_40,
-            ref triple_xor_32_sum_41,
-            ref triple_xor_32_sum_42,
-            ref triple_xor_32_sum_43,
-            ref triple_xor_32_sum_44,
-            ref triple_xor_32_sum_45,
-            ref triple_xor_32_sum_46,
-            ref triple_xor_32_sum_47,
+            triple_xor_64_output_limb_0_col217,
+            triple_xor_64_output_limb_1_col218,
+            triple_xor_64_output_limb_2_col219,
+            triple_xor_64_output_limb_3_col220,
+            triple_xor_64_output_limb_0_col221,
+            triple_xor_64_output_limb_1_col222,
+            triple_xor_64_output_limb_2_col223,
+            triple_xor_64_output_limb_3_col224,
+            triple_xor_64_output_limb_0_col225,
+            triple_xor_64_output_limb_1_col226,
+            triple_xor_64_output_limb_2_col227,
+            triple_xor_64_output_limb_3_col228,
+            triple_xor_64_output_limb_0_col229,
+            triple_xor_64_output_limb_1_col230,
+            triple_xor_64_output_limb_2_col231,
+            triple_xor_64_output_limb_3_col232,
+            triple_xor_64_output_limb_0_col233,
+            triple_xor_64_output_limb_1_col234,
+            triple_xor_64_output_limb_2_col235,
+            triple_xor_64_output_limb_3_col236,
+            triple_xor_64_output_limb_0_col237,
+            triple_xor_64_output_limb_1_col238,
+            triple_xor_64_output_limb_2_col239,
+            triple_xor_64_output_limb_3_col240,
+            triple_xor_64_output_limb_0_col241,
+            triple_xor_64_output_limb_1_col242,
+            triple_xor_64_output_limb_2_col243,
+            triple_xor_64_output_limb_3_col244,
+            triple_xor_64_output_limb_0_col245,
+            triple_xor_64_output_limb_1_col246,
+            triple_xor_64_output_limb_2_col247,
+            triple_xor_64_output_limb_3_col248,
+            self.triple_xor_64_lookup_elements,
+            ref triple_xor_64_sum_62,
+            ref triple_xor_64_sum_63,
+            ref triple_xor_64_sum_64,
+            ref triple_xor_64_sum_65,
+            ref triple_xor_64_sum_66,
+            ref triple_xor_64_sum_67,
+            ref triple_xor_64_sum_68,
+            ref triple_xor_64_sum_69,
             ref sum,
             domain_vanishing_eval_inv,
             random_coeff,
         );
-        verify_u_32_evaluate(
+        verify_u_64_evaluate(
             [
-                decode_blake_2_b_opcode_output_tmp_3530f_42_limb_2,
-                triple_xor_32_output_limb_0_col125, triple_xor_32_output_limb_1_col126,
+                decode_blake_2_b_opcode_output_tmp_3530f_52_limb_2,
+                triple_xor_64_output_limb_0_col217, triple_xor_64_output_limb_1_col218,
+                triple_xor_64_output_limb_2_col219, triple_xor_64_output_limb_3_col220,
             ],
-            low_7_ms_bits_col141,
-            high_14_ms_bits_col142,
-            high_5_ms_bits_col143,
-            new_state_0_id_col144,
+            u16_0_7_ms_col249,
+            u16_1_14_ms_col250,
+            u16_1_5_ms_col251,
+            u16_2_12_ms_col252,
+            u16_2_3_ms_col253,
+            u16_3_10_ms_col254,
+            u16_3_1_ms_col255,
+            new_state_0_id_col256,
             self.range_check_7_2_5_lookup_elements,
+            self.range_check_4_3_lookup_elements,
+            self.range_check_6_lookup_elements,
             self.memory_address_to_id_lookup_elements,
             self.memory_id_to_big_lookup_elements,
-            ref range_check_7_2_5_sum_48,
-            ref memory_address_to_id_sum_49,
-            ref memory_id_to_big_sum_50,
+            ref range_check_7_2_5_sum_70,
+            ref range_check_4_3_sum_71,
+            ref range_check_6_sum_72,
+            ref memory_address_to_id_sum_73,
+            ref memory_id_to_big_sum_74,
             ref sum,
             domain_vanishing_eval_inv,
             random_coeff,
         );
-        verify_u_32_evaluate(
+        verify_u_64_evaluate(
             [
-                (decode_blake_2_b_opcode_output_tmp_3530f_42_limb_2 + qm31_const::<1, 0, 0, 0>()),
-                triple_xor_32_output_limb_0_col127, triple_xor_32_output_limb_1_col128,
+                (decode_blake_2_b_opcode_output_tmp_3530f_52_limb_2 + qm31_const::<1, 0, 0, 0>()),
+                triple_xor_64_output_limb_0_col221, triple_xor_64_output_limb_1_col222,
+                triple_xor_64_output_limb_2_col223, triple_xor_64_output_limb_3_col224,
             ],
-            low_7_ms_bits_col145,
-            high_14_ms_bits_col146,
-            high_5_ms_bits_col147,
-            new_state_1_id_col148,
+            u16_0_7_ms_col257,
+            u16_1_14_ms_col258,
+            u16_1_5_ms_col259,
+            u16_2_12_ms_col260,
+            u16_2_3_ms_col261,
+            u16_3_10_ms_col262,
+            u16_3_1_ms_col263,
+            new_state_1_id_col264,
             self.range_check_7_2_5_lookup_elements,
+            self.range_check_4_3_lookup_elements,
+            self.range_check_6_lookup_elements,
             self.memory_address_to_id_lookup_elements,
             self.memory_id_to_big_lookup_elements,
-            ref range_check_7_2_5_sum_51,
-            ref memory_address_to_id_sum_52,
-            ref memory_id_to_big_sum_53,
+            ref range_check_7_2_5_sum_75,
+            ref range_check_4_3_sum_76,
+            ref range_check_6_sum_77,
+            ref memory_address_to_id_sum_78,
+            ref memory_id_to_big_sum_79,
             ref sum,
             domain_vanishing_eval_inv,
             random_coeff,
         );
-        verify_u_32_evaluate(
+        verify_u_64_evaluate(
             [
-                (decode_blake_2_b_opcode_output_tmp_3530f_42_limb_2 + qm31_const::<2, 0, 0, 0>()),
-                triple_xor_32_output_limb_0_col129, triple_xor_32_output_limb_1_col130,
+                (decode_blake_2_b_opcode_output_tmp_3530f_52_limb_2 + qm31_const::<2, 0, 0, 0>()),
+                triple_xor_64_output_limb_0_col225, triple_xor_64_output_limb_1_col226,
+                triple_xor_64_output_limb_2_col227, triple_xor_64_output_limb_3_col228,
             ],
-            low_7_ms_bits_col149,
-            high_14_ms_bits_col150,
-            high_5_ms_bits_col151,
-            new_state_2_id_col152,
+            u16_0_7_ms_col265,
+            u16_1_14_ms_col266,
+            u16_1_5_ms_col267,
+            u16_2_12_ms_col268,
+            u16_2_3_ms_col269,
+            u16_3_10_ms_col270,
+            u16_3_1_ms_col271,
+            new_state_2_id_col272,
             self.range_check_7_2_5_lookup_elements,
+            self.range_check_4_3_lookup_elements,
+            self.range_check_6_lookup_elements,
             self.memory_address_to_id_lookup_elements,
             self.memory_id_to_big_lookup_elements,
-            ref range_check_7_2_5_sum_54,
-            ref memory_address_to_id_sum_55,
-            ref memory_id_to_big_sum_56,
+            ref range_check_7_2_5_sum_80,
+            ref range_check_4_3_sum_81,
+            ref range_check_6_sum_82,
+            ref memory_address_to_id_sum_83,
+            ref memory_id_to_big_sum_84,
             ref sum,
             domain_vanishing_eval_inv,
             random_coeff,
         );
-        verify_u_32_evaluate(
+        verify_u_64_evaluate(
             [
-                (decode_blake_2_b_opcode_output_tmp_3530f_42_limb_2 + qm31_const::<3, 0, 0, 0>()),
-                triple_xor_32_output_limb_0_col131, triple_xor_32_output_limb_1_col132,
+                (decode_blake_2_b_opcode_output_tmp_3530f_52_limb_2 + qm31_const::<3, 0, 0, 0>()),
+                triple_xor_64_output_limb_0_col229, triple_xor_64_output_limb_1_col230,
+                triple_xor_64_output_limb_2_col231, triple_xor_64_output_limb_3_col232,
             ],
-            low_7_ms_bits_col153,
-            high_14_ms_bits_col154,
-            high_5_ms_bits_col155,
-            new_state_3_id_col156,
+            u16_0_7_ms_col273,
+            u16_1_14_ms_col274,
+            u16_1_5_ms_col275,
+            u16_2_12_ms_col276,
+            u16_2_3_ms_col277,
+            u16_3_10_ms_col278,
+            u16_3_1_ms_col279,
+            new_state_3_id_col280,
             self.range_check_7_2_5_lookup_elements,
+            self.range_check_4_3_lookup_elements,
+            self.range_check_6_lookup_elements,
             self.memory_address_to_id_lookup_elements,
             self.memory_id_to_big_lookup_elements,
-            ref range_check_7_2_5_sum_57,
-            ref memory_address_to_id_sum_58,
-            ref memory_id_to_big_sum_59,
+            ref range_check_7_2_5_sum_85,
+            ref range_check_4_3_sum_86,
+            ref range_check_6_sum_87,
+            ref memory_address_to_id_sum_88,
+            ref memory_id_to_big_sum_89,
             ref sum,
             domain_vanishing_eval_inv,
             random_coeff,
         );
-        verify_u_32_evaluate(
+        verify_u_64_evaluate(
             [
-                (decode_blake_2_b_opcode_output_tmp_3530f_42_limb_2 + qm31_const::<4, 0, 0, 0>()),
-                triple_xor_32_output_limb_0_col133, triple_xor_32_output_limb_1_col134,
+                (decode_blake_2_b_opcode_output_tmp_3530f_52_limb_2 + qm31_const::<4, 0, 0, 0>()),
+                triple_xor_64_output_limb_0_col233, triple_xor_64_output_limb_1_col234,
+                triple_xor_64_output_limb_2_col235, triple_xor_64_output_limb_3_col236,
             ],
-            low_7_ms_bits_col157,
-            high_14_ms_bits_col158,
-            high_5_ms_bits_col159,
-            new_state_4_id_col160,
+            u16_0_7_ms_col281,
+            u16_1_14_ms_col282,
+            u16_1_5_ms_col283,
+            u16_2_12_ms_col284,
+            u16_2_3_ms_col285,
+            u16_3_10_ms_col286,
+            u16_3_1_ms_col287,
+            new_state_4_id_col288,
             self.range_check_7_2_5_lookup_elements,
+            self.range_check_4_3_lookup_elements,
+            self.range_check_6_lookup_elements,
             self.memory_address_to_id_lookup_elements,
             self.memory_id_to_big_lookup_elements,
-            ref range_check_7_2_5_sum_60,
-            ref memory_address_to_id_sum_61,
-            ref memory_id_to_big_sum_62,
+            ref range_check_7_2_5_sum_90,
+            ref range_check_4_3_sum_91,
+            ref range_check_6_sum_92,
+            ref memory_address_to_id_sum_93,
+            ref memory_id_to_big_sum_94,
             ref sum,
             domain_vanishing_eval_inv,
             random_coeff,
         );
-        verify_u_32_evaluate(
+        verify_u_64_evaluate(
             [
-                (decode_blake_2_b_opcode_output_tmp_3530f_42_limb_2 + qm31_const::<5, 0, 0, 0>()),
-                triple_xor_32_output_limb_0_col135, triple_xor_32_output_limb_1_col136,
+                (decode_blake_2_b_opcode_output_tmp_3530f_52_limb_2 + qm31_const::<5, 0, 0, 0>()),
+                triple_xor_64_output_limb_0_col237, triple_xor_64_output_limb_1_col238,
+                triple_xor_64_output_limb_2_col239, triple_xor_64_output_limb_3_col240,
             ],
-            low_7_ms_bits_col161,
-            high_14_ms_bits_col162,
-            high_5_ms_bits_col163,
-            new_state_5_id_col164,
+            u16_0_7_ms_col289,
+            u16_1_14_ms_col290,
+            u16_1_5_ms_col291,
+            u16_2_12_ms_col292,
+            u16_2_3_ms_col293,
+            u16_3_10_ms_col294,
+            u16_3_1_ms_col295,
+            new_state_5_id_col296,
             self.range_check_7_2_5_lookup_elements,
+            self.range_check_4_3_lookup_elements,
+            self.range_check_6_lookup_elements,
             self.memory_address_to_id_lookup_elements,
             self.memory_id_to_big_lookup_elements,
-            ref range_check_7_2_5_sum_63,
-            ref memory_address_to_id_sum_64,
-            ref memory_id_to_big_sum_65,
+            ref range_check_7_2_5_sum_95,
+            ref range_check_4_3_sum_96,
+            ref range_check_6_sum_97,
+            ref memory_address_to_id_sum_98,
+            ref memory_id_to_big_sum_99,
             ref sum,
             domain_vanishing_eval_inv,
             random_coeff,
         );
-        verify_u_32_evaluate(
+        verify_u_64_evaluate(
             [
-                (decode_blake_2_b_opcode_output_tmp_3530f_42_limb_2 + qm31_const::<6, 0, 0, 0>()),
-                triple_xor_32_output_limb_0_col137, triple_xor_32_output_limb_1_col138,
+                (decode_blake_2_b_opcode_output_tmp_3530f_52_limb_2 + qm31_const::<6, 0, 0, 0>()),
+                triple_xor_64_output_limb_0_col241, triple_xor_64_output_limb_1_col242,
+                triple_xor_64_output_limb_2_col243, triple_xor_64_output_limb_3_col244,
             ],
-            low_7_ms_bits_col165,
-            high_14_ms_bits_col166,
-            high_5_ms_bits_col167,
-            new_state_6_id_col168,
+            u16_0_7_ms_col297,
+            u16_1_14_ms_col298,
+            u16_1_5_ms_col299,
+            u16_2_12_ms_col300,
+            u16_2_3_ms_col301,
+            u16_3_10_ms_col302,
+            u16_3_1_ms_col303,
+            new_state_6_id_col304,
             self.range_check_7_2_5_lookup_elements,
+            self.range_check_4_3_lookup_elements,
+            self.range_check_6_lookup_elements,
             self.memory_address_to_id_lookup_elements,
             self.memory_id_to_big_lookup_elements,
-            ref range_check_7_2_5_sum_66,
-            ref memory_address_to_id_sum_67,
-            ref memory_id_to_big_sum_68,
+            ref range_check_7_2_5_sum_100,
+            ref range_check_4_3_sum_101,
+            ref range_check_6_sum_102,
+            ref memory_address_to_id_sum_103,
+            ref memory_id_to_big_sum_104,
             ref sum,
             domain_vanishing_eval_inv,
             random_coeff,
         );
-        verify_u_32_evaluate(
+        verify_u_64_evaluate(
             [
-                (decode_blake_2_b_opcode_output_tmp_3530f_42_limb_2 + qm31_const::<7, 0, 0, 0>()),
-                triple_xor_32_output_limb_0_col139, triple_xor_32_output_limb_1_col140,
+                (decode_blake_2_b_opcode_output_tmp_3530f_52_limb_2 + qm31_const::<7, 0, 0, 0>()),
+                triple_xor_64_output_limb_0_col245, triple_xor_64_output_limb_1_col246,
+                triple_xor_64_output_limb_2_col247, triple_xor_64_output_limb_3_col248,
             ],
-            low_7_ms_bits_col169,
-            high_14_ms_bits_col170,
-            high_5_ms_bits_col171,
-            new_state_7_id_col172,
+            u16_0_7_ms_col305,
+            u16_1_14_ms_col306,
+            u16_1_5_ms_col307,
+            u16_2_12_ms_col308,
+            u16_2_3_ms_col309,
+            u16_3_10_ms_col310,
+            u16_3_1_ms_col311,
+            new_state_7_id_col312,
             self.range_check_7_2_5_lookup_elements,
+            self.range_check_4_3_lookup_elements,
+            self.range_check_6_lookup_elements,
             self.memory_address_to_id_lookup_elements,
             self.memory_id_to_big_lookup_elements,
-            ref range_check_7_2_5_sum_69,
-            ref memory_address_to_id_sum_70,
-            ref memory_id_to_big_sum_71,
+            ref range_check_7_2_5_sum_105,
+            ref range_check_4_3_sum_106,
+            ref range_check_6_sum_107,
+            ref memory_address_to_id_sum_108,
+            ref memory_id_to_big_sum_109,
             ref sum,
             domain_vanishing_eval_inv,
             random_coeff,
         );
 
-        opcodes_sum_72 = self
+        opcodes_sum_110 = self
             .opcodes_lookup_elements
             .combine_qm31([input_pc_col0, input_ap_col1, input_fp_col2]);
 
-        opcodes_sum_73 = self
+        opcodes_sum_111 = self
             .opcodes_lookup_elements
             .combine_qm31(
                 [
@@ -1190,72 +1900,110 @@ pub impl CairoComponentImpl of CairoComponent<Component> {
             memory_address_to_id_sum_5,
             memory_id_to_big_sum_6,
             range_check_7_2_5_sum_7,
-            memory_address_to_id_sum_8,
-            memory_id_to_big_sum_9,
-            range_check_7_2_5_sum_10,
-            memory_address_to_id_sum_11,
-            memory_id_to_big_sum_12,
-            range_check_7_2_5_sum_13,
-            memory_address_to_id_sum_14,
-            memory_id_to_big_sum_15,
-            range_check_7_2_5_sum_16,
-            memory_address_to_id_sum_17,
-            memory_id_to_big_sum_18,
-            range_check_7_2_5_sum_19,
+            range_check_4_3_sum_8,
+            range_check_6_sum_9,
+            memory_address_to_id_sum_10,
+            memory_id_to_big_sum_11,
+            range_check_7_2_5_sum_12,
+            range_check_4_3_sum_13,
+            range_check_6_sum_14,
+            memory_address_to_id_sum_15,
+            memory_id_to_big_sum_16,
+            range_check_7_2_5_sum_17,
+            range_check_4_3_sum_18,
+            range_check_6_sum_19,
             memory_address_to_id_sum_20,
             memory_id_to_big_sum_21,
             range_check_7_2_5_sum_22,
-            memory_address_to_id_sum_23,
-            memory_id_to_big_sum_24,
-            range_check_7_2_5_sum_25,
-            memory_address_to_id_sum_26,
-            memory_id_to_big_sum_27,
-            range_check_7_2_5_sum_28,
-            memory_address_to_id_sum_29,
-            memory_id_to_big_sum_30,
-            range_check_7_2_5_sum_31,
-            memory_address_to_id_sum_32,
-            memory_id_to_big_sum_33,
-            verify_bitwise_xor_8_sum_34,
-            verify_bitwise_xor_8_sum_35,
-            verify_bitwise_xor_8_sum_36,
-            verify_bitwise_xor_8_sum_37,
-            blake_2_b_round_sum_38,
-            blake_2_b_round_sum_39,
-            triple_xor_32_sum_40,
-            triple_xor_32_sum_41,
-            triple_xor_32_sum_42,
-            triple_xor_32_sum_43,
-            triple_xor_32_sum_44,
-            triple_xor_32_sum_45,
-            triple_xor_32_sum_46,
-            triple_xor_32_sum_47,
-            range_check_7_2_5_sum_48,
-            memory_address_to_id_sum_49,
-            memory_id_to_big_sum_50,
-            range_check_7_2_5_sum_51,
-            memory_address_to_id_sum_52,
-            memory_id_to_big_sum_53,
-            range_check_7_2_5_sum_54,
-            memory_address_to_id_sum_55,
-            memory_id_to_big_sum_56,
-            range_check_7_2_5_sum_57,
-            memory_address_to_id_sum_58,
-            memory_id_to_big_sum_59,
-            range_check_7_2_5_sum_60,
-            memory_address_to_id_sum_61,
-            memory_id_to_big_sum_62,
-            range_check_7_2_5_sum_63,
-            memory_address_to_id_sum_64,
-            memory_id_to_big_sum_65,
-            range_check_7_2_5_sum_66,
-            memory_address_to_id_sum_67,
-            memory_id_to_big_sum_68,
-            range_check_7_2_5_sum_69,
-            memory_address_to_id_sum_70,
-            memory_id_to_big_sum_71,
-            opcodes_sum_72,
-            opcodes_sum_73,
+            range_check_4_3_sum_23,
+            range_check_6_sum_24,
+            memory_address_to_id_sum_25,
+            memory_id_to_big_sum_26,
+            range_check_7_2_5_sum_27,
+            range_check_4_3_sum_28,
+            range_check_6_sum_29,
+            memory_address_to_id_sum_30,
+            memory_id_to_big_sum_31,
+            range_check_7_2_5_sum_32,
+            range_check_4_3_sum_33,
+            range_check_6_sum_34,
+            memory_address_to_id_sum_35,
+            memory_id_to_big_sum_36,
+            range_check_7_2_5_sum_37,
+            range_check_4_3_sum_38,
+            range_check_6_sum_39,
+            memory_address_to_id_sum_40,
+            memory_id_to_big_sum_41,
+            range_check_7_2_5_sum_42,
+            range_check_4_3_sum_43,
+            range_check_6_sum_44,
+            memory_address_to_id_sum_45,
+            memory_id_to_big_sum_46,
+            range_check_7_2_5_sum_47,
+            range_check_4_3_sum_48,
+            range_check_6_sum_49,
+            memory_address_to_id_sum_50,
+            memory_id_to_big_sum_51,
+            verify_bitwise_xor_8_sum_52,
+            verify_bitwise_xor_8_sum_53,
+            verify_bitwise_xor_8_sum_54,
+            verify_bitwise_xor_8_sum_55,
+            verify_bitwise_xor_8_b_sum_56,
+            verify_bitwise_xor_8_b_sum_57,
+            verify_bitwise_xor_8_b_sum_58,
+            verify_bitwise_xor_8_b_sum_59,
+            blake_2_b_round_sum_60,
+            blake_2_b_round_sum_61,
+            triple_xor_64_sum_62,
+            triple_xor_64_sum_63,
+            triple_xor_64_sum_64,
+            triple_xor_64_sum_65,
+            triple_xor_64_sum_66,
+            triple_xor_64_sum_67,
+            triple_xor_64_sum_68,
+            triple_xor_64_sum_69,
+            range_check_7_2_5_sum_70,
+            range_check_4_3_sum_71,
+            range_check_6_sum_72,
+            memory_address_to_id_sum_73,
+            memory_id_to_big_sum_74,
+            range_check_7_2_5_sum_75,
+            range_check_4_3_sum_76,
+            range_check_6_sum_77,
+            memory_address_to_id_sum_78,
+            memory_id_to_big_sum_79,
+            range_check_7_2_5_sum_80,
+            range_check_4_3_sum_81,
+            range_check_6_sum_82,
+            memory_address_to_id_sum_83,
+            memory_id_to_big_sum_84,
+            range_check_7_2_5_sum_85,
+            range_check_4_3_sum_86,
+            range_check_6_sum_87,
+            memory_address_to_id_sum_88,
+            memory_id_to_big_sum_89,
+            range_check_7_2_5_sum_90,
+            range_check_4_3_sum_91,
+            range_check_6_sum_92,
+            memory_address_to_id_sum_93,
+            memory_id_to_big_sum_94,
+            range_check_7_2_5_sum_95,
+            range_check_4_3_sum_96,
+            range_check_6_sum_97,
+            memory_address_to_id_sum_98,
+            memory_id_to_big_sum_99,
+            range_check_7_2_5_sum_100,
+            range_check_4_3_sum_101,
+            range_check_6_sum_102,
+            memory_address_to_id_sum_103,
+            memory_id_to_big_sum_104,
+            range_check_7_2_5_sum_105,
+            range_check_4_3_sum_106,
+            range_check_6_sum_107,
+            memory_address_to_id_sum_108,
+            memory_id_to_big_sum_109,
+            opcodes_sum_110,
+            opcodes_sum_111,
         );
     }
 }
@@ -1277,72 +2025,110 @@ fn lookup_constraints(
     memory_address_to_id_sum_5: QM31,
     memory_id_to_big_sum_6: QM31,
     range_check_7_2_5_sum_7: QM31,
-    memory_address_to_id_sum_8: QM31,
-    memory_id_to_big_sum_9: QM31,
-    range_check_7_2_5_sum_10: QM31,
-    memory_address_to_id_sum_11: QM31,
-    memory_id_to_big_sum_12: QM31,
-    range_check_7_2_5_sum_13: QM31,
-    memory_address_to_id_sum_14: QM31,
-    memory_id_to_big_sum_15: QM31,
-    range_check_7_2_5_sum_16: QM31,
-    memory_address_to_id_sum_17: QM31,
-    memory_id_to_big_sum_18: QM31,
-    range_check_7_2_5_sum_19: QM31,
+    range_check_4_3_sum_8: QM31,
+    range_check_6_sum_9: QM31,
+    memory_address_to_id_sum_10: QM31,
+    memory_id_to_big_sum_11: QM31,
+    range_check_7_2_5_sum_12: QM31,
+    range_check_4_3_sum_13: QM31,
+    range_check_6_sum_14: QM31,
+    memory_address_to_id_sum_15: QM31,
+    memory_id_to_big_sum_16: QM31,
+    range_check_7_2_5_sum_17: QM31,
+    range_check_4_3_sum_18: QM31,
+    range_check_6_sum_19: QM31,
     memory_address_to_id_sum_20: QM31,
     memory_id_to_big_sum_21: QM31,
     range_check_7_2_5_sum_22: QM31,
-    memory_address_to_id_sum_23: QM31,
-    memory_id_to_big_sum_24: QM31,
-    range_check_7_2_5_sum_25: QM31,
-    memory_address_to_id_sum_26: QM31,
-    memory_id_to_big_sum_27: QM31,
-    range_check_7_2_5_sum_28: QM31,
-    memory_address_to_id_sum_29: QM31,
-    memory_id_to_big_sum_30: QM31,
-    range_check_7_2_5_sum_31: QM31,
-    memory_address_to_id_sum_32: QM31,
-    memory_id_to_big_sum_33: QM31,
-    verify_bitwise_xor_8_sum_34: QM31,
-    verify_bitwise_xor_8_sum_35: QM31,
-    verify_bitwise_xor_8_sum_36: QM31,
-    verify_bitwise_xor_8_sum_37: QM31,
-    blake_2_b_round_sum_38: QM31,
-    blake_2_b_round_sum_39: QM31,
-    triple_xor_32_sum_40: QM31,
-    triple_xor_32_sum_41: QM31,
-    triple_xor_32_sum_42: QM31,
-    triple_xor_32_sum_43: QM31,
-    triple_xor_32_sum_44: QM31,
-    triple_xor_32_sum_45: QM31,
-    triple_xor_32_sum_46: QM31,
-    triple_xor_32_sum_47: QM31,
-    range_check_7_2_5_sum_48: QM31,
-    memory_address_to_id_sum_49: QM31,
-    memory_id_to_big_sum_50: QM31,
-    range_check_7_2_5_sum_51: QM31,
-    memory_address_to_id_sum_52: QM31,
-    memory_id_to_big_sum_53: QM31,
-    range_check_7_2_5_sum_54: QM31,
-    memory_address_to_id_sum_55: QM31,
-    memory_id_to_big_sum_56: QM31,
-    range_check_7_2_5_sum_57: QM31,
-    memory_address_to_id_sum_58: QM31,
-    memory_id_to_big_sum_59: QM31,
-    range_check_7_2_5_sum_60: QM31,
-    memory_address_to_id_sum_61: QM31,
-    memory_id_to_big_sum_62: QM31,
-    range_check_7_2_5_sum_63: QM31,
-    memory_address_to_id_sum_64: QM31,
-    memory_id_to_big_sum_65: QM31,
-    range_check_7_2_5_sum_66: QM31,
-    memory_address_to_id_sum_67: QM31,
-    memory_id_to_big_sum_68: QM31,
-    range_check_7_2_5_sum_69: QM31,
-    memory_address_to_id_sum_70: QM31,
-    memory_id_to_big_sum_71: QM31,
-    opcodes_sum_72: QM31,
-    opcodes_sum_73: QM31,
+    range_check_4_3_sum_23: QM31,
+    range_check_6_sum_24: QM31,
+    memory_address_to_id_sum_25: QM31,
+    memory_id_to_big_sum_26: QM31,
+    range_check_7_2_5_sum_27: QM31,
+    range_check_4_3_sum_28: QM31,
+    range_check_6_sum_29: QM31,
+    memory_address_to_id_sum_30: QM31,
+    memory_id_to_big_sum_31: QM31,
+    range_check_7_2_5_sum_32: QM31,
+    range_check_4_3_sum_33: QM31,
+    range_check_6_sum_34: QM31,
+    memory_address_to_id_sum_35: QM31,
+    memory_id_to_big_sum_36: QM31,
+    range_check_7_2_5_sum_37: QM31,
+    range_check_4_3_sum_38: QM31,
+    range_check_6_sum_39: QM31,
+    memory_address_to_id_sum_40: QM31,
+    memory_id_to_big_sum_41: QM31,
+    range_check_7_2_5_sum_42: QM31,
+    range_check_4_3_sum_43: QM31,
+    range_check_6_sum_44: QM31,
+    memory_address_to_id_sum_45: QM31,
+    memory_id_to_big_sum_46: QM31,
+    range_check_7_2_5_sum_47: QM31,
+    range_check_4_3_sum_48: QM31,
+    range_check_6_sum_49: QM31,
+    memory_address_to_id_sum_50: QM31,
+    memory_id_to_big_sum_51: QM31,
+    verify_bitwise_xor_8_sum_52: QM31,
+    verify_bitwise_xor_8_sum_53: QM31,
+    verify_bitwise_xor_8_sum_54: QM31,
+    verify_bitwise_xor_8_sum_55: QM31,
+    verify_bitwise_xor_8_b_sum_56: QM31,
+    verify_bitwise_xor_8_b_sum_57: QM31,
+    verify_bitwise_xor_8_b_sum_58: QM31,
+    verify_bitwise_xor_8_b_sum_59: QM31,
+    blake_2_b_round_sum_60: QM31,
+    blake_2_b_round_sum_61: QM31,
+    triple_xor_64_sum_62: QM31,
+    triple_xor_64_sum_63: QM31,
+    triple_xor_64_sum_64: QM31,
+    triple_xor_64_sum_65: QM31,
+    triple_xor_64_sum_66: QM31,
+    triple_xor_64_sum_67: QM31,
+    triple_xor_64_sum_68: QM31,
+    triple_xor_64_sum_69: QM31,
+    range_check_7_2_5_sum_70: QM31,
+    range_check_4_3_sum_71: QM31,
+    range_check_6_sum_72: QM31,
+    memory_address_to_id_sum_73: QM31,
+    memory_id_to_big_sum_74: QM31,
+    range_check_7_2_5_sum_75: QM31,
+    range_check_4_3_sum_76: QM31,
+    range_check_6_sum_77: QM31,
+    memory_address_to_id_sum_78: QM31,
+    memory_id_to_big_sum_79: QM31,
+    range_check_7_2_5_sum_80: QM31,
+    range_check_4_3_sum_81: QM31,
+    range_check_6_sum_82: QM31,
+    memory_address_to_id_sum_83: QM31,
+    memory_id_to_big_sum_84: QM31,
+    range_check_7_2_5_sum_85: QM31,
+    range_check_4_3_sum_86: QM31,
+    range_check_6_sum_87: QM31,
+    memory_address_to_id_sum_88: QM31,
+    memory_id_to_big_sum_89: QM31,
+    range_check_7_2_5_sum_90: QM31,
+    range_check_4_3_sum_91: QM31,
+    range_check_6_sum_92: QM31,
+    memory_address_to_id_sum_93: QM31,
+    memory_id_to_big_sum_94: QM31,
+    range_check_7_2_5_sum_95: QM31,
+    range_check_4_3_sum_96: QM31,
+    range_check_6_sum_97: QM31,
+    memory_address_to_id_sum_98: QM31,
+    memory_id_to_big_sum_99: QM31,
+    range_check_7_2_5_sum_100: QM31,
+    range_check_4_3_sum_101: QM31,
+    range_check_6_sum_102: QM31,
+    memory_address_to_id_sum_103: QM31,
+    memory_id_to_big_sum_104: QM31,
+    range_check_7_2_5_sum_105: QM31,
+    range_check_4_3_sum_106: QM31,
+    range_check_6_sum_107: QM31,
+    memory_address_to_id_sum_108: QM31,
+    memory_id_to_big_sum_109: QM31,
+    opcodes_sum_110: QM31,
+    opcodes_sum_111: QM31,
 ) {
     let [
         trace_2_col0,
@@ -1493,7 +2279,83 @@ fn lookup_constraints(
         trace_2_col145,
         trace_2_col146,
         trace_2_col147,
-    ]: [Span<QM31>; 148] =
+        trace_2_col148,
+        trace_2_col149,
+        trace_2_col150,
+        trace_2_col151,
+        trace_2_col152,
+        trace_2_col153,
+        trace_2_col154,
+        trace_2_col155,
+        trace_2_col156,
+        trace_2_col157,
+        trace_2_col158,
+        trace_2_col159,
+        trace_2_col160,
+        trace_2_col161,
+        trace_2_col162,
+        trace_2_col163,
+        trace_2_col164,
+        trace_2_col165,
+        trace_2_col166,
+        trace_2_col167,
+        trace_2_col168,
+        trace_2_col169,
+        trace_2_col170,
+        trace_2_col171,
+        trace_2_col172,
+        trace_2_col173,
+        trace_2_col174,
+        trace_2_col175,
+        trace_2_col176,
+        trace_2_col177,
+        trace_2_col178,
+        trace_2_col179,
+        trace_2_col180,
+        trace_2_col181,
+        trace_2_col182,
+        trace_2_col183,
+        trace_2_col184,
+        trace_2_col185,
+        trace_2_col186,
+        trace_2_col187,
+        trace_2_col188,
+        trace_2_col189,
+        trace_2_col190,
+        trace_2_col191,
+        trace_2_col192,
+        trace_2_col193,
+        trace_2_col194,
+        trace_2_col195,
+        trace_2_col196,
+        trace_2_col197,
+        trace_2_col198,
+        trace_2_col199,
+        trace_2_col200,
+        trace_2_col201,
+        trace_2_col202,
+        trace_2_col203,
+        trace_2_col204,
+        trace_2_col205,
+        trace_2_col206,
+        trace_2_col207,
+        trace_2_col208,
+        trace_2_col209,
+        trace_2_col210,
+        trace_2_col211,
+        trace_2_col212,
+        trace_2_col213,
+        trace_2_col214,
+        trace_2_col215,
+        trace_2_col216,
+        trace_2_col217,
+        trace_2_col218,
+        trace_2_col219,
+        trace_2_col220,
+        trace_2_col221,
+        trace_2_col222,
+        trace_2_col223,
+    ]: [Span<QM31>; 224] =
         (*interaction_trace_mask_values
         .multi_pop_front()
         .unwrap())
@@ -1643,13 +2505,89 @@ fn lookup_constraints(
     let [trace_2_col141]: [QM31; 1] = (*trace_2_col141.try_into().unwrap()).unbox();
     let [trace_2_col142]: [QM31; 1] = (*trace_2_col142.try_into().unwrap()).unbox();
     let [trace_2_col143]: [QM31; 1] = (*trace_2_col143.try_into().unwrap()).unbox();
-    let [trace_2_col144_neg1, trace_2_col144]: [QM31; 2] = (*trace_2_col144.try_into().unwrap())
+    let [trace_2_col144]: [QM31; 1] = (*trace_2_col144.try_into().unwrap()).unbox();
+    let [trace_2_col145]: [QM31; 1] = (*trace_2_col145.try_into().unwrap()).unbox();
+    let [trace_2_col146]: [QM31; 1] = (*trace_2_col146.try_into().unwrap()).unbox();
+    let [trace_2_col147]: [QM31; 1] = (*trace_2_col147.try_into().unwrap()).unbox();
+    let [trace_2_col148]: [QM31; 1] = (*trace_2_col148.try_into().unwrap()).unbox();
+    let [trace_2_col149]: [QM31; 1] = (*trace_2_col149.try_into().unwrap()).unbox();
+    let [trace_2_col150]: [QM31; 1] = (*trace_2_col150.try_into().unwrap()).unbox();
+    let [trace_2_col151]: [QM31; 1] = (*trace_2_col151.try_into().unwrap()).unbox();
+    let [trace_2_col152]: [QM31; 1] = (*trace_2_col152.try_into().unwrap()).unbox();
+    let [trace_2_col153]: [QM31; 1] = (*trace_2_col153.try_into().unwrap()).unbox();
+    let [trace_2_col154]: [QM31; 1] = (*trace_2_col154.try_into().unwrap()).unbox();
+    let [trace_2_col155]: [QM31; 1] = (*trace_2_col155.try_into().unwrap()).unbox();
+    let [trace_2_col156]: [QM31; 1] = (*trace_2_col156.try_into().unwrap()).unbox();
+    let [trace_2_col157]: [QM31; 1] = (*trace_2_col157.try_into().unwrap()).unbox();
+    let [trace_2_col158]: [QM31; 1] = (*trace_2_col158.try_into().unwrap()).unbox();
+    let [trace_2_col159]: [QM31; 1] = (*trace_2_col159.try_into().unwrap()).unbox();
+    let [trace_2_col160]: [QM31; 1] = (*trace_2_col160.try_into().unwrap()).unbox();
+    let [trace_2_col161]: [QM31; 1] = (*trace_2_col161.try_into().unwrap()).unbox();
+    let [trace_2_col162]: [QM31; 1] = (*trace_2_col162.try_into().unwrap()).unbox();
+    let [trace_2_col163]: [QM31; 1] = (*trace_2_col163.try_into().unwrap()).unbox();
+    let [trace_2_col164]: [QM31; 1] = (*trace_2_col164.try_into().unwrap()).unbox();
+    let [trace_2_col165]: [QM31; 1] = (*trace_2_col165.try_into().unwrap()).unbox();
+    let [trace_2_col166]: [QM31; 1] = (*trace_2_col166.try_into().unwrap()).unbox();
+    let [trace_2_col167]: [QM31; 1] = (*trace_2_col167.try_into().unwrap()).unbox();
+    let [trace_2_col168]: [QM31; 1] = (*trace_2_col168.try_into().unwrap()).unbox();
+    let [trace_2_col169]: [QM31; 1] = (*trace_2_col169.try_into().unwrap()).unbox();
+    let [trace_2_col170]: [QM31; 1] = (*trace_2_col170.try_into().unwrap()).unbox();
+    let [trace_2_col171]: [QM31; 1] = (*trace_2_col171.try_into().unwrap()).unbox();
+    let [trace_2_col172]: [QM31; 1] = (*trace_2_col172.try_into().unwrap()).unbox();
+    let [trace_2_col173]: [QM31; 1] = (*trace_2_col173.try_into().unwrap()).unbox();
+    let [trace_2_col174]: [QM31; 1] = (*trace_2_col174.try_into().unwrap()).unbox();
+    let [trace_2_col175]: [QM31; 1] = (*trace_2_col175.try_into().unwrap()).unbox();
+    let [trace_2_col176]: [QM31; 1] = (*trace_2_col176.try_into().unwrap()).unbox();
+    let [trace_2_col177]: [QM31; 1] = (*trace_2_col177.try_into().unwrap()).unbox();
+    let [trace_2_col178]: [QM31; 1] = (*trace_2_col178.try_into().unwrap()).unbox();
+    let [trace_2_col179]: [QM31; 1] = (*trace_2_col179.try_into().unwrap()).unbox();
+    let [trace_2_col180]: [QM31; 1] = (*trace_2_col180.try_into().unwrap()).unbox();
+    let [trace_2_col181]: [QM31; 1] = (*trace_2_col181.try_into().unwrap()).unbox();
+    let [trace_2_col182]: [QM31; 1] = (*trace_2_col182.try_into().unwrap()).unbox();
+    let [trace_2_col183]: [QM31; 1] = (*trace_2_col183.try_into().unwrap()).unbox();
+    let [trace_2_col184]: [QM31; 1] = (*trace_2_col184.try_into().unwrap()).unbox();
+    let [trace_2_col185]: [QM31; 1] = (*trace_2_col185.try_into().unwrap()).unbox();
+    let [trace_2_col186]: [QM31; 1] = (*trace_2_col186.try_into().unwrap()).unbox();
+    let [trace_2_col187]: [QM31; 1] = (*trace_2_col187.try_into().unwrap()).unbox();
+    let [trace_2_col188]: [QM31; 1] = (*trace_2_col188.try_into().unwrap()).unbox();
+    let [trace_2_col189]: [QM31; 1] = (*trace_2_col189.try_into().unwrap()).unbox();
+    let [trace_2_col190]: [QM31; 1] = (*trace_2_col190.try_into().unwrap()).unbox();
+    let [trace_2_col191]: [QM31; 1] = (*trace_2_col191.try_into().unwrap()).unbox();
+    let [trace_2_col192]: [QM31; 1] = (*trace_2_col192.try_into().unwrap()).unbox();
+    let [trace_2_col193]: [QM31; 1] = (*trace_2_col193.try_into().unwrap()).unbox();
+    let [trace_2_col194]: [QM31; 1] = (*trace_2_col194.try_into().unwrap()).unbox();
+    let [trace_2_col195]: [QM31; 1] = (*trace_2_col195.try_into().unwrap()).unbox();
+    let [trace_2_col196]: [QM31; 1] = (*trace_2_col196.try_into().unwrap()).unbox();
+    let [trace_2_col197]: [QM31; 1] = (*trace_2_col197.try_into().unwrap()).unbox();
+    let [trace_2_col198]: [QM31; 1] = (*trace_2_col198.try_into().unwrap()).unbox();
+    let [trace_2_col199]: [QM31; 1] = (*trace_2_col199.try_into().unwrap()).unbox();
+    let [trace_2_col200]: [QM31; 1] = (*trace_2_col200.try_into().unwrap()).unbox();
+    let [trace_2_col201]: [QM31; 1] = (*trace_2_col201.try_into().unwrap()).unbox();
+    let [trace_2_col202]: [QM31; 1] = (*trace_2_col202.try_into().unwrap()).unbox();
+    let [trace_2_col203]: [QM31; 1] = (*trace_2_col203.try_into().unwrap()).unbox();
+    let [trace_2_col204]: [QM31; 1] = (*trace_2_col204.try_into().unwrap()).unbox();
+    let [trace_2_col205]: [QM31; 1] = (*trace_2_col205.try_into().unwrap()).unbox();
+    let [trace_2_col206]: [QM31; 1] = (*trace_2_col206.try_into().unwrap()).unbox();
+    let [trace_2_col207]: [QM31; 1] = (*trace_2_col207.try_into().unwrap()).unbox();
+    let [trace_2_col208]: [QM31; 1] = (*trace_2_col208.try_into().unwrap()).unbox();
+    let [trace_2_col209]: [QM31; 1] = (*trace_2_col209.try_into().unwrap()).unbox();
+    let [trace_2_col210]: [QM31; 1] = (*trace_2_col210.try_into().unwrap()).unbox();
+    let [trace_2_col211]: [QM31; 1] = (*trace_2_col211.try_into().unwrap()).unbox();
+    let [trace_2_col212]: [QM31; 1] = (*trace_2_col212.try_into().unwrap()).unbox();
+    let [trace_2_col213]: [QM31; 1] = (*trace_2_col213.try_into().unwrap()).unbox();
+    let [trace_2_col214]: [QM31; 1] = (*trace_2_col214.try_into().unwrap()).unbox();
+    let [trace_2_col215]: [QM31; 1] = (*trace_2_col215.try_into().unwrap()).unbox();
+    let [trace_2_col216]: [QM31; 1] = (*trace_2_col216.try_into().unwrap()).unbox();
+    let [trace_2_col217]: [QM31; 1] = (*trace_2_col217.try_into().unwrap()).unbox();
+    let [trace_2_col218]: [QM31; 1] = (*trace_2_col218.try_into().unwrap()).unbox();
+    let [trace_2_col219]: [QM31; 1] = (*trace_2_col219.try_into().unwrap()).unbox();
+    let [trace_2_col220_neg1, trace_2_col220]: [QM31; 2] = (*trace_2_col220.try_into().unwrap())
         .unbox();
-    let [trace_2_col145_neg1, trace_2_col145]: [QM31; 2] = (*trace_2_col145.try_into().unwrap())
+    let [trace_2_col221_neg1, trace_2_col221]: [QM31; 2] = (*trace_2_col221.try_into().unwrap())
         .unbox();
-    let [trace_2_col146_neg1, trace_2_col146]: [QM31; 2] = (*trace_2_col146.try_into().unwrap())
+    let [trace_2_col222_neg1, trace_2_col222]: [QM31; 2] = (*trace_2_col222.try_into().unwrap())
         .unbox();
-    let [trace_2_col147_neg1, trace_2_col147]: [QM31; 2] = (*trace_2_col147.try_into().unwrap())
+    let [trace_2_col223_neg1, trace_2_col223]: [QM31; 2] = (*trace_2_col223.try_into().unwrap())
         .unbox();
 
     core::internal::revoke_ap_tracking();
@@ -1703,10 +2641,10 @@ fn lookup_constraints(
         - QM31Impl::from_partial_evals(
             [trace_2_col12, trace_2_col13, trace_2_col14, trace_2_col15],
         ))
-        * memory_address_to_id_sum_8
-        * memory_id_to_big_sum_9)
-        - memory_address_to_id_sum_8
-        - memory_id_to_big_sum_9)
+        * range_check_4_3_sum_8
+        * range_check_6_sum_9)
+        - range_check_4_3_sum_8
+        - range_check_6_sum_9)
         * domain_vanishing_eval_inv;
     sum = sum * random_coeff + constraint_quotient;
 
@@ -1716,10 +2654,10 @@ fn lookup_constraints(
         - QM31Impl::from_partial_evals(
             [trace_2_col16, trace_2_col17, trace_2_col18, trace_2_col19],
         ))
-        * range_check_7_2_5_sum_10
-        * memory_address_to_id_sum_11)
-        - range_check_7_2_5_sum_10
-        - memory_address_to_id_sum_11)
+        * memory_address_to_id_sum_10
+        * memory_id_to_big_sum_11)
+        - memory_address_to_id_sum_10
+        - memory_id_to_big_sum_11)
         * domain_vanishing_eval_inv;
     sum = sum * random_coeff + constraint_quotient;
 
@@ -1729,10 +2667,10 @@ fn lookup_constraints(
         - QM31Impl::from_partial_evals(
             [trace_2_col20, trace_2_col21, trace_2_col22, trace_2_col23],
         ))
-        * memory_id_to_big_sum_12
-        * range_check_7_2_5_sum_13)
-        - memory_id_to_big_sum_12
-        - range_check_7_2_5_sum_13)
+        * range_check_7_2_5_sum_12
+        * range_check_4_3_sum_13)
+        - range_check_7_2_5_sum_12
+        - range_check_4_3_sum_13)
         * domain_vanishing_eval_inv;
     sum = sum * random_coeff + constraint_quotient;
 
@@ -1742,10 +2680,10 @@ fn lookup_constraints(
         - QM31Impl::from_partial_evals(
             [trace_2_col24, trace_2_col25, trace_2_col26, trace_2_col27],
         ))
-        * memory_address_to_id_sum_14
-        * memory_id_to_big_sum_15)
-        - memory_address_to_id_sum_14
-        - memory_id_to_big_sum_15)
+        * range_check_6_sum_14
+        * memory_address_to_id_sum_15)
+        - range_check_6_sum_14
+        - memory_address_to_id_sum_15)
         * domain_vanishing_eval_inv;
     sum = sum * random_coeff + constraint_quotient;
 
@@ -1755,10 +2693,10 @@ fn lookup_constraints(
         - QM31Impl::from_partial_evals(
             [trace_2_col28, trace_2_col29, trace_2_col30, trace_2_col31],
         ))
-        * range_check_7_2_5_sum_16
-        * memory_address_to_id_sum_17)
-        - range_check_7_2_5_sum_16
-        - memory_address_to_id_sum_17)
+        * memory_id_to_big_sum_16
+        * range_check_7_2_5_sum_17)
+        - memory_id_to_big_sum_16
+        - range_check_7_2_5_sum_17)
         * domain_vanishing_eval_inv;
     sum = sum * random_coeff + constraint_quotient;
 
@@ -1768,10 +2706,10 @@ fn lookup_constraints(
         - QM31Impl::from_partial_evals(
             [trace_2_col32, trace_2_col33, trace_2_col34, trace_2_col35],
         ))
-        * memory_id_to_big_sum_18
-        * range_check_7_2_5_sum_19)
-        - memory_id_to_big_sum_18
-        - range_check_7_2_5_sum_19)
+        * range_check_4_3_sum_18
+        * range_check_6_sum_19)
+        - range_check_4_3_sum_18
+        - range_check_6_sum_19)
         * domain_vanishing_eval_inv;
     sum = sum * random_coeff + constraint_quotient;
 
@@ -1795,9 +2733,9 @@ fn lookup_constraints(
             [trace_2_col40, trace_2_col41, trace_2_col42, trace_2_col43],
         ))
         * range_check_7_2_5_sum_22
-        * memory_address_to_id_sum_23)
+        * range_check_4_3_sum_23)
         - range_check_7_2_5_sum_22
-        - memory_address_to_id_sum_23)
+        - range_check_4_3_sum_23)
         * domain_vanishing_eval_inv;
     sum = sum * random_coeff + constraint_quotient;
 
@@ -1807,10 +2745,10 @@ fn lookup_constraints(
         - QM31Impl::from_partial_evals(
             [trace_2_col44, trace_2_col45, trace_2_col46, trace_2_col47],
         ))
-        * memory_id_to_big_sum_24
-        * range_check_7_2_5_sum_25)
-        - memory_id_to_big_sum_24
-        - range_check_7_2_5_sum_25)
+        * range_check_6_sum_24
+        * memory_address_to_id_sum_25)
+        - range_check_6_sum_24
+        - memory_address_to_id_sum_25)
         * domain_vanishing_eval_inv;
     sum = sum * random_coeff + constraint_quotient;
 
@@ -1820,10 +2758,10 @@ fn lookup_constraints(
         - QM31Impl::from_partial_evals(
             [trace_2_col48, trace_2_col49, trace_2_col50, trace_2_col51],
         ))
-        * memory_address_to_id_sum_26
-        * memory_id_to_big_sum_27)
-        - memory_address_to_id_sum_26
-        - memory_id_to_big_sum_27)
+        * memory_id_to_big_sum_26
+        * range_check_7_2_5_sum_27)
+        - memory_id_to_big_sum_26
+        - range_check_7_2_5_sum_27)
         * domain_vanishing_eval_inv;
     sum = sum * random_coeff + constraint_quotient;
 
@@ -1833,10 +2771,10 @@ fn lookup_constraints(
         - QM31Impl::from_partial_evals(
             [trace_2_col52, trace_2_col53, trace_2_col54, trace_2_col55],
         ))
-        * range_check_7_2_5_sum_28
-        * memory_address_to_id_sum_29)
-        - range_check_7_2_5_sum_28
-        - memory_address_to_id_sum_29)
+        * range_check_4_3_sum_28
+        * range_check_6_sum_29)
+        - range_check_4_3_sum_28
+        - range_check_6_sum_29)
         * domain_vanishing_eval_inv;
     sum = sum * random_coeff + constraint_quotient;
 
@@ -1846,10 +2784,10 @@ fn lookup_constraints(
         - QM31Impl::from_partial_evals(
             [trace_2_col56, trace_2_col57, trace_2_col58, trace_2_col59],
         ))
-        * memory_id_to_big_sum_30
-        * range_check_7_2_5_sum_31)
-        - memory_id_to_big_sum_30
-        - range_check_7_2_5_sum_31)
+        * memory_address_to_id_sum_30
+        * memory_id_to_big_sum_31)
+        - memory_address_to_id_sum_30
+        - memory_id_to_big_sum_31)
         * domain_vanishing_eval_inv;
     sum = sum * random_coeff + constraint_quotient;
 
@@ -1859,10 +2797,10 @@ fn lookup_constraints(
         - QM31Impl::from_partial_evals(
             [trace_2_col60, trace_2_col61, trace_2_col62, trace_2_col63],
         ))
-        * memory_address_to_id_sum_32
-        * memory_id_to_big_sum_33)
-        - memory_address_to_id_sum_32
-        - memory_id_to_big_sum_33)
+        * range_check_7_2_5_sum_32
+        * range_check_4_3_sum_33)
+        - range_check_7_2_5_sum_32
+        - range_check_4_3_sum_33)
         * domain_vanishing_eval_inv;
     sum = sum * random_coeff + constraint_quotient;
 
@@ -1872,10 +2810,10 @@ fn lookup_constraints(
         - QM31Impl::from_partial_evals(
             [trace_2_col64, trace_2_col65, trace_2_col66, trace_2_col67],
         ))
-        * verify_bitwise_xor_8_sum_34
-        * verify_bitwise_xor_8_sum_35)
-        - verify_bitwise_xor_8_sum_34
-        - verify_bitwise_xor_8_sum_35)
+        * range_check_6_sum_34
+        * memory_address_to_id_sum_35)
+        - range_check_6_sum_34
+        - memory_address_to_id_sum_35)
         * domain_vanishing_eval_inv;
     sum = sum * random_coeff + constraint_quotient;
 
@@ -1885,10 +2823,10 @@ fn lookup_constraints(
         - QM31Impl::from_partial_evals(
             [trace_2_col68, trace_2_col69, trace_2_col70, trace_2_col71],
         ))
-        * verify_bitwise_xor_8_sum_36
-        * verify_bitwise_xor_8_sum_37)
-        - verify_bitwise_xor_8_sum_36
-        - verify_bitwise_xor_8_sum_37)
+        * memory_id_to_big_sum_36
+        * range_check_7_2_5_sum_37)
+        - memory_id_to_big_sum_36
+        - range_check_7_2_5_sum_37)
         * domain_vanishing_eval_inv;
     sum = sum * random_coeff + constraint_quotient;
 
@@ -1898,10 +2836,10 @@ fn lookup_constraints(
         - QM31Impl::from_partial_evals(
             [trace_2_col72, trace_2_col73, trace_2_col74, trace_2_col75],
         ))
-        * blake_2_b_round_sum_38
-        * blake_2_b_round_sum_39)
-        - blake_2_b_round_sum_38
-        + blake_2_b_round_sum_39)
+        * range_check_4_3_sum_38
+        * range_check_6_sum_39)
+        - range_check_4_3_sum_38
+        - range_check_6_sum_39)
         * domain_vanishing_eval_inv;
     sum = sum * random_coeff + constraint_quotient;
 
@@ -1911,10 +2849,10 @@ fn lookup_constraints(
         - QM31Impl::from_partial_evals(
             [trace_2_col76, trace_2_col77, trace_2_col78, trace_2_col79],
         ))
-        * triple_xor_32_sum_40
-        * triple_xor_32_sum_41)
-        - triple_xor_32_sum_40
-        - triple_xor_32_sum_41)
+        * memory_address_to_id_sum_40
+        * memory_id_to_big_sum_41)
+        - memory_address_to_id_sum_40
+        - memory_id_to_big_sum_41)
         * domain_vanishing_eval_inv;
     sum = sum * random_coeff + constraint_quotient;
 
@@ -1924,10 +2862,10 @@ fn lookup_constraints(
         - QM31Impl::from_partial_evals(
             [trace_2_col80, trace_2_col81, trace_2_col82, trace_2_col83],
         ))
-        * triple_xor_32_sum_42
-        * triple_xor_32_sum_43)
-        - triple_xor_32_sum_42
-        - triple_xor_32_sum_43)
+        * range_check_7_2_5_sum_42
+        * range_check_4_3_sum_43)
+        - range_check_7_2_5_sum_42
+        - range_check_4_3_sum_43)
         * domain_vanishing_eval_inv;
     sum = sum * random_coeff + constraint_quotient;
 
@@ -1937,10 +2875,10 @@ fn lookup_constraints(
         - QM31Impl::from_partial_evals(
             [trace_2_col84, trace_2_col85, trace_2_col86, trace_2_col87],
         ))
-        * triple_xor_32_sum_44
-        * triple_xor_32_sum_45)
-        - triple_xor_32_sum_44
-        - triple_xor_32_sum_45)
+        * range_check_6_sum_44
+        * memory_address_to_id_sum_45)
+        - range_check_6_sum_44
+        - memory_address_to_id_sum_45)
         * domain_vanishing_eval_inv;
     sum = sum * random_coeff + constraint_quotient;
 
@@ -1950,10 +2888,10 @@ fn lookup_constraints(
         - QM31Impl::from_partial_evals(
             [trace_2_col88, trace_2_col89, trace_2_col90, trace_2_col91],
         ))
-        * triple_xor_32_sum_46
-        * triple_xor_32_sum_47)
-        - triple_xor_32_sum_46
-        - triple_xor_32_sum_47)
+        * memory_id_to_big_sum_46
+        * range_check_7_2_5_sum_47)
+        - memory_id_to_big_sum_46
+        - range_check_7_2_5_sum_47)
         * domain_vanishing_eval_inv;
     sum = sum * random_coeff + constraint_quotient;
 
@@ -1963,10 +2901,10 @@ fn lookup_constraints(
         - QM31Impl::from_partial_evals(
             [trace_2_col92, trace_2_col93, trace_2_col94, trace_2_col95],
         ))
-        * range_check_7_2_5_sum_48
-        * memory_address_to_id_sum_49)
-        - range_check_7_2_5_sum_48
-        - memory_address_to_id_sum_49)
+        * range_check_4_3_sum_48
+        * range_check_6_sum_49)
+        - range_check_4_3_sum_48
+        - range_check_6_sum_49)
         * domain_vanishing_eval_inv;
     sum = sum * random_coeff + constraint_quotient;
 
@@ -1976,10 +2914,10 @@ fn lookup_constraints(
         - QM31Impl::from_partial_evals(
             [trace_2_col96, trace_2_col97, trace_2_col98, trace_2_col99],
         ))
-        * memory_id_to_big_sum_50
-        * range_check_7_2_5_sum_51)
-        - memory_id_to_big_sum_50
-        - range_check_7_2_5_sum_51)
+        * memory_address_to_id_sum_50
+        * memory_id_to_big_sum_51)
+        - memory_address_to_id_sum_50
+        - memory_id_to_big_sum_51)
         * domain_vanishing_eval_inv;
     sum = sum * random_coeff + constraint_quotient;
 
@@ -1989,10 +2927,10 @@ fn lookup_constraints(
         - QM31Impl::from_partial_evals(
             [trace_2_col100, trace_2_col101, trace_2_col102, trace_2_col103],
         ))
-        * memory_address_to_id_sum_52
-        * memory_id_to_big_sum_53)
-        - memory_address_to_id_sum_52
-        - memory_id_to_big_sum_53)
+        * verify_bitwise_xor_8_sum_52
+        * verify_bitwise_xor_8_sum_53)
+        - verify_bitwise_xor_8_sum_52
+        - verify_bitwise_xor_8_sum_53)
         * domain_vanishing_eval_inv;
     sum = sum * random_coeff + constraint_quotient;
 
@@ -2002,10 +2940,10 @@ fn lookup_constraints(
         - QM31Impl::from_partial_evals(
             [trace_2_col104, trace_2_col105, trace_2_col106, trace_2_col107],
         ))
-        * range_check_7_2_5_sum_54
-        * memory_address_to_id_sum_55)
-        - range_check_7_2_5_sum_54
-        - memory_address_to_id_sum_55)
+        * verify_bitwise_xor_8_sum_54
+        * verify_bitwise_xor_8_sum_55)
+        - verify_bitwise_xor_8_sum_54
+        - verify_bitwise_xor_8_sum_55)
         * domain_vanishing_eval_inv;
     sum = sum * random_coeff + constraint_quotient;
 
@@ -2015,10 +2953,10 @@ fn lookup_constraints(
         - QM31Impl::from_partial_evals(
             [trace_2_col108, trace_2_col109, trace_2_col110, trace_2_col111],
         ))
-        * memory_id_to_big_sum_56
-        * range_check_7_2_5_sum_57)
-        - memory_id_to_big_sum_56
-        - range_check_7_2_5_sum_57)
+        * verify_bitwise_xor_8_b_sum_56
+        * verify_bitwise_xor_8_b_sum_57)
+        - verify_bitwise_xor_8_b_sum_56
+        - verify_bitwise_xor_8_b_sum_57)
         * domain_vanishing_eval_inv;
     sum = sum * random_coeff + constraint_quotient;
 
@@ -2028,10 +2966,10 @@ fn lookup_constraints(
         - QM31Impl::from_partial_evals(
             [trace_2_col112, trace_2_col113, trace_2_col114, trace_2_col115],
         ))
-        * memory_address_to_id_sum_58
-        * memory_id_to_big_sum_59)
-        - memory_address_to_id_sum_58
-        - memory_id_to_big_sum_59)
+        * verify_bitwise_xor_8_b_sum_58
+        * verify_bitwise_xor_8_b_sum_59)
+        - verify_bitwise_xor_8_b_sum_58
+        - verify_bitwise_xor_8_b_sum_59)
         * domain_vanishing_eval_inv;
     sum = sum * random_coeff + constraint_quotient;
 
@@ -2041,10 +2979,10 @@ fn lookup_constraints(
         - QM31Impl::from_partial_evals(
             [trace_2_col116, trace_2_col117, trace_2_col118, trace_2_col119],
         ))
-        * range_check_7_2_5_sum_60
-        * memory_address_to_id_sum_61)
-        - range_check_7_2_5_sum_60
-        - memory_address_to_id_sum_61)
+        * blake_2_b_round_sum_60
+        * blake_2_b_round_sum_61)
+        - blake_2_b_round_sum_60
+        + blake_2_b_round_sum_61)
         * domain_vanishing_eval_inv;
     sum = sum * random_coeff + constraint_quotient;
 
@@ -2054,10 +2992,10 @@ fn lookup_constraints(
         - QM31Impl::from_partial_evals(
             [trace_2_col120, trace_2_col121, trace_2_col122, trace_2_col123],
         ))
-        * memory_id_to_big_sum_62
-        * range_check_7_2_5_sum_63)
-        - memory_id_to_big_sum_62
-        - range_check_7_2_5_sum_63)
+        * triple_xor_64_sum_62
+        * triple_xor_64_sum_63)
+        - triple_xor_64_sum_62
+        - triple_xor_64_sum_63)
         * domain_vanishing_eval_inv;
     sum = sum * random_coeff + constraint_quotient;
 
@@ -2067,10 +3005,10 @@ fn lookup_constraints(
         - QM31Impl::from_partial_evals(
             [trace_2_col124, trace_2_col125, trace_2_col126, trace_2_col127],
         ))
-        * memory_address_to_id_sum_64
-        * memory_id_to_big_sum_65)
-        - memory_address_to_id_sum_64
-        - memory_id_to_big_sum_65)
+        * triple_xor_64_sum_64
+        * triple_xor_64_sum_65)
+        - triple_xor_64_sum_64
+        - triple_xor_64_sum_65)
         * domain_vanishing_eval_inv;
     sum = sum * random_coeff + constraint_quotient;
 
@@ -2080,10 +3018,10 @@ fn lookup_constraints(
         - QM31Impl::from_partial_evals(
             [trace_2_col128, trace_2_col129, trace_2_col130, trace_2_col131],
         ))
-        * range_check_7_2_5_sum_66
-        * memory_address_to_id_sum_67)
-        - range_check_7_2_5_sum_66
-        - memory_address_to_id_sum_67)
+        * triple_xor_64_sum_66
+        * triple_xor_64_sum_67)
+        - triple_xor_64_sum_66
+        - triple_xor_64_sum_67)
         * domain_vanishing_eval_inv;
     sum = sum * random_coeff + constraint_quotient;
 
@@ -2093,10 +3031,10 @@ fn lookup_constraints(
         - QM31Impl::from_partial_evals(
             [trace_2_col132, trace_2_col133, trace_2_col134, trace_2_col135],
         ))
-        * memory_id_to_big_sum_68
-        * range_check_7_2_5_sum_69)
-        - memory_id_to_big_sum_68
-        - range_check_7_2_5_sum_69)
+        * triple_xor_64_sum_68
+        * triple_xor_64_sum_69)
+        - triple_xor_64_sum_68
+        - triple_xor_64_sum_69)
         * domain_vanishing_eval_inv;
     sum = sum * random_coeff + constraint_quotient;
 
@@ -2106,10 +3044,10 @@ fn lookup_constraints(
         - QM31Impl::from_partial_evals(
             [trace_2_col136, trace_2_col137, trace_2_col138, trace_2_col139],
         ))
-        * memory_address_to_id_sum_70
-        * memory_id_to_big_sum_71)
-        - memory_address_to_id_sum_70
-        - memory_id_to_big_sum_71)
+        * range_check_7_2_5_sum_70
+        * range_check_4_3_sum_71)
+        - range_check_7_2_5_sum_70
+        - range_check_4_3_sum_71)
         * domain_vanishing_eval_inv;
     sum = sum * random_coeff + constraint_quotient;
 
@@ -2118,15 +3056,262 @@ fn lookup_constraints(
     )
         - QM31Impl::from_partial_evals(
             [trace_2_col140, trace_2_col141, trace_2_col142, trace_2_col143],
+        ))
+        * range_check_6_sum_72
+        * memory_address_to_id_sum_73)
+        - range_check_6_sum_72
+        - memory_address_to_id_sum_73)
+        * domain_vanishing_eval_inv;
+    sum = sum * random_coeff + constraint_quotient;
+
+    let constraint_quotient = (((QM31Impl::from_partial_evals(
+        [trace_2_col148, trace_2_col149, trace_2_col150, trace_2_col151],
+    )
+        - QM31Impl::from_partial_evals(
+            [trace_2_col144, trace_2_col145, trace_2_col146, trace_2_col147],
+        ))
+        * memory_id_to_big_sum_74
+        * range_check_7_2_5_sum_75)
+        - memory_id_to_big_sum_74
+        - range_check_7_2_5_sum_75)
+        * domain_vanishing_eval_inv;
+    sum = sum * random_coeff + constraint_quotient;
+
+    let constraint_quotient = (((QM31Impl::from_partial_evals(
+        [trace_2_col152, trace_2_col153, trace_2_col154, trace_2_col155],
+    )
+        - QM31Impl::from_partial_evals(
+            [trace_2_col148, trace_2_col149, trace_2_col150, trace_2_col151],
+        ))
+        * range_check_4_3_sum_76
+        * range_check_6_sum_77)
+        - range_check_4_3_sum_76
+        - range_check_6_sum_77)
+        * domain_vanishing_eval_inv;
+    sum = sum * random_coeff + constraint_quotient;
+
+    let constraint_quotient = (((QM31Impl::from_partial_evals(
+        [trace_2_col156, trace_2_col157, trace_2_col158, trace_2_col159],
+    )
+        - QM31Impl::from_partial_evals(
+            [trace_2_col152, trace_2_col153, trace_2_col154, trace_2_col155],
+        ))
+        * memory_address_to_id_sum_78
+        * memory_id_to_big_sum_79)
+        - memory_address_to_id_sum_78
+        - memory_id_to_big_sum_79)
+        * domain_vanishing_eval_inv;
+    sum = sum * random_coeff + constraint_quotient;
+
+    let constraint_quotient = (((QM31Impl::from_partial_evals(
+        [trace_2_col160, trace_2_col161, trace_2_col162, trace_2_col163],
+    )
+        - QM31Impl::from_partial_evals(
+            [trace_2_col156, trace_2_col157, trace_2_col158, trace_2_col159],
+        ))
+        * range_check_7_2_5_sum_80
+        * range_check_4_3_sum_81)
+        - range_check_7_2_5_sum_80
+        - range_check_4_3_sum_81)
+        * domain_vanishing_eval_inv;
+    sum = sum * random_coeff + constraint_quotient;
+
+    let constraint_quotient = (((QM31Impl::from_partial_evals(
+        [trace_2_col164, trace_2_col165, trace_2_col166, trace_2_col167],
+    )
+        - QM31Impl::from_partial_evals(
+            [trace_2_col160, trace_2_col161, trace_2_col162, trace_2_col163],
+        ))
+        * range_check_6_sum_82
+        * memory_address_to_id_sum_83)
+        - range_check_6_sum_82
+        - memory_address_to_id_sum_83)
+        * domain_vanishing_eval_inv;
+    sum = sum * random_coeff + constraint_quotient;
+
+    let constraint_quotient = (((QM31Impl::from_partial_evals(
+        [trace_2_col168, trace_2_col169, trace_2_col170, trace_2_col171],
+    )
+        - QM31Impl::from_partial_evals(
+            [trace_2_col164, trace_2_col165, trace_2_col166, trace_2_col167],
+        ))
+        * memory_id_to_big_sum_84
+        * range_check_7_2_5_sum_85)
+        - memory_id_to_big_sum_84
+        - range_check_7_2_5_sum_85)
+        * domain_vanishing_eval_inv;
+    sum = sum * random_coeff + constraint_quotient;
+
+    let constraint_quotient = (((QM31Impl::from_partial_evals(
+        [trace_2_col172, trace_2_col173, trace_2_col174, trace_2_col175],
+    )
+        - QM31Impl::from_partial_evals(
+            [trace_2_col168, trace_2_col169, trace_2_col170, trace_2_col171],
+        ))
+        * range_check_4_3_sum_86
+        * range_check_6_sum_87)
+        - range_check_4_3_sum_86
+        - range_check_6_sum_87)
+        * domain_vanishing_eval_inv;
+    sum = sum * random_coeff + constraint_quotient;
+
+    let constraint_quotient = (((QM31Impl::from_partial_evals(
+        [trace_2_col176, trace_2_col177, trace_2_col178, trace_2_col179],
+    )
+        - QM31Impl::from_partial_evals(
+            [trace_2_col172, trace_2_col173, trace_2_col174, trace_2_col175],
+        ))
+        * memory_address_to_id_sum_88
+        * memory_id_to_big_sum_89)
+        - memory_address_to_id_sum_88
+        - memory_id_to_big_sum_89)
+        * domain_vanishing_eval_inv;
+    sum = sum * random_coeff + constraint_quotient;
+
+    let constraint_quotient = (((QM31Impl::from_partial_evals(
+        [trace_2_col180, trace_2_col181, trace_2_col182, trace_2_col183],
+    )
+        - QM31Impl::from_partial_evals(
+            [trace_2_col176, trace_2_col177, trace_2_col178, trace_2_col179],
+        ))
+        * range_check_7_2_5_sum_90
+        * range_check_4_3_sum_91)
+        - range_check_7_2_5_sum_90
+        - range_check_4_3_sum_91)
+        * domain_vanishing_eval_inv;
+    sum = sum * random_coeff + constraint_quotient;
+
+    let constraint_quotient = (((QM31Impl::from_partial_evals(
+        [trace_2_col184, trace_2_col185, trace_2_col186, trace_2_col187],
+    )
+        - QM31Impl::from_partial_evals(
+            [trace_2_col180, trace_2_col181, trace_2_col182, trace_2_col183],
+        ))
+        * range_check_6_sum_92
+        * memory_address_to_id_sum_93)
+        - range_check_6_sum_92
+        - memory_address_to_id_sum_93)
+        * domain_vanishing_eval_inv;
+    sum = sum * random_coeff + constraint_quotient;
+
+    let constraint_quotient = (((QM31Impl::from_partial_evals(
+        [trace_2_col188, trace_2_col189, trace_2_col190, trace_2_col191],
+    )
+        - QM31Impl::from_partial_evals(
+            [trace_2_col184, trace_2_col185, trace_2_col186, trace_2_col187],
+        ))
+        * memory_id_to_big_sum_94
+        * range_check_7_2_5_sum_95)
+        - memory_id_to_big_sum_94
+        - range_check_7_2_5_sum_95)
+        * domain_vanishing_eval_inv;
+    sum = sum * random_coeff + constraint_quotient;
+
+    let constraint_quotient = (((QM31Impl::from_partial_evals(
+        [trace_2_col192, trace_2_col193, trace_2_col194, trace_2_col195],
+    )
+        - QM31Impl::from_partial_evals(
+            [trace_2_col188, trace_2_col189, trace_2_col190, trace_2_col191],
+        ))
+        * range_check_4_3_sum_96
+        * range_check_6_sum_97)
+        - range_check_4_3_sum_96
+        - range_check_6_sum_97)
+        * domain_vanishing_eval_inv;
+    sum = sum * random_coeff + constraint_quotient;
+
+    let constraint_quotient = (((QM31Impl::from_partial_evals(
+        [trace_2_col196, trace_2_col197, trace_2_col198, trace_2_col199],
+    )
+        - QM31Impl::from_partial_evals(
+            [trace_2_col192, trace_2_col193, trace_2_col194, trace_2_col195],
+        ))
+        * memory_address_to_id_sum_98
+        * memory_id_to_big_sum_99)
+        - memory_address_to_id_sum_98
+        - memory_id_to_big_sum_99)
+        * domain_vanishing_eval_inv;
+    sum = sum * random_coeff + constraint_quotient;
+
+    let constraint_quotient = (((QM31Impl::from_partial_evals(
+        [trace_2_col200, trace_2_col201, trace_2_col202, trace_2_col203],
+    )
+        - QM31Impl::from_partial_evals(
+            [trace_2_col196, trace_2_col197, trace_2_col198, trace_2_col199],
+        ))
+        * range_check_7_2_5_sum_100
+        * range_check_4_3_sum_101)
+        - range_check_7_2_5_sum_100
+        - range_check_4_3_sum_101)
+        * domain_vanishing_eval_inv;
+    sum = sum * random_coeff + constraint_quotient;
+
+    let constraint_quotient = (((QM31Impl::from_partial_evals(
+        [trace_2_col204, trace_2_col205, trace_2_col206, trace_2_col207],
+    )
+        - QM31Impl::from_partial_evals(
+            [trace_2_col200, trace_2_col201, trace_2_col202, trace_2_col203],
+        ))
+        * range_check_6_sum_102
+        * memory_address_to_id_sum_103)
+        - range_check_6_sum_102
+        - memory_address_to_id_sum_103)
+        * domain_vanishing_eval_inv;
+    sum = sum * random_coeff + constraint_quotient;
+
+    let constraint_quotient = (((QM31Impl::from_partial_evals(
+        [trace_2_col208, trace_2_col209, trace_2_col210, trace_2_col211],
+    )
+        - QM31Impl::from_partial_evals(
+            [trace_2_col204, trace_2_col205, trace_2_col206, trace_2_col207],
+        ))
+        * memory_id_to_big_sum_104
+        * range_check_7_2_5_sum_105)
+        - memory_id_to_big_sum_104
+        - range_check_7_2_5_sum_105)
+        * domain_vanishing_eval_inv;
+    sum = sum * random_coeff + constraint_quotient;
+
+    let constraint_quotient = (((QM31Impl::from_partial_evals(
+        [trace_2_col212, trace_2_col213, trace_2_col214, trace_2_col215],
+    )
+        - QM31Impl::from_partial_evals(
+            [trace_2_col208, trace_2_col209, trace_2_col210, trace_2_col211],
+        ))
+        * range_check_4_3_sum_106
+        * range_check_6_sum_107)
+        - range_check_4_3_sum_106
+        - range_check_6_sum_107)
+        * domain_vanishing_eval_inv;
+    sum = sum * random_coeff + constraint_quotient;
+
+    let constraint_quotient = (((QM31Impl::from_partial_evals(
+        [trace_2_col216, trace_2_col217, trace_2_col218, trace_2_col219],
+    )
+        - QM31Impl::from_partial_evals(
+            [trace_2_col212, trace_2_col213, trace_2_col214, trace_2_col215],
+        ))
+        * memory_address_to_id_sum_108
+        * memory_id_to_big_sum_109)
+        - memory_address_to_id_sum_108
+        - memory_id_to_big_sum_109)
+        * domain_vanishing_eval_inv;
+    sum = sum * random_coeff + constraint_quotient;
+
+    let constraint_quotient = (((QM31Impl::from_partial_evals(
+        [trace_2_col220, trace_2_col221, trace_2_col222, trace_2_col223],
+    )
+        - QM31Impl::from_partial_evals(
+            [trace_2_col216, trace_2_col217, trace_2_col218, trace_2_col219],
         )
         - QM31Impl::from_partial_evals(
-            [trace_2_col144_neg1, trace_2_col145_neg1, trace_2_col146_neg1, trace_2_col147_neg1],
+            [trace_2_col220_neg1, trace_2_col221_neg1, trace_2_col222_neg1, trace_2_col223_neg1],
         )
         + (claimed_sum * (column_size.inverse().into())))
-        * opcodes_sum_72
-        * opcodes_sum_73)
-        + (opcodes_sum_72 * enabler)
-        - (opcodes_sum_73 * enabler))
+        * opcodes_sum_110
+        * opcodes_sum_111)
+        + (opcodes_sum_110 * enabler)
+        - (opcodes_sum_111 * enabler))
         * domain_vanishing_eval_inv;
     sum = sum * random_coeff + constraint_quotient;
 }
@@ -2172,17 +3357,29 @@ mod tests {
                 qm31_const::<363325160, 1257307741, 344122312, 91897123>(),
                 qm31_const::<1778746199, 966657378, 28413448, 700868625>(),
             ),
+            range_check_4_3_lookup_elements: make_lookup_elements(
+                qm31_const::<2002655739, 648487962, 2031513586, 1279836774>(),
+                qm31_const::<1537860752, 1033525355, 1098983534, 838300228>(),
+            ),
+            range_check_6_lookup_elements: make_lookup_elements(
+                qm31_const::<305339001, 974590906, 1066031859, 439859987>(),
+                qm31_const::<992075190, 1422459785, 377626248, 1033323458>(),
+            ),
             range_check_7_2_5_lookup_elements: make_lookup_elements(
                 qm31_const::<425514336, 1473331321, 384012983, 274885242>(),
                 qm31_const::<660930654, 31738603, 1176905988, 765990201>(),
             ),
-            triple_xor_32_lookup_elements: make_lookup_elements(
-                qm31_const::<1306465622, 1475920612, 435786988, 143056699>(),
-                qm31_const::<1864509813, 1662621571, 448425708, 599804019>(),
+            triple_xor_64_lookup_elements: make_lookup_elements(
+                qm31_const::<1101233277, 613969932, 2123973161, 124175268>(),
+                qm31_const::<1210199840, 358234390, 1752060264, 184303307>(),
             ),
             verify_bitwise_xor_8_lookup_elements: make_lookup_elements(
                 qm31_const::<390097169, 1715941348, 958959293, 1227669969>(),
                 qm31_const::<105167513, 476596518, 1027059816, 1879697407>(),
+            ),
+            verify_bitwise_xor_8_b_lookup_elements: make_lookup_elements(
+                qm31_const::<281609569, 2020003995, 58077116, 764105642>(),
+                qm31_const::<797062783, 1701269078, 1114861254, 2119266818>(),
             ),
             verify_instruction_lookup_elements: make_lookup_elements(
                 qm31_const::<1069488928, 1058545294, 340383544, 1219862120>(),
@@ -2376,6 +3573,146 @@ mod tests {
             [qm31_const::<2011588261, 1878571451, 1869722339, 502514153>()].span(),
             [qm31_const::<1944479082, 1744353723, 1802613475, 502514153>()].span(),
             [qm31_const::<2145806619, 2147006907, 2003940067, 502514153>()].span(),
+            [qm31_const::<2078697440, 2012789179, 1936831203, 502514153>()].span(),
+            [qm31_const::<132541330, 267958717, 2138157796, 502514153>()].span(),
+            [qm31_const::<65432151, 133740989, 2071048932, 502514153>()].span(),
+            [qm31_const::<266759688, 536394173, 124891877, 502514154>()].span(),
+            [qm31_const::<199650509, 402176445, 57783013, 502514154>()].span(),
+            [qm31_const::<1474714829, 804829627, 1332851427, 502514153>()].span(),
+            [qm31_const::<1407605650, 670611899, 1265742563, 502514153>()].span(),
+            [qm31_const::<266042923, 536393753, 124891457, 502514014>()].span(),
+            [qm31_const::<333152102, 670611481, 192000321, 502514014>()].span(),
+            [qm31_const::<400261281, 804829209, 259109185, 502514014>()].span(),
+            [qm31_const::<467370460, 939046937, 326218049, 502514014>()].span(),
+            [qm31_const::<2145089854, 2147006487, 2003939647, 502514013>()].span(),
+            [qm31_const::<64715386, 133740569, 2071048512, 502514013>()].span(),
+            [qm31_const::<131824565, 267958297, 2138157376, 502514013>()].span(),
+            [qm31_const::<198933744, 402176025, 57782593, 502514014>()].span(),
+            [qm31_const::<1876653138, 1610135575, 1735504191, 502514013>()].span(),
+            [qm31_const::<1943762317, 1744353303, 1802613055, 502514013>()].span(),
+            [qm31_const::<1742537175, 1341700179, 1601286523, 502514033>()].span(),
+            [qm31_const::<1675427996, 1207482451, 1534177659, 502514033>()].span(),
+            [qm31_const::<1608318817, 1073264723, 1467068795, 502514033>()].span(),
+            [qm31_const::<1541209638, 939046995, 1399959931, 502514033>()].span(),
+            [qm31_const::<1474100459, 804829267, 1332851067, 502514033>()].span(),
+            [qm31_const::<1406991280, 670611539, 1265742203, 502514033>()].span(),
+            [qm31_const::<1339882101, 536393811, 1198633339, 502514033>()].span(),
+            [qm31_const::<1272772922, 402176083, 1131524475, 502514033>()].span(),
+            [qm31_const::<131926960, 267958357, 2138157436, 502514033>()].span(),
+            [qm31_const::<64817781, 133740629, 2071048572, 502514033>()].span(),
+            [qm31_const::<1491955610, 670690004, 1265820668, 502540188>()].span(),
+            [qm31_const::<1424846431, 536472276, 1198711804, 502540188>()].span(),
+            [qm31_const::<1357737252, 402254548, 1131602940, 502540188>()].span(),
+            [qm31_const::<1290628073, 268036820, 1064494076, 502540188>()].span(),
+            [qm31_const::<1223518894, 133819092, 997385212, 502540188>()].span(),
+            [qm31_const::<1156409715, 2147085011, 930276347, 502540188>()].span(),
+            [qm31_const::<1089300536, 2012867283, 863167483, 502540188>()].span(),
+            [qm31_const::<1022191357, 1878649555, 796058619, 502540188>()].span(),
+            [qm31_const::<955082178, 1744431827, 728949755, 502540188>()].span(),
+            [qm31_const::<887972999, 1610214099, 661840891, 502540188>()].span(),
+            [qm31_const::<15491601, 2012867234, 1936909257, 502540171>()].span(),
+            [qm31_const::<82600780, 2147084962, 2004018121, 502540171>()].span(),
+            [qm31_const::<149709959, 133819043, 2071126986, 502540171>()].span(),
+            [qm31_const::<216819138, 268036771, 2138235850, 502540171>()].span(),
+            [qm31_const::<1894538532, 1475996321, 1668473801, 502540171>()].span(),
+            [qm31_const::<1961647711, 1610214049, 1735582665, 502540171>()].span(),
+            [qm31_const::<2028756890, 1744431777, 1802691529, 502540171>()].span(),
+            [qm31_const::<2095866069, 1878649505, 1869800393, 502540171>()].span(),
+            [qm31_const::<552365033, 939125411, 326296523, 502540172>()].span(),
+            [qm31_const::<619474212, 1073343139, 393405387, 502540172>()].span(),
+            [qm31_const::<149976820, 133819211, 2071127154, 502540227>()].span(),
+            [qm31_const::<82867641, 2147085130, 2004018289, 502540227>()].span(),
+            [qm31_const::<284195178, 402254667, 57861235, 502540228>()].span(),
+            [qm31_const::<217085999, 268036939, 2138236018, 502540227>()].span(),
+            [qm31_const::<2029023751, 1744431945, 1802691697, 502540227>()].span(),
+            [qm31_const::<1961914572, 1610214217, 1735582833, 502540227>()].span(),
+            [qm31_const::<15758462, 2012867402, 1936909425, 502540227>()].span(),
+            [qm31_const::<2096132930, 1878649673, 1869800561, 502540227>()].span(),
+            [qm31_const::<686850252, 1207561035, 460514419, 502540228>()].span(),
+            [qm31_const::<619741073, 1073343307, 393405555, 502540228>()].span(),
+            [qm31_const::<820966215, 1475996431, 594732087, 502540208>()].span(),
+            [qm31_const::<888075394, 1610214159, 661840951, 502540208>()].span(),
+            [qm31_const::<686747857, 1207560975, 460514359, 502540208>()].span(),
+            [qm31_const::<753857036, 1341778703, 527623223, 502540208>()].span(),
+            [qm31_const::<1089402931, 2012867343, 863167543, 502540208>()].span(),
+            [qm31_const::<1156512110, 2147085071, 930276407, 502540208>()].span(),
+            [qm31_const::<955184573, 1744431887, 728949815, 502540208>()].span(),
+            [qm31_const::<1022293752, 1878649615, 796058679, 502540208>()].span(),
+            [qm31_const::<284092783, 402254607, 57861175, 502540208>()].span(),
+            [qm31_const::<351201962, 536472335, 124970039, 502540208>()].span(),
+            [qm31_const::<2028449705, 1744431597, 1802691349, 502540111>()].span(),
+            [qm31_const::<1961340526, 1610213869, 1735582485, 502540111>()].span(),
+            [qm31_const::<1894231347, 1475996141, 1668473621, 502540111>()].span(),
+            [qm31_const::<1827122168, 1341778413, 1601364757, 502540111>()].span(),
+            [qm31_const::<149402774, 133818863, 2071126806, 502540111>()].span(),
+            [qm31_const::<82293595, 2147084782, 2004017941, 502540111>()].span(),
+            [qm31_const::<15184416, 2012867054, 1936909077, 502540111>()].span(),
+            [qm31_const::<2095558884, 1878649325, 1869800213, 502540111>()].span(),
+            [qm31_const::<417839490, 670689775, 192078615, 502540112>()].span(),
+            [qm31_const::<350730311, 536472047, 124969751, 502540112>()].span(),
+            [qm31_const::<551955453, 939125171, 326296283, 502540092>()].span(),
+            [qm31_const::<619064632, 1073342899, 393405147, 502540092>()].span(),
+            [qm31_const::<686173811, 1207560627, 460514011, 502540092>()].span(),
+            [qm31_const::<753282990, 1341778355, 527622875, 502540092>()].span(),
+            [qm31_const::<820392169, 1475996083, 594731739, 502540092>()].span(),
+            [qm31_const::<887501348, 1610213811, 661840603, 502540092>()].span(),
+            [qm31_const::<954610527, 1744431539, 728949467, 502540092>()].span(),
+            [qm31_const::<1021719706, 1878649267, 796058331, 502540092>()].span(),
+            [qm31_const::<15082021, 2012866994, 1936909017, 502540091>()].span(),
+            [qm31_const::<82191200, 2147084722, 2004017881, 502540091>()].span(),
+            [qm31_const::<686480996, 1207560807, 460514191, 502540152>()].span(),
+            [qm31_const::<619371817, 1073343079, 393405327, 502540152>()].span(),
+            [qm31_const::<820699354, 1475996263, 594731919, 502540152>()].span(),
+            [qm31_const::<753590175, 1341778535, 527623055, 502540152>()].span(),
+            [qm31_const::<954917712, 1744431719, 728949647, 502540152>()].span(),
+            [qm31_const::<887808533, 1610213991, 661840783, 502540152>()].span(),
+            [qm31_const::<1089136070, 2012867175, 863167375, 502540152>()].span(),
+            [qm31_const::<1022026891, 1878649447, 796058511, 502540152>()].span(),
+            [qm31_const::<149607564, 133818983, 2071126926, 502540151>()].span(),
+            [qm31_const::<82498385, 2147084902, 2004018061, 502540151>()].span(),
+            [qm31_const::<1357470391, 402254380, 1131602772, 502540132>()].span(),
+            [qm31_const::<1424579570, 536472108, 1198711636, 502540132>()].span(),
+            [qm31_const::<1223252033, 133818924, 997385044, 502540132>()].span(),
+            [qm31_const::<1290361212, 268036652, 1064493908, 502540132>()].span(),
+            [qm31_const::<1089033675, 2012867115, 863167315, 502540132>()].span(),
+            [qm31_const::<1156142854, 2147084843, 930276179, 502540132>()].span(),
+            [qm31_const::<954815317, 1744431659, 728949587, 502540132>()].span(),
+            [qm31_const::<1021924496, 1878649387, 796058451, 502540132>()].span(),
+            [qm31_const::<820596959, 1475996203, 594731859, 502540132>()].span(),
+            [qm31_const::<887706138, 1610213931, 661840723, 502540132>()].span(),
+            [qm31_const::<417429910, 670689535, 192078375, 502540032>()].span(),
+            [qm31_const::<350320731, 536471807, 124969511, 502540032>()].span(),
+            [qm31_const::<283211552, 402254079, 57860647, 502540032>()].span(),
+            [qm31_const::<216102373, 268036351, 2138235430, 502540031>()].span(),
+            [qm31_const::<148993194, 133818623, 2071126566, 502540031>()].span(),
+            [qm31_const::<81884015, 2147084542, 2004017701, 502540031>()].span(),
+            [qm31_const::<14774836, 2012866814, 1936908837, 502540031>()].span(),
+            [qm31_const::<2095149304, 1878649085, 1869799973, 502540031>()].span(),
+            [qm31_const::<954303342, 1744431359, 728949287, 502540032>()].span(),
+            [qm31_const::<887194163, 1610213631, 661840423, 502540032>()].span(),
+            [qm31_const::<1088419305, 2012866755, 863166955, 502540012>()].span(),
+            [qm31_const::<1155528484, 2147084483, 930275819, 502540012>()].span(),
+            [qm31_const::<1222637663, 133818564, 997384684, 502540012>()].span(),
+            [qm31_const::<1289746842, 268036292, 1064493548, 502540012>()].span(),
+            [qm31_const::<819982589, 1475995843, 594731499, 502540012>()].span(),
+            [qm31_const::<887091768, 1610213571, 661840363, 502540012>()].span(),
+            [qm31_const::<954200947, 1744431299, 728949227, 502540012>()].span(),
+            [qm31_const::<1021310126, 1878649027, 796058091, 502540012>()].span(),
+            [qm31_const::<551545873, 939124931, 326296043, 502540012>()].span(),
+            [qm31_const::<618655052, 1073342659, 393404907, 502540012>()].span(),
+            [qm31_const::<732050662, 1341756416, 527600936, 502532779>()].span(),
+            [qm31_const::<799159841, 1475974144, 594709800, 502532779>()].span(),
+            [qm31_const::<597832304, 1073320960, 393383208, 502532779>()].span(),
+            [qm31_const::<664941483, 1207538688, 460492072, 502532779>()].span(),
+            [qm31_const::<463613946, 804885504, 259165480, 502532779>()].span(),
+            [qm31_const::<530723125, 939103232, 326274344, 502532779>()].span(),
+            [qm31_const::<329395588, 536450048, 124947752, 502532779>()].span(),
+            [qm31_const::<396504767, 670667776, 192056616, 502532779>()].span(),
+            [qm31_const::<1268924094, 268014593, 1064471849, 502532779>()].span(),
+            [qm31_const::<1336033273, 402232321, 1131580713, 502532779>()].span(),
+            [qm31_const::<61061267, 2147062843, 2003996002, 502532798>()].span(),
+            [qm31_const::<2141435735, 2012845114, 1936887138, 502532798>()].span(),
+            [qm31_const::<195279625, 268014652, 2138213731, 502532798>()].span(),
             [qm31_const::<179325277, 825275894, 97341591, 1357105975>()].span(),
         ]
             .span();
@@ -2417,6 +3754,25 @@ mod tests {
             qm31_const::<2114936696, 1179843040, 127484125, 1261630247>(),
             qm31_const::<2047827517, 1045625312, 60375261, 1261630247>(),
             qm31_const::<101671407, 1448278497, 261701853, 1261630247>(),
+            qm31_const::<34562228, 1314060769, 194592989, 1261630247>(),
+            qm31_const::<1846499980, 642972128, 2006532316, 1261630246>(),
+            qm31_const::<1779390801, 508754400, 1939423452, 1261630246>(),
+            qm31_const::<637858317, 374536263, 798572355, 1261630110>(),
+            qm31_const::<704967496, 508753991, 865681219, 1261630110>(),
+            qm31_const::<772076675, 642971719, 932790083, 1261630110>(),
+            qm31_const::<839185854, 777189447, 999898947, 1261630110>(),
+            qm31_const::<906295033, 911407175, 1067007811, 1261630110>(),
+            qm31_const::<973404212, 1045624903, 1134116675, 1261630110>(),
+            qm31_const::<1040513391, 1179842631, 1201225539, 1261630110>(),
+            qm31_const::<1107622570, 1314060359, 1268334403, 1261630110>(),
+            qm31_const::<1174731749, 1448278087, 1335443267, 1261630110>(),
+            qm31_const::<1241840928, 1582495815, 1402552131, 1261630110>(),
+            qm31_const::<2114362650, 1179842692, 127483777, 1261630131>(),
+            qm31_const::<2047253471, 1045624964, 60374913, 1261630131>(),
+            qm31_const::<1980144292, 911407236, 2140749696, 1261630130>(),
+            qm31_const::<1913035113, 777189508, 2073640832, 1261630130>(),
+            qm31_const::<235315719, 1716713605, 395919233, 1261630131>(),
+            qm31_const::<168206540, 1582495877, 328810369, 1261630131>(),
         ];
         let mut interaction_columns = make_interaction_trace(
             interaction_values, qm31_const::<1115374022, 1127856551, 489657863, 643630026>(),

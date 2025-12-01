@@ -3,7 +3,7 @@
 use crate::components::prelude::*;
 use crate::components::subroutines::decode_instruction_472fe::DecodeInstruction472Fe;
 use crate::components::subroutines::read_positive_num_bits_29::ReadPositiveNumBits29;
-use crate::components::subroutines::read_u_32::ReadU32;
+use crate::components::subroutines::read_u_64::ReadU64;
 
 #[derive(Copy, Clone, Serialize, Deserialize, CairoSerialize)]
 pub struct DecodeBlake2BOpcode {}
@@ -46,16 +46,24 @@ impl DecodeBlake2BOpcode {
         ap_limb_3_col26: E::F,
         partial_limb_msb_col27: E::F,
         mem_dst_base_col28: E::F,
-        low_16_bits_col29: E::F,
-        high_16_bits_col30: E::F,
-        low_7_ms_bits_col31: E::F,
-        high_14_ms_bits_col32: E::F,
-        high_5_ms_bits_col33: E::F,
-        dst_id_col34: E::F,
+        u16_0_col29: E::F,
+        u16_1_col30: E::F,
+        u16_2_col31: E::F,
+        u16_3_col32: E::F,
+        u16_0_7_ms_col33: E::F,
+        u16_1_14_ms_col34: E::F,
+        u16_1_5_ms_col35: E::F,
+        u16_2_12_ms_col36: E::F,
+        u16_2_3_ms_col37: E::F,
+        u16_3_10_ms_col38: E::F,
+        u16_3_1_ms_col39: E::F,
+        dst_id_col40: E::F,
         verify_instruction_lookup_elements: &relations::VerifyInstruction,
         memory_address_to_id_lookup_elements: &relations::MemoryAddressToId,
         memory_id_to_big_lookup_elements: &relations::MemoryIdToBig,
         range_check_7_2_5_lookup_elements: &relations::RangeCheck_7_2_5,
+        range_check_4_3_lookup_elements: &relations::RangeCheck_4_3,
+        range_check_6_lookup_elements: &relations::RangeCheck_6,
         eval: &mut E,
     ) -> [E::F; 4] {
         let M31_1 = E::F::from(M31::from(1));
@@ -143,16 +151,24 @@ impl DecodeBlake2BOpcode {
                     + ((M31_1.clone() - dst_base_fp_col3.clone())
                         * decode_blake_2_b_opcode_input_ap.clone()))),
         );
-        ReadU32::evaluate(
+        ReadU64::evaluate(
             [(mem_dst_base_col28.clone()
                 + decode_instruction_472fe_output_tmp_775e5_9_offset0.clone())],
-            low_16_bits_col29.clone(),
-            high_16_bits_col30.clone(),
-            low_7_ms_bits_col31.clone(),
-            high_14_ms_bits_col32.clone(),
-            high_5_ms_bits_col33.clone(),
-            dst_id_col34.clone(),
+            u16_0_col29.clone(),
+            u16_1_col30.clone(),
+            u16_2_col31.clone(),
+            u16_3_col32.clone(),
+            u16_0_7_ms_col33.clone(),
+            u16_1_14_ms_col34.clone(),
+            u16_1_5_ms_col35.clone(),
+            u16_2_12_ms_col36.clone(),
+            u16_2_3_ms_col37.clone(),
+            u16_3_10_ms_col38.clone(),
+            u16_3_1_ms_col39.clone(),
+            dst_id_col40.clone(),
             range_check_7_2_5_lookup_elements,
+            range_check_4_3_lookup_elements,
+            range_check_6_lookup_elements,
             memory_address_to_id_lookup_elements,
             memory_id_to_big_lookup_elements,
             eval,

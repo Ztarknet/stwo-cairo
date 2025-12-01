@@ -1,4 +1,4 @@
-// AIR version 221324b3
+// AIR version f34f8eb7
 use stwo_verifier_core::fields::m31::M31;
 pub const ADD_AP_OPCODE_SAMPLE_EVAL_RESULT: [M31; 4] = [
     M31 { inner: 243099712 }, M31 { inner: 2111907600 }, M31 { inner: 156811844 },
@@ -33,16 +33,16 @@ pub const BITWISE_BUILTIN_SAMPLE_EVAL_RESULT: [M31; 4] = [
     M31 { inner: 33289382 },
 ];
 pub const BLAKE_2_B_COMPRESS_OPCODE_SAMPLE_EVAL_RESULT: [M31; 4] = [
-    M31 { inner: 1835810120 }, M31 { inner: 1382339028 }, M31 { inner: 1564157172 },
-    M31 { inner: 1526188352 },
+    M31 { inner: 2128840927 }, M31 { inner: 1589793719 }, M31 { inner: 1073557732 },
+    M31 { inner: 1661536866 },
 ];
 pub const BLAKE_2_B_G_SAMPLE_EVAL_RESULT: [M31; 4] = [
-    M31 { inner: 720983715 }, M31 { inner: 885860744 }, M31 { inner: 302853935 },
-    M31 { inner: 1791002692 },
+    M31 { inner: 1223102169 }, M31 { inner: 776686600 }, M31 { inner: 1579732845 },
+    M31 { inner: 606226563 },
 ];
 pub const BLAKE_2_B_ROUND_SAMPLE_EVAL_RESULT: [M31; 4] = [
-    M31 { inner: 814848826 }, M31 { inner: 2052226039 }, M31 { inner: 1681055708 },
-    M31 { inner: 348720447 },
+    M31 { inner: 411185292 }, M31 { inner: 1642190444 }, M31 { inner: 895261998 },
+    M31 { inner: 45790694 },
 ];
 pub const BLAKE_2_B_ROUND_SIGMA_SAMPLE_EVAL_RESULT: [M31; 4] = [
     M31 { inner: 1181088624 }, M31 { inner: 1482777790 }, M31 { inner: 903452835 },
@@ -299,6 +299,10 @@ pub const RET_OPCODE_SAMPLE_EVAL_RESULT: [M31; 4] = [
 pub const TRIPLE_XOR_32_SAMPLE_EVAL_RESULT: [M31; 4] = [
     M31 { inner: 1101462659 }, M31 { inner: 1862231737 }, M31 { inner: 1352441734 },
     M31 { inner: 1776107077 },
+];
+pub const TRIPLE_XOR_64_SAMPLE_EVAL_RESULT: [M31; 4] = [
+    M31 { inner: 1000382370 }, M31 { inner: 1406986204 }, M31 { inner: 1604673249 },
+    M31 { inner: 412106044 },
 ];
 pub const VERIFY_BITWISE_XOR_12_SAMPLE_EVAL_RESULT: [M31; 4] = [
     M31 { inner: 1014501838 }, M31 { inner: 1205059025 }, M31 { inner: 1014517493 },
