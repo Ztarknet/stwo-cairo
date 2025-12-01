@@ -323,6 +323,30 @@ impl PackedUInt64 {
         // Safe because UInt64 is u64.
         unsafe { transmute(self.value.to_array()) }
     }
+
+    pub fn low(&self) -> PackedUInt32 {
+        PackedUInt32 {
+            simd: (self.value & Simd::splat(0xFFFFFFFF)).cast(),
+        }
+    }
+
+    pub fn high(&self) -> PackedUInt32 {
+        PackedUInt32 {
+            simd: (self.value >> 32).cast(),
+        }
+    }
+
+    /// Creates a PackedUInt64 from 4 16-bit limbs (as PackedM31).
+    /// Limb order: [bits 0-15, bits 16-31, bits 32-47, bits 48-63]
+    pub fn from_limbs([limb0, limb1, limb2, limb3]: [PackedM31; 4]) -> Self {
+        let [l0, l1, l2, l3] = [limb0, limb1, limb2, limb3].map(PackedM31::into_simd);
+        Self {
+            value: l0.cast::<u64>()
+                + (l1.cast::<u64>() << 16)
+                + (l2.cast::<u64>() << 32)
+                + (l3.cast::<u64>() << 48),
+        }
+    }
 }
 
 impl Add for PackedUInt64 {

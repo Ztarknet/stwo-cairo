@@ -518,9 +518,20 @@ impl OpcodeComponents {
                             .range_checks
                             .rc_7_2_5
                             .clone(),
-                        triple_xor_32_lookup_elements: interaction_elements.triple_xor_32.clone(),
+                        range_check_4_3_lookup_elements: interaction_elements
+                            .range_checks
+                            .rc_4_3
+                            .clone(),
+                        range_check_6_lookup_elements: interaction_elements
+                            .range_checks
+                            .rc_6
+                            .clone(),
+                        triple_xor_64_lookup_elements: interaction_elements.triple_xor_64.clone(),
                         verify_bitwise_xor_8_lookup_elements: interaction_elements
                             .verify_bitwise_xor_8
+                            .clone(),
+                        verify_bitwise_xor_8_b_lookup_elements: interaction_elements
+                            .verify_bitwise_xor_8_b
                             .clone(),
                         verify_instruction_lookup_elements: interaction_elements
                             .verify_instruction

@@ -203,14 +203,14 @@ fn assert_cairo_components(trace: TreeVec<Vec<&Vec<M31>>>, cairo_components: &Ca
         blake_2_b_round,
         blake_2_b_g,
         blake_2_b_sigma,
-        triple_xor_32,
+        triple_xor_64,
         verify_bitwise_xor_12,
     }) = &blake2b_context.components
     {
         assert_component(blake_2_b_round, &trace);
         assert_component(blake_2_b_g, &trace);
         assert_component(blake_2_b_sigma, &trace);
-        assert_component(triple_xor_32, &trace);
+        assert_component(triple_xor_64, &trace);
         assert_component(verify_bitwise_xor_12, &trace);
     }
 

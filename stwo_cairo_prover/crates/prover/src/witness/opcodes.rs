@@ -12,7 +12,7 @@ use crate::witness::components::{
     call_opcode_rel_imm, generic_opcode, jnz_opcode_non_taken, jnz_opcode_taken, jump_opcode_abs,
     jump_opcode_double_deref, jump_opcode_rel, jump_opcode_rel_imm, memory_address_to_id,
     memory_id_to_big, mul_opcode, mul_opcode_small, qm_31_add_mul_opcode, ret_opcode,
-    verify_bitwise_xor_8, verify_instruction,
+    verify_bitwise_xor_8, verify_bitwise_xor_8_b, verify_instruction,
 };
 use crate::witness::utils::TreeBuilder;
 
@@ -216,6 +216,7 @@ impl OpcodesClaimGenerator {
         range_checks_trace_generator: &RangeChecksClaimGenerator,
         verify_instruction_trace_generator: &verify_instruction::ClaimGenerator,
         verify_bitwise_xor_8_trace_generator: &mut verify_bitwise_xor_8::ClaimGenerator,
+        verify_bitwise_xor_8_b_trace_generator: &verify_bitwise_xor_8_b::ClaimGenerator,
     ) -> (OpcodeClaim, OpcodesInteractionClaimGenerator) {
         let (add_claims, add_interaction_gens) = self
             .add
@@ -317,9 +318,12 @@ impl OpcodesClaimGenerator {
                     memory_id_to_value_trace_generator,
                     verify_instruction_trace_generator,
                     &range_checks_trace_generator.rc_7_2_5_trace_generator,
+                    &range_checks_trace_generator.rc_4_3_trace_generator,
+                    &range_checks_trace_generator.rc_6_trace_generator,
                     verify_bitwise_xor_8_trace_generator,
+                    verify_bitwise_xor_8_b_trace_generator,
                     &mut blake2b_context_trace_generator.blake_2_b_round,
-                    &mut blake2b_context_trace_generator.triple_xor_32,
+                    &mut blake2b_context_trace_generator.triple_xor_64,
                 )
             })
             .unzip();
@@ -692,9 +696,12 @@ impl OpcodesInteractionClaimGenerator {
                     &interaction_elements.memory_address_to_id,
                     &interaction_elements.memory_id_to_value,
                     &interaction_elements.range_checks.rc_7_2_5,
+                    &interaction_elements.range_checks.rc_4_3,
+                    &interaction_elements.range_checks.rc_6,
                     &interaction_elements.verify_bitwise_xor_8,
+                    &interaction_elements.verify_bitwise_xor_8_b,
                     &interaction_elements.blake_2_b_round,
-                    &interaction_elements.triple_xor_32,
+                    &interaction_elements.triple_xor_64,
                     &interaction_elements.opcodes,
                 )
             })

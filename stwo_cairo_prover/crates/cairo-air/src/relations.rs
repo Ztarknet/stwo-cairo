@@ -1,8 +1,8 @@
 #![allow(non_camel_case_types)]
 use stwo_constraint_framework::relation;
 
-relation!(Blake2bG, 20);
-relation!(Blake2bRound, 35);
+relation!(Blake2bG, 40);
+relation!(Blake2bRound, 67);
 relation!(Blake2bRoundSigma, 17);
 relation!(BlakeG, 20);
 relation!(BlakeRound, 35);
@@ -50,6 +50,7 @@ relation!(RangeCheck_9_9_G, 2);
 relation!(RangeCheck_9_9_H, 2);
 relation!(RangeCheck252Width27, 10);
 relation!(TripleXor32, 8);
+relation!(TripleXor64, 16);
 relation!(VerifyBitwiseXor_12, 3);
 relation!(VerifyBitwiseXor_4, 3);
 relation!(VerifyBitwiseXor_7, 3);

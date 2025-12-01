@@ -10,7 +10,7 @@ use stwo_constraint_framework::TraceLocationAllocator;
 
 use crate::air::{accumulate_relation_uses, CairoInteractionElements, RelationUsesDict};
 use crate::components::{
-    blake_2_b_g, blake_2_b_round, blake_2_b_round_sigma, triple_xor_32, verify_bitwise_xor_12,
+    blake_2_b_g, blake_2_b_round, blake_2_b_round_sigma, triple_xor_64, verify_bitwise_xor_12,
 };
 
 #[derive(Serialize, Deserialize, CairoSerialize, CairoDeserialize)]
@@ -43,7 +43,7 @@ pub struct Claim {
     pub blake_2_b_round: blake_2_b_round::Claim,
     pub blake_2_b_g: blake_2_b_g::Claim,
     pub blake_2_b_sigma: blake_2_b_round_sigma::Claim,
-    pub triple_xor_32: triple_xor_32::Claim,
+    pub triple_xor_64: triple_xor_64::Claim,
     pub verify_bitwise_xor_12: verify_bitwise_xor_12::Claim,
 }
 impl Claim {
@@ -51,7 +51,7 @@ impl Claim {
         self.blake_2_b_round.mix_into(channel);
         self.blake_2_b_g.mix_into(channel);
         self.blake_2_b_sigma.mix_into(channel);
-        self.triple_xor_32.mix_into(channel);
+        self.triple_xor_64.mix_into(channel);
         self.verify_bitwise_xor_12.mix_into(channel);
     }
 
@@ -60,7 +60,7 @@ impl Claim {
             self.blake_2_b_round.log_sizes(),
             self.blake_2_b_g.log_sizes(),
             self.blake_2_b_sigma.log_sizes(),
-            self.triple_xor_32.log_sizes(),
+            self.triple_xor_64.log_sizes(),
             self.verify_bitwise_xor_12.log_sizes(),
         ]
         .into_iter();
@@ -73,7 +73,7 @@ impl Claim {
             blake_2_b_round,
             blake_2_b_g,
             blake_2_b_sigma: _,
-            triple_xor_32,
+            triple_xor_64,
             verify_bitwise_xor_12: _,
         } = self;
 
@@ -93,8 +93,8 @@ impl Claim {
         );
         accumulate_relation_uses(
             relation_uses,
-            triple_xor_32::RELATION_USES_PER_ROW,
-            triple_xor_32.log_size,
+            triple_xor_64::RELATION_USES_PER_ROW,
+            triple_xor_64.log_size,
         );
     }
 }
@@ -123,7 +123,7 @@ pub struct InteractionClaim {
     pub blake_2_b_round: blake_2_b_round::InteractionClaim,
     pub blake_2_b_g: blake_2_b_g::InteractionClaim,
     pub blake_2_b_sigma: blake_2_b_round_sigma::InteractionClaim,
-    pub triple_xor_32: triple_xor_32::InteractionClaim,
+    pub triple_xor_64: triple_xor_64::InteractionClaim,
     pub verify_bitwise_xor_12: verify_bitwise_xor_12::InteractionClaim,
 }
 impl InteractionClaim {
@@ -131,7 +131,7 @@ impl InteractionClaim {
         self.blake_2_b_round.mix_into(channel);
         self.blake_2_b_g.mix_into(channel);
         self.blake_2_b_sigma.mix_into(channel);
-        self.triple_xor_32.mix_into(channel);
+        self.triple_xor_64.mix_into(channel);
         self.verify_bitwise_xor_12.mix_into(channel);
     }
 
@@ -139,7 +139,7 @@ impl InteractionClaim {
         self.blake_2_b_round.claimed_sum
             + self.blake_2_b_g.claimed_sum
             + self.blake_2_b_sigma.claimed_sum
-            + self.triple_xor_32.claimed_sum
+            + self.triple_xor_64.claimed_sum
             + self.verify_bitwise_xor_12.claimed_sum
     }
 }
@@ -182,7 +182,7 @@ pub struct Components {
     pub blake_2_b_round: blake_2_b_round::Component,
     pub blake_2_b_g: blake_2_b_g::Component,
     pub blake_2_b_sigma: blake_2_b_round_sigma::Component,
-    pub triple_xor_32: triple_xor_32::Component,
+    pub triple_xor_64: triple_xor_64::Component,
     pub verify_bitwise_xor_12: verify_bitwise_xor_12::Component,
 }
 impl Components {
@@ -207,6 +207,8 @@ impl Components {
                     .range_checks
                     .rc_7_2_5
                     .clone(),
+                range_check_4_3_lookup_elements: interaction_elements.range_checks.rc_4_3.clone(),
+                range_check_6_lookup_elements: interaction_elements.range_checks.rc_6.clone(),
             },
             interaction_claim.blake_2_b_round.claimed_sum,
         );
@@ -216,23 +218,11 @@ impl Components {
             blake_2_b_g::Eval {
                 claim: claim.claim.as_ref().unwrap().blake_2_b_g,
                 blake_2_b_g_lookup_elements: interaction_elements.blake_2_b_g.clone(),
-                verify_bitwise_xor_12_lookup_elements: interaction_elements
-                    .verify_bitwise_xor_12
-                    .clone(),
-                verify_bitwise_xor_4_lookup_elements: interaction_elements
-                    .verify_bitwise_xor_4
-                    .clone(),
-                verify_bitwise_xor_7_lookup_elements: interaction_elements
-                    .verify_bitwise_xor_7
-                    .clone(),
                 verify_bitwise_xor_8_lookup_elements: interaction_elements
                     .verify_bitwise_xor_8
                     .clone(),
                 verify_bitwise_xor_8_b_lookup_elements: interaction_elements
                     .verify_bitwise_xor_8_b
-                    .clone(),
-                verify_bitwise_xor_9_lookup_elements: interaction_elements
-                    .verify_bitwise_xor_9
                     .clone(),
             },
             interaction_claim.blake_2_b_g.claimed_sum,
@@ -247,11 +237,11 @@ impl Components {
             interaction_claim.blake_2_b_sigma.claimed_sum,
         );
 
-        let triple_xor_32_component = triple_xor_32::Component::new(
+        let triple_xor_64_component = triple_xor_64::Component::new(
             tree_span_provider,
-            triple_xor_32::Eval {
-                claim: claim.claim.as_ref().unwrap().triple_xor_32,
-                triple_xor_32_lookup_elements: interaction_elements.triple_xor_32.clone(),
+            triple_xor_64::Eval {
+                claim: claim.claim.as_ref().unwrap().triple_xor_64,
+                triple_xor_64_lookup_elements: interaction_elements.triple_xor_64.clone(),
                 verify_bitwise_xor_8_lookup_elements: interaction_elements
                     .verify_bitwise_xor_8
                     .clone(),
@@ -259,7 +249,7 @@ impl Components {
                     .verify_bitwise_xor_8_b
                     .clone(),
             },
-            interaction_claim.triple_xor_32.claimed_sum,
+            interaction_claim.triple_xor_64.claimed_sum,
         );
         let verify_bitwise_xor_12_component = verify_bitwise_xor_12::Component::new(
             tree_span_provider,
@@ -275,7 +265,7 @@ impl Components {
             blake_2_b_round: blake_2_b_round_component,
             blake_2_b_g: blake_2_b_g_component,
             blake_2_b_sigma: blake_2_b_sigma_component,
-            triple_xor_32: triple_xor_32_component,
+            triple_xor_64: triple_xor_64_component,
             verify_bitwise_xor_12: verify_bitwise_xor_12_component,
         }
     }
@@ -285,7 +275,7 @@ impl Components {
             &self.blake_2_b_round,
             &self.blake_2_b_g,
             &self.blake_2_b_sigma,
-            &self.triple_xor_32,
+            &self.triple_xor_64,
             &self.verify_bitwise_xor_12,
         ]
     }
@@ -296,7 +286,7 @@ impl std::fmt::Display for Components {
         writeln!(f, "Blake2bRound: {}", self.blake_2_b_round)?;
         writeln!(f, "Blake2bG: {}", self.blake_2_b_g)?;
         writeln!(f, "Blake2bSigma: {}", self.blake_2_b_sigma)?;
-        writeln!(f, "TripleXor32: {}", self.triple_xor_32)?;
+        writeln!(f, "TripleXor32: {}", self.triple_xor_64)?;
         writeln!(f, "VerifyBitwiseXor12: {}", self.verify_bitwise_xor_12)?;
         Ok(())
     }

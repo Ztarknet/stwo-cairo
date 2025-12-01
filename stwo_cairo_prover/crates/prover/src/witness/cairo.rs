@@ -238,6 +238,7 @@ impl CairoClaimGenerator {
             &self.range_checks_trace_generator,
             &self.verify_instruction_trace_generator,
             &mut self.verify_bitwise_xor_8_trace_generator,
+            &self.verify_bitwise_xor_8_b_trace_generator,
         );
         span.exit();
         let span = span!(Level::INFO, "internal component trace").entered();
@@ -267,11 +268,8 @@ impl CairoClaimGenerator {
                 &self.memory_address_to_id_trace_generator,
                 &self.memory_id_to_value_trace_generator,
                 &self.range_checks_trace_generator,
-                &self.verify_bitwise_xor_4_trace_generator,
-                &self.verify_bitwise_xor_7_trace_generator,
                 &self.verify_bitwise_xor_8_trace_generator,
                 &self.verify_bitwise_xor_8_b_trace_generator,
-                &self.verify_bitwise_xor_9_trace_generator,
             );
         let (builtins_claim, builtins_interaction_gen) = self.builtins.write_trace(
             tree_builder,

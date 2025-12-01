@@ -31,7 +31,7 @@ pub use crate::witness::fast_deduction::blake::{
     BlakeRound, PackedBlakeG, PackedBlakeRoundSigma, PackedTripleXor32,
 };
 pub use crate::witness::fast_deduction::blake2b::{
-    Blake2bRound, PackedBlake2bG, PackedBlake2bRoundSigma,
+    Blake2bRound, PackedBlake2bG, PackedBlake2bRoundSigma, PackedTripleXor64,
 };
 pub use crate::witness::fast_deduction::pedersen::{PackedPartialEcMul, PackedPedersenPointsTable};
 pub use crate::witness::fast_deduction::poseidon::{

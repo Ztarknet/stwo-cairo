@@ -8,8 +8,7 @@ use tracing::{span, Level};
 
 use crate::witness::components::{
     blake_2_b_g, blake_2_b_round, blake_2_b_round_sigma, memory_address_to_id, memory_id_to_big,
-    triple_xor_32, verify_bitwise_xor_12, verify_bitwise_xor_4, verify_bitwise_xor_7,
-    verify_bitwise_xor_8, verify_bitwise_xor_8_b, verify_bitwise_xor_9,
+    triple_xor_64, verify_bitwise_xor_12, verify_bitwise_xor_8, verify_bitwise_xor_8_b,
 };
 use crate::witness::range_checks::RangeChecksClaimGenerator;
 use crate::witness::utils::TreeBuilder;
@@ -18,7 +17,7 @@ pub struct Blake2bContextClaimGenerator {
     pub blake_2_b_round: blake_2_b_round::ClaimGenerator,
     pub blake_2_b_g: blake_2_b_g::ClaimGenerator,
     pub blake_2_b_sigma: blake_2_b_round_sigma::ClaimGenerator,
-    pub triple_xor_32: triple_xor_32::ClaimGenerator,
+    pub triple_xor_64: triple_xor_64::ClaimGenerator,
     pub verify_bitwise_xor_12: verify_bitwise_xor_12::ClaimGenerator,
 }
 impl Blake2bContextClaimGenerator {
@@ -26,14 +25,14 @@ impl Blake2bContextClaimGenerator {
         let blake_2_b_round = blake_2_b_round::ClaimGenerator::new(memory);
         let blake_2_b_g = blake_2_b_g::ClaimGenerator::new();
         let blake_2_b_sigma = blake_2_b_round_sigma::ClaimGenerator::new();
-        let triple_xor_32 = triple_xor_32::ClaimGenerator::new();
+        let triple_xor_64 = triple_xor_64::ClaimGenerator::new();
         let verify_bitwise_xor_12 = verify_bitwise_xor_12::ClaimGenerator::new();
 
         Self {
             blake_2_b_round,
             blake_2_b_g,
             blake_2_b_sigma,
-            triple_xor_32,
+            triple_xor_64,
             verify_bitwise_xor_12,
         }
     }
@@ -44,11 +43,8 @@ impl Blake2bContextClaimGenerator {
         memory_address_to_id_trace_generator: &memory_address_to_id::ClaimGenerator,
         memory_id_to_value_trace_generator: &memory_id_to_big::ClaimGenerator,
         range_checks_trace_generator: &RangeChecksClaimGenerator,
-        verify_bitwise_xor_4_trace_generator: &verify_bitwise_xor_4::ClaimGenerator,
-        verify_bitwise_xor_7_trace_generator: &verify_bitwise_xor_7::ClaimGenerator,
         verify_bitwise_xor_8_trace_generator: &verify_bitwise_xor_8::ClaimGenerator,
         verify_bitwise_xor_8_b_trace_generator: &verify_bitwise_xor_8_b::ClaimGenerator,
-        verify_bitwise_xor_9_trace_generator: &verify_bitwise_xor_9::ClaimGenerator,
     ) -> (Blake2bContextClaim, Blake2bContextInteractionClaimGenerator) {
         let span = span!(Level::INFO, "write blake2b context trace").entered();
         if self.blake_2_b_round.is_empty() {
@@ -64,20 +60,18 @@ impl Blake2bContextClaimGenerator {
                 memory_address_to_id_trace_generator,
                 memory_id_to_value_trace_generator,
                 &range_checks_trace_generator.rc_7_2_5_trace_generator,
+                &range_checks_trace_generator.rc_4_3_trace_generator,
+                &range_checks_trace_generator.rc_6_trace_generator,
                 &mut self.blake_2_b_g,
             );
         let (blake_2_b_g_claim, blake_2_b_g_interaction_gen) = self.blake_2_b_g.write_trace(
             tree_builder,
             verify_bitwise_xor_8_trace_generator,
             verify_bitwise_xor_8_b_trace_generator,
-            &self.verify_bitwise_xor_12,
-            verify_bitwise_xor_4_trace_generator,
-            verify_bitwise_xor_7_trace_generator,
-            verify_bitwise_xor_9_trace_generator,
         );
         let (blake_2_b_sigma_claim, blake_2_b_sigma_interaction_gen) =
             self.blake_2_b_sigma.write_trace(tree_builder);
-        let (triple_xor_32_claim, triple_xor_32_interaction_gen) = self.triple_xor_32.write_trace(
+        let (triple_xor_64_claim, triple_xor_64_interaction_gen) = self.triple_xor_64.write_trace(
             tree_builder,
             verify_bitwise_xor_8_trace_generator,
             verify_bitwise_xor_8_b_trace_generator,
@@ -90,14 +84,14 @@ impl Blake2bContextClaimGenerator {
             blake_2_b_round: blake_2_b_round_claim,
             blake_2_b_g: blake_2_b_g_claim,
             blake_2_b_sigma: blake_2_b_sigma_claim,
-            triple_xor_32: triple_xor_32_claim,
+            triple_xor_64: triple_xor_64_claim,
             verify_bitwise_xor_12: verify_bitwise_xor_12_claim,
         });
         let gen = Some(InteractionClaimGenerator {
             blake_2_b_round_interaction_gen,
             blake_2_b_g_interaction_gen,
             blake_2_b_sigma_interaction_gen,
-            triple_xor_32_interaction_gen,
+            triple_xor_64_interaction_gen,
             verify_bitwise_xor_12_interaction_gen,
         });
         (
@@ -128,7 +122,7 @@ struct InteractionClaimGenerator {
     blake_2_b_round_interaction_gen: blake_2_b_round::InteractionClaimGenerator,
     blake_2_b_g_interaction_gen: blake_2_b_g::InteractionClaimGenerator,
     blake_2_b_sigma_interaction_gen: blake_2_b_round_sigma::InteractionClaimGenerator,
-    triple_xor_32_interaction_gen: triple_xor_32::InteractionClaimGenerator,
+    triple_xor_64_interaction_gen: triple_xor_64::InteractionClaimGenerator,
     verify_bitwise_xor_12_interaction_gen: verify_bitwise_xor_12::InteractionClaimGenerator,
 }
 impl InteractionClaimGenerator {
@@ -143,6 +137,8 @@ impl InteractionClaimGenerator {
                 tree_builder,
                 &interaction_elements.blake_2_b_sigma,
                 &interaction_elements.range_checks.rc_7_2_5,
+                &interaction_elements.range_checks.rc_4_3,
+                &interaction_elements.range_checks.rc_6,
                 &interaction_elements.memory_address_to_id,
                 &interaction_elements.memory_id_to_value,
                 &interaction_elements.blake_2_b_g,
@@ -153,21 +149,17 @@ impl InteractionClaimGenerator {
                 tree_builder,
                 &interaction_elements.verify_bitwise_xor_8,
                 &interaction_elements.verify_bitwise_xor_8_b,
-                &interaction_elements.verify_bitwise_xor_12,
-                &interaction_elements.verify_bitwise_xor_4,
-                &interaction_elements.verify_bitwise_xor_7,
-                &interaction_elements.verify_bitwise_xor_9,
                 &interaction_elements.blake_2_b_g,
             );
         let blake_2_b_sigma_interaction_claim = self
             .blake_2_b_sigma_interaction_gen
             .write_interaction_trace(tree_builder, &interaction_elements.blake_2_b_sigma);
-        let triple_xor_32_interaction_claim =
-            self.triple_xor_32_interaction_gen.write_interaction_trace(
+        let triple_xor_64_interaction_claim =
+            self.triple_xor_64_interaction_gen.write_interaction_trace(
                 tree_builder,
                 &interaction_elements.verify_bitwise_xor_8,
                 &interaction_elements.verify_bitwise_xor_8_b,
-                &interaction_elements.triple_xor_32,
+                &interaction_elements.triple_xor_64,
             );
         let verify_bitwise_xor_12_interaction_claim = self
             .verify_bitwise_xor_12_interaction_gen
@@ -177,7 +169,7 @@ impl InteractionClaimGenerator {
             blake_2_b_round: blake_2_b_round_interaction_claim,
             blake_2_b_g: blake_2_b_g_interaction_claim,
             blake_2_b_sigma: blake_2_b_sigma_interaction_claim,
-            triple_xor_32: triple_xor_32_interaction_claim,
+            triple_xor_64: triple_xor_64_interaction_claim,
             verify_bitwise_xor_12: verify_bitwise_xor_12_interaction_claim,
         }
     }
