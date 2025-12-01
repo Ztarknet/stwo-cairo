@@ -75,6 +75,7 @@ fn assert_cairo_components(trace: TreeVec<Vec<&Vec<M31>>>, cairo_components: &Ca
         assert_eq_imm,
         assert_eq_double_deref,
         blake,
+        blake_2_b,
         call,
         call_rel_imm,
         generic,
@@ -127,6 +128,7 @@ fn assert_cairo_components(trace: TreeVec<Vec<&Vec<M31>>>, cairo_components: &Ca
     assert_many(assert_eq_imm, &trace);
     assert_many(assert_eq_double_deref, &trace);
     assert_many(blake, &trace);
+    assert_many(blake_2_b, &trace);
     assert_many(call, &trace);
     assert_many(call_rel_imm, &trace);
     assert_many(generic, &trace);
