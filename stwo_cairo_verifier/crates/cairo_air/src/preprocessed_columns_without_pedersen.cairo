@@ -5,7 +5,7 @@ use stwo_verifier_core::Hash;
 // trace declaration. If the function changes, this array must be updated to stay in sync.
 // https://github.com/starkware-libs/stwo-cairo/blob/d8b2aff6ac7c4e991b9e91140ff20d6e0d9ea0b3/stwo_cairo_prover/crates/common/src/preprocessed_columns/preprocessed_trace.rs#L43
 
-pub const NUM_PREPROCESSED_COLUMNS: u32 = 107;
+pub const NUM_PREPROCESSED_COLUMNS: u32 = 123;
 
 pub const PREPROCESSED_COLUMN_LOG_SIZE: [u32; NUM_PREPROCESSED_COLUMNS] = [
     25, // Seq(25)
@@ -114,7 +114,23 @@ pub const PREPROCESSED_COLUMN_LOG_SIZE: [u32; NUM_PREPROCESSED_COLUMNS] = [
     4, // BlakeSigma(12)
     4, // BlakeSigma(13)
     4, // BlakeSigma(14)
-    4 // BlakeSigma(15)
+    4, // BlakeSigma(15)
+    4, // Blake2bSigma(0)
+    4, // Blake2bSigma(1)
+    4, // Blake2bSigma(2)
+    4, // Blake2bSigma(3)
+    4, // Blake2bSigma(4)
+    4, // Blake2bSigma(5)
+    4, // Blake2bSigma(6)
+    4, // Blake2bSigma(7)
+    4, // Blake2bSigma(8)
+    4, // Blake2bSigma(9)
+    4, // Blake2bSigma(10)
+    4, // Blake2bSigma(11)
+    4, // Blake2bSigma(12)
+    4, // Blake2bSigma(13)
+    4, // Blake2bSigma(14)
+    4 // Blake2bSigma(15)
 ];
 
 
@@ -225,6 +241,22 @@ pub const BLAKE_SIGMA_12_IDX: u32 = 103; // BlakeSigma(12)
 pub const BLAKE_SIGMA_13_IDX: u32 = 104; // BlakeSigma(13)
 pub const BLAKE_SIGMA_14_IDX: u32 = 105; // BlakeSigma(14)
 pub const BLAKE_SIGMA_15_IDX: u32 = 106; // BlakeSigma(15)
+pub const BLAKE_2_B_SIGMA_0_IDX: u32 = 107; // Blake2bSigma(0)
+pub const BLAKE_2_B_SIGMA_1_IDX: u32 = 108; // Blake2bSigma(1)
+pub const BLAKE_2_B_SIGMA_2_IDX: u32 = 109; // Blake2bSigma(2)
+pub const BLAKE_2_B_SIGMA_3_IDX: u32 = 110; // Blake2bSigma(3)
+pub const BLAKE_2_B_SIGMA_4_IDX: u32 = 111; // Blake2bSigma(4)
+pub const BLAKE_2_B_SIGMA_5_IDX: u32 = 112; // Blake2bSigma(5)
+pub const BLAKE_2_B_SIGMA_6_IDX: u32 = 113; // Blake2bSigma(6)
+pub const BLAKE_2_B_SIGMA_7_IDX: u32 = 114; // Blake2bSigma(7)
+pub const BLAKE_2_B_SIGMA_8_IDX: u32 = 115; // Blake2bSigma(8)
+pub const BLAKE_2_B_SIGMA_9_IDX: u32 = 116; // Blake2bSigma(9)
+pub const BLAKE_2_B_SIGMA_10_IDX: u32 = 117; // Blake2bSigma(10)
+pub const BLAKE_2_B_SIGMA_11_IDX: u32 = 118; // Blake2bSigma(11)
+pub const BLAKE_2_B_SIGMA_12_IDX: u32 = 119; // Blake2bSigma(12)
+pub const BLAKE_2_B_SIGMA_13_IDX: u32 = 120; // Blake2bSigma(13)
+pub const BLAKE_2_B_SIGMA_14_IDX: u32 = 121; // Blake2bSigma(14)
+pub const BLAKE_2_B_SIGMA_15_IDX: u32 = 122; // Blake2bSigma(15)
 
 // Columns that don't exist in this variant of the verifier
 pub const PEDERSEN_POINTS_0_IDX: u32 = INVALID_COLUMN_IDX; // PedersenPoints(0)
@@ -316,10 +348,10 @@ pub fn seq_column_idx(log_size: u32) -> PreprocessedColumnIdx {
 /// Returns PreProcessedTrace::canonical_without_pedersen root for the given blowup factor.
 pub fn preprocessed_root(log_blowup_factor: u32) -> Hash {
     match log_blowup_factor - 1 {
-        0 => 0x3ab732352bb777ef4a2297a6f4f41b362f2f3bda902645c5cf7a3f33803ad13,
-        1 => 0x6a03b3005906fc43caea6272a5abb3678b07eefd595fd2afb5ddb980e682781,
-        2 => 0x71944a190ebd4721f696f8d1c5e7a95e8efc70d104d7391b0de4ac965baba70,
-        3 => 0x5d83b175ae26614b615d51c92927272a7b5b50a74afa6b84536142db0a25728,
+        0 => 0xf67c7e85cb16f6ea29d45a3f3b85c2c6af49304bbae367aba47280684e8b8b04,
+        1 => 0x464db9174120b71e7fd218a03918a191570bd8d91c7a81283c559b64ff36816c,
+        2 => 0x3ca1fd0d443636a3de9428972cad44b544ce7c460b55b4f5118b845f15b8aaf6,
+        3 => 0x2126c3a500fd7b96498697fd6bd3af93db100541856a7d1d17d0c8e62f9c39e3,
         4 => 0x6ba5cf14072a327807b33acc97bb365a796f9bedfcabde9461a25131205ff83,
         _ => panic!("invalid blowup factor"),
     }

@@ -68,6 +68,7 @@ pub fn dummy_interaction_lookup_elements() -> CairoInteractionElements {
         blake_2_b_g: LookupElementsDummyImpl::dummy(),
         blake_2_b_round_sigma: LookupElementsDummyImpl::dummy(),
         triple_xor_32: LookupElementsDummyImpl::dummy(),
+        triple_xor_64: LookupElementsDummyImpl::dummy(),
         poseidon_aggregator: LookupElementsDummyImpl::dummy(),
         poseidon_3_partial_rounds_chain: LookupElementsDummyImpl::dummy(),
         poseidon_full_round_chain: LookupElementsDummyImpl::dummy(),

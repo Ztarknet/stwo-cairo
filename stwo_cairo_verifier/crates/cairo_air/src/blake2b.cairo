@@ -1,7 +1,7 @@
 use components::blake_2_b_g::InteractionClaimImpl as Blake2bGInteractionClaimImpl;
 use components::blake_2_b_round::InteractionClaimImpl as Blake2bRoundInteractionClaimImpl;
 use components::blake_2_b_round_sigma::InteractionClaimImpl as Blake2bRoundSigmaInteractionClaimImpl;
-use components::triple_xor_32::InteractionClaimImpl as TripleXor32InteractionClaimImpl;
+use components::triple_xor_64::InteractionClaimImpl as TripleXor64InteractionClaimImpl;
 use components::verify_bitwise_xor_12::InteractionClaimImpl as VerifyBitwiseXor12InteractionClaimImpl;
 use core::box::BoxImpl;
 use core::num::traits::Zero;
@@ -24,7 +24,7 @@ pub struct Blake2bClaim {
     pub blake_2_b_round: components::blake_2_b_round::Claim,
     pub blake_2_b_g: components::blake_2_b_g::Claim,
     pub blake_2_b_round_sigma: components::blake_2_b_round_sigma::Claim,
-    pub triple_xor_32: components::triple_xor_32::Claim,
+    pub triple_xor_64: components::triple_xor_64::Claim,
     pub verify_bitwise_xor_12: components::verify_bitwise_xor_12::Claim,
 }
 
@@ -33,7 +33,7 @@ pub impl Blake2bClaimImpl of ClaimTrait<Blake2bClaim> {
         self.blake_2_b_round.mix_into(ref channel);
         self.blake_2_b_g.mix_into(ref channel);
         self.blake_2_b_round_sigma.mix_into(ref channel);
-        self.triple_xor_32.mix_into(ref channel);
+        self.triple_xor_64.mix_into(ref channel);
         self.verify_bitwise_xor_12.mix_into(ref channel);
     }
 
@@ -41,7 +41,7 @@ pub impl Blake2bClaimImpl of ClaimTrait<Blake2bClaim> {
         utils::tree_array_concat_cols(
             array![
                 self.blake_2_b_round.log_sizes(), self.blake_2_b_g.log_sizes(),
-                self.blake_2_b_round_sigma.log_sizes(), self.triple_xor_32.log_sizes(),
+                self.blake_2_b_round_sigma.log_sizes(), self.triple_xor_64.log_sizes(),
                 self.verify_bitwise_xor_12.log_sizes(),
             ],
         )
@@ -52,7 +52,7 @@ pub impl Blake2bClaimImpl of ClaimTrait<Blake2bClaim> {
             blake_2_b_round,
             blake_2_b_g,
             blake_2_b_round_sigma: _,
-            triple_xor_32,
+            triple_xor_64,
             verify_bitwise_xor_12: _,
         } = self;
         // NOTE: The following components do not USE relations:
@@ -61,7 +61,7 @@ pub impl Blake2bClaimImpl of ClaimTrait<Blake2bClaim> {
 
         blake_2_b_round.accumulate_relation_uses(ref relation_uses);
         blake_2_b_g.accumulate_relation_uses(ref relation_uses);
-        triple_xor_32.accumulate_relation_uses(ref relation_uses);
+        triple_xor_64.accumulate_relation_uses(ref relation_uses);
     }
 }
 
@@ -70,7 +70,7 @@ pub struct Blake2bInteractionClaim {
     pub blake_2_b_round: components::blake_2_b_round::InteractionClaim,
     pub blake_2_b_g: components::blake_2_b_g::InteractionClaim,
     pub blake_2_b_round_sigma: components::blake_2_b_round_sigma::InteractionClaim,
-    pub triple_xor_32: components::triple_xor_32::InteractionClaim,
+    pub triple_xor_64: components::triple_xor_64::InteractionClaim,
     pub verify_bitwise_xor_12: components::verify_bitwise_xor_12::InteractionClaim,
 }
 
@@ -80,7 +80,7 @@ pub impl Blake2bInteractionClaimImpl of Blake2bInteractionClaimTrait {
         self.blake_2_b_round.mix_into(ref channel);
         self.blake_2_b_g.mix_into(ref channel);
         self.blake_2_b_round_sigma.mix_into(ref channel);
-        self.triple_xor_32.mix_into(ref channel);
+        self.triple_xor_64.mix_into(ref channel);
         self.verify_bitwise_xor_12.mix_into(ref channel);
     }
 
@@ -89,7 +89,7 @@ pub impl Blake2bInteractionClaimImpl of Blake2bInteractionClaimTrait {
         sum += *self.blake_2_b_round.claimed_sum;
         sum += *self.blake_2_b_g.claimed_sum;
         sum += *self.blake_2_b_round_sigma.claimed_sum;
-        sum += *self.triple_xor_32.claimed_sum;
+        sum += *self.triple_xor_64.claimed_sum;
         sum += *self.verify_bitwise_xor_12.claimed_sum;
         sum
     }
@@ -201,7 +201,7 @@ pub struct Blake2bComponents {
     pub blake_2_b_round: components::blake_2_b_round::Component,
     pub blake_2_b_g: components::blake_2_b_g::Component,
     pub blake_2_b_round_sigma: components::blake_2_b_round_sigma::Component,
-    pub triple_xor_32: components::triple_xor_32::Component,
+    pub triple_xor_64: components::triple_xor_64::Component,
     pub verify_bitwise_xor_12: components::verify_bitwise_xor_12::Component,
 }
 
@@ -227,8 +227,8 @@ pub impl Blake2bComponentsImpl of Blake2bComponentsTrait {
             interaction_elements,
         );
 
-        let triple_xor_32_component = components::triple_xor_32::NewComponentImpl::new(
-            claim.triple_xor_32, interaction_claim.triple_xor_32, interaction_elements,
+        let triple_xor_64_component = components::triple_xor_64::NewComponentImpl::new(
+            claim.triple_xor_64, interaction_claim.triple_xor_64, interaction_elements,
         );
 
         let verify_bitwise_xor_12_component =
@@ -242,7 +242,7 @@ pub impl Blake2bComponentsImpl of Blake2bComponentsTrait {
             blake_2_b_round: blake_2_b_round_component,
             blake_2_b_g: blake_2_b_g_component,
             blake_2_b_round_sigma: blake_2_b_round_sigma_component,
-            triple_xor_32: triple_xor_32_component,
+            triple_xor_64: triple_xor_64_component,
             verify_bitwise_xor_12: verify_bitwise_xor_12_component,
         }
     }
@@ -287,7 +287,7 @@ pub impl Blake2bComponentsImpl of Blake2bComponentsTrait {
                 point,
             );
         self
-            .triple_xor_32
+            .triple_xor_64
             .evaluate_constraints_at_point(
                 ref sum,
                 ref preprocessed_mask_values,

@@ -4,6 +4,7 @@ use components::add_opcode_small::InteractionClaimImpl as AddOpcodeSmallInteract
 use components::assert_eq_opcode::InteractionClaimImpl as AssertEqOpcodeInteractionClaimImpl;
 use components::assert_eq_opcode_double_deref::InteractionClaimImpl as AssertEqOpcodeDoubleDerefInteractionClaimImpl;
 use components::assert_eq_opcode_imm::InteractionClaimImpl as AssertEqOpcodeImmInteractionClaimImpl;
+use components::blake_2_b_compress_opcode::InteractionClaimImpl as Blake2bCompressOpcodeInteractionClaimImpl;
 use components::blake_compress_opcode::InteractionClaimImpl as BlakeCompressOpcodeInteractionClaimImpl;
 use components::call_opcode_abs::InteractionClaimImpl as CallOpcodeInteractionClaimImpl;
 use components::call_opcode_rel_imm::InteractionClaimImpl as CallOpcodeRelInteractionClaimImpl;
@@ -44,6 +45,7 @@ pub struct OpcodeInteractionClaim {
     assert_eq_imm: Array<components::assert_eq_opcode_imm::InteractionClaim>,
     assert_eq_double_deref: Array<components::assert_eq_opcode_double_deref::InteractionClaim>,
     blake: Array<components::blake_compress_opcode::InteractionClaim>,
+    blake_2_b: Array<components::blake_2_b_compress_opcode::InteractionClaim>,
     call: Array<components::call_opcode_abs::InteractionClaim>,
     call_rel_imm: Array<components::call_opcode_rel_imm::InteractionClaim>,
     generic: Array<components::generic_opcode::InteractionClaim>,
@@ -87,6 +89,9 @@ pub impl OpcodeInteractionClaimImpl of OpcodeInteractionClaimTrait {
         }
 
         for interaction_claim in self.blake.span() {
+            interaction_claim.mix_into(ref channel);
+        }
+        for interaction_claim in self.blake_2_b.span() {
             interaction_claim.mix_into(ref channel);
         }
 
@@ -174,6 +179,10 @@ pub impl OpcodeInteractionClaimImpl of OpcodeInteractionClaimTrait {
             sum += *interaction_claim.claimed_sum;
         }
 
+        for interaction_claim in self.blake_2_b.span() {
+            sum += *interaction_claim.claimed_sum;
+        }
+
         for interaction_claim in self.call.span() {
             sum += *interaction_claim.claimed_sum;
         }
@@ -239,6 +248,7 @@ pub struct OpcodeClaim {
     pub assert_eq_imm: Array<components::assert_eq_opcode_imm::Claim>,
     pub assert_eq_double_deref: Array<components::assert_eq_opcode_double_deref::Claim>,
     pub blake: Array<components::blake_compress_opcode::Claim>,
+    pub blake_2_b: Array<components::blake_2_b_compress_opcode::Claim>,
     pub call: Array<components::call_opcode_abs::Claim>,
     pub call_rel_imm: Array<components::call_opcode_rel_imm::Claim>,
     pub generic: Array<components::generic_opcode::Claim>,
@@ -288,6 +298,11 @@ pub impl OpcodeClaimImpl of ClaimTrait<OpcodeClaim> {
 
         channel.mix_u64(self.blake.len().into());
         for claim in self.blake.span() {
+            claim.mix_into(ref channel);
+        }
+
+        channel.mix_u64(self.blake_2_b.len().into());
+        for claim in self.blake_2_b.span() {
             claim.mix_into(ref channel);
         }
 
@@ -388,6 +403,10 @@ pub impl OpcodeClaimImpl of ClaimTrait<OpcodeClaim> {
             log_sizes.append(claim.log_sizes());
         }
 
+        for claim in self.blake_2_b.span() {
+            log_sizes.append(claim.log_sizes());
+        }
+
         for claim in self.call.span() {
             log_sizes.append(claim.log_sizes());
         }
@@ -452,6 +471,7 @@ pub impl OpcodeClaimImpl of ClaimTrait<OpcodeClaim> {
             assert_eq_imm,
             assert_eq_double_deref,
             blake,
+            blake_2_b,
             call,
             call_rel_imm,
             generic,
@@ -490,6 +510,10 @@ pub impl OpcodeClaimImpl of ClaimTrait<OpcodeClaim> {
         }
 
         for claim in blake.span() {
+            claim.accumulate_relation_uses(ref relation_uses);
+        }
+
+        for claim in blake_2_b.span() {
             claim.accumulate_relation_uses(ref relation_uses);
         }
 
@@ -558,6 +582,7 @@ pub struct OpcodeComponents {
     assert_eq_imm: Array<components::assert_eq_opcode_imm::Component>,
     assert_eq_double_deref: Array<components::assert_eq_opcode_double_deref::Component>,
     blake: Array<components::blake_compress_opcode::Component>,
+    blake_2_b: Array<components::blake_2_b_compress_opcode::Component>,
     call: Array<components::call_opcode_abs::Component>,
     call_rel_imm: Array<components::call_opcode_rel_imm::Component>,
     generic: Array<components::generic_opcode::Component>,
@@ -583,6 +608,7 @@ pub struct OpcodeComponents {
     assert_eq_imm: Array<components::assert_eq_opcode_imm::Component>,
     assert_eq_double_deref: Array<components::assert_eq_opcode_double_deref::Component>,
     blake: Array<components::blake_compress_opcode::Component>,
+    blake_2_b: Array<components::blake_2_b_compress_opcode::Component>,
     call: Array<components::call_opcode_abs::Component>,
     call_rel_imm: Array<components::call_opcode_rel_imm::Component>,
     jnz: Array<components::jnz_opcode_non_taken::Component>,
@@ -613,6 +639,7 @@ pub impl OpcodeComponentsImpl of OpcodeComponentsTrait {
             assert_eq_imm: assert_eq_imm_claims,
             assert_eq_double_deref: assert_eq_double_deref_claims,
             blake: blake_claims,
+            blake_2_b: blake_2_b_claims,
             call: call_claims,
             call_rel_imm: call_rel_imm_claims,
             generic: generic_claims,
@@ -636,6 +663,7 @@ pub impl OpcodeComponentsImpl of OpcodeComponentsTrait {
             assert_eq_imm: assert_eq_imm_interaction_claims,
             assert_eq_double_deref: assert_eq_double_deref_interaction_claims,
             blake: blake_interaction_claims,
+            blake_2_b: blake_2_b_interaction_claims,
             call: call_interaction_claims,
             call_rel_imm: call_rel_imm_interaction_claims,
             generic: generic_interaction_claims,
@@ -734,6 +762,18 @@ pub impl OpcodeComponentsImpl of OpcodeComponentsTrait {
             blake_components
                 .append(
                     components::blake_compress_opcode::NewComponentImpl::new(
+                        claim, interaction_claim, interaction_elements,
+                    ),
+                );
+        }
+
+        let mut blake_2_b_components = array![];
+        for (claim, interaction_claim) in zip_eq(
+            blake_2_b_claims.span(), blake_2_b_interaction_claims.span(),
+        ) {
+            blake_2_b_components
+                .append(
+                    components::blake_2_b_compress_opcode::NewComponentImpl::new(
                         claim, interaction_claim, interaction_elements,
                     ),
                 );
@@ -910,6 +950,7 @@ pub impl OpcodeComponentsImpl of OpcodeComponentsTrait {
             assert_eq_imm: assert_eq_imm_components,
             assert_eq_double_deref: assert_eq_double_deref_components,
             blake: blake_components,
+            blake_2_b: blake_2_b_components,
             call: call_components,
             call_rel_imm: call_rel_imm_components,
             generic: generic_components,
@@ -1003,6 +1044,17 @@ pub impl OpcodeComponentsImpl of OpcodeComponentsTrait {
         }
 
         for component in self.blake.span() {
+            component
+                .evaluate_constraints_at_point(
+                    ref sum,
+                    ref preprocessed_mask_values,
+                    ref trace_mask_values,
+                    ref interaction_trace_mask_values,
+                    random_coeff,
+                    point,
+                );
+        }
+        for component in self.blake_2_b.span() {
             component
                 .evaluate_constraints_at_point(
                     ref sum,
@@ -1187,6 +1239,7 @@ pub impl OpcodeComponentsImpl of OpcodeComponentsTrait {
             assert_eq_imm: assert_eq_imm_claims,
             assert_eq_double_deref: assert_eq_double_deref_claims,
             blake: blake_claims,
+            blake_2_b: blake_2_b_claims,
             call: call_claims,
             call_rel_imm: call_rel_imm_claims,
             generic: generic_claims,
@@ -1211,6 +1264,7 @@ pub impl OpcodeComponentsImpl of OpcodeComponentsTrait {
             assert_eq_imm: assert_eq_imm_interaction_claims,
             assert_eq_double_deref: assert_eq_double_deref_interaction_claims,
             blake: blake_interaction_claims,
+            blake_2_b: blake_2_b_interaction_claims,
             call: call_interaction_claims,
             call_rel_imm: call_rel_imm_interaction_claims,
             generic: generic_interaction_claims,
@@ -1313,6 +1367,17 @@ pub impl OpcodeComponentsImpl of OpcodeComponentsTrait {
             blake_components
                 .append(
                     components::blake_compress_opcode::NewComponentImpl::new(
+                        claim, interaction_claim, interaction_elements,
+                    ),
+                );
+        }
+        let mut blake_2_b_components = array![];
+        for (claim, interaction_claim) in zip_eq(
+            blake_2_b_claims.span(), blake_2_b_interaction_claims.span(),
+        ) {
+            blake_2_b_components
+                .append(
+                    components::blake_2_b_compress_opcode::NewComponentImpl::new(
                         claim, interaction_claim, interaction_elements,
                     ),
                 );
@@ -1476,6 +1541,7 @@ pub impl OpcodeComponentsImpl of OpcodeComponentsTrait {
             assert_eq_imm: assert_eq_imm_components,
             assert_eq_double_deref: assert_eq_double_deref_components,
             blake: blake_components,
+            blake_2_b: blake_2_b_components,
             call: call_components,
             call_rel_imm: call_rel_imm_components,
             jnz: jnz_components,
@@ -1568,6 +1634,17 @@ pub impl OpcodeComponentsImpl of OpcodeComponentsTrait {
         }
 
         for component in self.blake.span() {
+            component
+                .evaluate_constraints_at_point(
+                    ref sum,
+                    ref preprocessed_mask_values,
+                    ref trace_mask_values,
+                    ref interaction_trace_mask_values,
+                    random_coeff,
+                    point,
+                );
+        }
+        for component in self.blake_2_b.span() {
             component
                 .evaluate_constraints_at_point(
                     ref sum,

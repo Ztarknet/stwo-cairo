@@ -6,7 +6,7 @@ use stwo_verifier_core::Hash;
 // trace declaration. If the function changes, this array must be updated to stay in sync.
 // https://github.com/starkware-libs/stwo-cairo/blob/d8b2aff6ac7c4e991b9e91140ff20d6e0d9ea0b3/stwo_cairo_prover/crates/common/src/preprocessed_columns/preprocessed_trace.rs#L43
 
-pub const NUM_PREPROCESSED_COLUMNS: u32 = 163;
+pub const NUM_PREPROCESSED_COLUMNS: u32 = 179;
 
 pub const PREPROCESSED_COLUMN_LOG_SIZE: [u32; NUM_PREPROCESSED_COLUMNS] = [
     25, // Seq(25)
@@ -171,7 +171,23 @@ pub const PREPROCESSED_COLUMN_LOG_SIZE: [u32; NUM_PREPROCESSED_COLUMNS] = [
     4, // BlakeSigma(12)
     4, // BlakeSigma(13)
     4, // BlakeSigma(14)
-    4 // BlakeSigma(15)
+    4, // BlakeSigma(15)
+    4, // Blake2bSigma(0)
+    4, // Blake2bSigma(1)
+    4, // Blake2bSigma(2)
+    4, // Blake2bSigma(3)
+    4, // Blake2bSigma(4)
+    4, // Blake2bSigma(5)
+    4, // Blake2bSigma(6)
+    4, // Blake2bSigma(7)
+    4, // Blake2bSigma(8)
+    4, // Blake2bSigma(9)
+    4, // Blake2bSigma(10)
+    4, // Blake2bSigma(11)
+    4, // Blake2bSigma(12)
+    4, // Blake2bSigma(13)
+    4, // Blake2bSigma(14)
+    4 // Blake2bSigma(15)
 ];
 
 pub const SEQ_25_IDX: u32 = 0; // Seq(25)
@@ -337,7 +353,22 @@ pub const BLAKE_SIGMA_12_IDX: u32 = 159; // BlakeSigma(12)
 pub const BLAKE_SIGMA_13_IDX: u32 = 160; // BlakeSigma(13)
 pub const BLAKE_SIGMA_14_IDX: u32 = 161; // BlakeSigma(14)
 pub const BLAKE_SIGMA_15_IDX: u32 = 162; // BlakeSigma(15)
-
+pub const BLAKE_2_B_SIGMA_0_IDX: u32 = 163; // Blake2bSigma(0)
+pub const BLAKE_2_B_SIGMA_1_IDX: u32 = 164; // Blake2bSigma(1)
+pub const BLAKE_2_B_SIGMA_2_IDX: u32 = 165; // Blake2bSigma(2)
+pub const BLAKE_2_B_SIGMA_3_IDX: u32 = 166; // Blake2bSigma(3)
+pub const BLAKE_2_B_SIGMA_4_IDX: u32 = 167; // Blake2bSigma(4)
+pub const BLAKE_2_B_SIGMA_5_IDX: u32 = 168; // Blake2bSigma(5)
+pub const BLAKE_2_B_SIGMA_6_IDX: u32 = 169; // Blake2bSigma(6)
+pub const BLAKE_2_B_SIGMA_7_IDX: u32 = 170; // Blake2bSigma(7)
+pub const BLAKE_2_B_SIGMA_8_IDX: u32 = 171; // Blake2bSigma(8)
+pub const BLAKE_2_B_SIGMA_9_IDX: u32 = 172; // Blake2bSigma(9)
+pub const BLAKE_2_B_SIGMA_10_IDX: u32 = 173; // Blake2bSigma(10)
+pub const BLAKE_2_B_SIGMA_11_IDX: u32 = 174; // Blake2bSigma(11)
+pub const BLAKE_2_B_SIGMA_12_IDX: u32 = 175; // Blake2bSigma(12)
+pub const BLAKE_2_B_SIGMA_13_IDX: u32 = 176; // Blake2bSigma(13)
+pub const BLAKE_2_B_SIGMA_14_IDX: u32 = 177; // Blake2bSigma(14)
+pub const BLAKE_2_B_SIGMA_15_IDX: u32 = 178; // Blake2bSigma(15)
 pub fn seq_column_idx(log_size: u32) -> PreprocessedColumnIdx {
     match log_size {
         0 | 1 | 2 | 3 => panic!(),
@@ -373,32 +404,32 @@ pub fn preprocessed_root(log_blowup_factor: u32) -> Hash {
         0 => Hash {
             hash: BoxImpl::new(
                 [
-                    0xa7e4ed57, 0xdfae42b4, 0xa669cd01, 0x094a86f8, 0x91f39aaa, 0x20ad98e3,
-                    0xa82ebfed, 0xc771c404,
+                    0x77726d48, 0x6fac3e04, 0x65f97649, 0xf9bc70d1, 0x79b62c04, 0x9d6e0e57,
+                    0x8156ade2, 0xb130a020,
                 ],
             ),
         },
         1 => Hash {
             hash: BoxImpl::new(
                 [
-                    0xf6889ffd, 0x695f7abc, 0xd498d674, 0x522bb6d6, 0x52dd6e27, 0x1edfbacb,
-                    0x34e72017, 0x1990f2fa,
+                    0x98bdc8e0, 0x78595783, 0x5ba352bd, 0xd53d35ab, 0x7a1c87d6, 0xe1e1bb6f,
+                    0x5fb5e691, 0xa868fab6,
                 ],
             ),
         },
         2 => Hash {
             hash: BoxImpl::new(
                 [
-                    0xf937429a, 0x97988c3c, 0x8bc41d5d, 0xeed48adf, 0x0faaade2, 0x49c43f67,
-                    0x76ace5e2, 0xbbd1592b,
+                    0x3a5ea0e5, 0x3d43f129, 0xaffa4b32, 0x1bf38d8, 0x4f46ab8f, 0x2900dc3f,
+                    0x6d3e5e88, 0x64a0e385,
                 ],
             ),
         },
         3 => Hash {
             hash: BoxImpl::new(
                 [
-                    0xe8de9fb1, 0x1496075a, 0x409c7ae5, 0x92531e0d, 0xd6442f98, 0x65210522,
-                    0x8d9b085d, 0xa296d316,
+                    0x7f9079db, 0xcf99f80e, 0x8d4df594, 0x5bf6b38f, 0x11ddd905, 0xf2e942d3,
+                    0x67a3a6a6, 0x819567d4,
                 ],
             ),
         },

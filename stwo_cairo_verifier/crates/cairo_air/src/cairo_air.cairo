@@ -96,13 +96,15 @@ pub type BlakeRoundElements = LookupElements<35>;
 
 pub type BlakeRoundSigmaElements = LookupElements<17>;
 
-pub type Blake2bGElements = LookupElements<20>;
+pub type Blake2bGElements = LookupElements<40>;
 
-pub type Blake2bRoundElements = LookupElements<35>;
+pub type Blake2bRoundElements = LookupElements<67>;
 
 pub type Blake2bRoundSigmaElements = LookupElements<17>;
 
 pub type TripleXor32Elements = LookupElements<8>;
+
+pub type TripleXor64Elements = LookupElements<16>;
 
 pub type RangeCheck252Width27Elements = LookupElements<10>;
 
@@ -330,6 +332,7 @@ pub struct CairoInteractionElements {
     pub blake_2_b_g: Blake2bGElements,
     pub blake_2_b_round_sigma: Blake2bRoundSigmaElements,
     pub triple_xor_32: TripleXor32Elements,
+    pub triple_xor_64: TripleXor64Elements,
     pub poseidon_aggregator: PoseidonAggregatorElements,
     pub poseidon_3_partial_rounds_chain: Poseidon3PartialRoundsChainElements,
     pub poseidon_full_round_chain: PoseidonFullRoundChainElements,
@@ -363,6 +366,7 @@ pub impl CairoInteractionElementsImpl of CairoInteractionElementsTrait {
             blake_2_b_g: LookupElementsImpl::draw(ref channel),
             blake_2_b_round_sigma: LookupElementsImpl::draw(ref channel),
             triple_xor_32: LookupElementsImpl::draw(ref channel),
+            triple_xor_64: LookupElementsImpl::draw(ref channel),
             poseidon_aggregator: LookupElementsImpl::draw(ref channel),
             poseidon_3_partial_rounds_chain: LookupElementsImpl::draw(ref channel),
             poseidon_full_round_chain: LookupElementsImpl::draw(ref channel),
