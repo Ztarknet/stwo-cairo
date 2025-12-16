@@ -377,6 +377,7 @@ pub struct FullSegmentRanges {
 }
 
 // The Cairo1 verifier currently requires all the segments to be present.
+// For unused builtins, we serialize empty segments (start_ptr == stop_ptr).
 impl CairoSerialize for PublicSegmentRanges {
     fn serialize(&self, serialized: &mut Vec<starknet_ff::FieldElement>) {
         let Self {
@@ -393,19 +394,25 @@ impl CairoSerialize for PublicSegmentRanges {
             mul_mod,
         } = self;
 
+        // Empty segment for unused builtins (start == stop means empty)
+        let empty_segment = SegmentRange {
+            start_ptr: MemorySmallValue { id: 0, value: 0 },
+            stop_ptr: MemorySmallValue { id: 0, value: 0 },
+        };
+
         CairoSerialize::serialize(
             &FullSegmentRanges {
                 output: *output,
-                pedersen: pedersen.unwrap(),
-                range_check_128: range_check_128.unwrap(),
-                ecdsa: ecdsa.unwrap(),
-                bitwise: bitwise.unwrap(),
-                ec_op: ec_op.unwrap(),
-                keccak: keccak.unwrap(),
-                poseidon: poseidon.unwrap(),
-                range_check_96: range_check_96.unwrap(),
-                add_mod: add_mod.unwrap(),
-                mul_mod: mul_mod.unwrap(),
+                pedersen: pedersen.unwrap_or(empty_segment),
+                range_check_128: range_check_128.unwrap_or(empty_segment),
+                ecdsa: ecdsa.unwrap_or(empty_segment),
+                bitwise: bitwise.unwrap_or(empty_segment),
+                ec_op: ec_op.unwrap_or(empty_segment),
+                keccak: keccak.unwrap_or(empty_segment),
+                poseidon: poseidon.unwrap_or(empty_segment),
+                range_check_96: range_check_96.unwrap_or(empty_segment),
+                add_mod: add_mod.unwrap_or(empty_segment),
+                mul_mod: mul_mod.unwrap_or(empty_segment),
             },
             serialized,
         );

@@ -645,17 +645,40 @@ impl PublicSegmentRangesImpl of PublicSegmentRangesTrait {
             mul_mod,
         } = self;
 
-        segments.append(output);
-        segments.append(pedersen);
-        segments.append(range_check_128);
-        segments.append(ecdsa);
-        segments.append(bitwise);
-        segments.append(ec_op);
-        segments.append(keccak);
-        segments.append(poseidon);
-        segments.append(range_check_96);
-        segments.append(add_mod);
-        segments.append(mul_mod);
+        // Only include non-empty segments (matching the Rust prover's behavior)
+        if !output.is_empty() {
+            segments.append(output);
+        }
+        if !pedersen.is_empty() {
+            segments.append(pedersen);
+        }
+        if !range_check_128.is_empty() {
+            segments.append(range_check_128);
+        }
+        if !ecdsa.is_empty() {
+            segments.append(ecdsa);
+        }
+        if !bitwise.is_empty() {
+            segments.append(bitwise);
+        }
+        if !ec_op.is_empty() {
+            segments.append(ec_op);
+        }
+        if !keccak.is_empty() {
+            segments.append(keccak);
+        }
+        if !poseidon.is_empty() {
+            segments.append(poseidon);
+        }
+        if !range_check_96.is_empty() {
+            segments.append(range_check_96);
+        }
+        if !add_mod.is_empty() {
+            segments.append(add_mod);
+        }
+        if !mul_mod.is_empty() {
+            segments.append(mul_mod);
+        }
         segments
     }
 }
